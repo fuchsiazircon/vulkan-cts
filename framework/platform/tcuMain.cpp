@@ -44,7 +44,11 @@ int main (int argc, const char* argv[])
 	try
 	{
 		tcu::CommandLine				cmdLine		(argc, argv);
+#if DE_OS == DE_OS_FUCHSIA
+		tcu::DirArchive					archive		("/data");
+#else
 		tcu::DirArchive					archive		(".");
+#endif
 		tcu::TestLog					log			(cmdLine.getLogFileName(), cmdLine.getLogFlags());
 		de::UniquePtr<tcu::Platform>	platform	(createPlatform());
 		de::UniquePtr<tcu::App>			app			(new tcu::App(*platform, archive, log, cmdLine));

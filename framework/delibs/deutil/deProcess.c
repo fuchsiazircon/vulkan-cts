@@ -25,7 +25,7 @@
 #include "deMemory.h"
 #include "deString.h"
 
-#if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN)
+#if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN) || (DE_OS == DE_OS_FUCHSIA)
 
 #include "deCommandLine.h"
 
@@ -422,6 +422,14 @@ deBool deProcess_waitForFinish (deProcess* process)
 	return DE_TRUE;
 }
 
+#if (DE_OS == DE_OS_FUCHSIA)
+static deBool deProcess_sendSignal (deProcess* process, int sigNum)
+{
+	deProcess_setError(process, "Fuchsia doesn't support signals");
+	(void)sigNum;
+	return DE_FALSE;
+}
+#else
 static deBool deProcess_sendSignal (deProcess* process, int sigNum)
 {
 	if (process->state != PROCESSSTATE_RUNNING)
@@ -438,6 +446,7 @@ static deBool deProcess_sendSignal (deProcess* process, int sigNum)
 		return DE_FALSE;
 	}
 }
+#endif
 
 deBool deProcess_terminate (deProcess* process)
 {

@@ -77,6 +77,7 @@
 #define DE_OS_ANDROID	5			/*!< Android									*/
 #define DE_OS_SYMBIAN	6			/*!< Symbian OS									*/
 #define DE_OS_IOS		7			/*!< iOS										*/
+#define DE_OS_FUCHSIA   8           /*!< Fuchsia									*/
 
 /* OS detection (set to one of DE_OS_*). */
 #if defined(DE_OS)
