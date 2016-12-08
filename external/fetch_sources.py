@@ -169,11 +169,11 @@ PACKAGES = [
 		"libpng",
 		postExtract = postExtractLibpng),
 	GitRepo(
-		"https://github.com/KhronosGroup/SPIRV-Tools.git",
-		"d12a10d2dd0cc4236ef227707c11f991b9c0d544",
+		"https://fuchsia.googlesource.com/third_party/spirv-tools",
+		"vulkan-cts",
 		"spirv-tools"),
 	GitRepo(
-		"https://github.com/KhronosGroup/glslang.git",
+		"https://fuchsia.googlesource.com/third_party/glslang",
 		"e3aa654c4b0c761b28d7864192ca8ceea6faf70a",
 		"glslang"),
 ]
