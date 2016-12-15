@@ -25,6 +25,24 @@
     },
     {
       "key": {
+        "uuid": "da6aeb2c_c31c97e2",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 2
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2016-12-15T20:51:24Z",
+      "side": 1,
+      "message": "I don\u0027t know how to depend on it since this project is using cmake",
+      "parentUuid": "da6aeb2c_3eff4b3e",
+      "revId": "2e4339aa74f8dff5485af27d8458ad03ab9e1114",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
+    },
+    {
+      "key": {
         "uuid": "da6aeb2c_5e5fa78f",
         "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
         "patchSetId": 2
