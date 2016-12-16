@@ -22,6 +22,24 @@
       "revId": "9165faf37c996ed9898cc1ad910fc8fb11e84882",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": false
+    },
+    {
+      "key": {
+        "uuid": "7a51fff3_d74a2bc8",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 5
+      },
+      "lineNbr": 105,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2016-12-16T19:57:03Z",
+      "side": 1,
+      "message": "Should be static_cast, fixed.",
+      "parentUuid": "7a51fff3_77b97fa8",
+      "revId": "9165faf37c996ed9898cc1ad910fc8fb11e84882",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
     }
   ]
 }
