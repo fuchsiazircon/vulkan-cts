@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "7a51fff3_77b97fa8",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 5
+      },
+      "lineNbr": 105,
+      "author": {
+        "id": 5020
+      },
+      "writtenOn": "2016-12-16T19:48:31Z",
+      "side": 1,
+      "message": "Why is this safe?",
+      "range": {
+        "startLine": 105,
+        "startChar": 56,
+        "endLine": 105,
+        "endChar": 72
+      },
+      "revId": "9165faf37c996ed9898cc1ad910fc8fb11e84882",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
+    }
+  ]
+}
