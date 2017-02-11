@@ -80,7 +80,7 @@ public:
     bool IsRunning()
     {
         mx_signals_t pending = 0;
-        mx_status_t status = mx_handle_wait_one(proc_, MX_TASK_TERMINATED, 0, &pending);
+        mx_status_t status = mx_object_wait_one(proc_, MX_TASK_TERMINATED, 0, &pending);
         if (pending & MX_TASK_TERMINATED)
             return false;
         assert(status == ERR_TIMED_OUT);
@@ -89,7 +89,7 @@ public:
 
     bool Wait()
     {
-        mx_status_t status = mx_handle_wait_one(proc_, MX_TASK_TERMINATED, MX_TIME_INFINITE, NULL);
+        mx_status_t status = mx_object_wait_one(proc_, MX_TASK_TERMINATED, MX_TIME_INFINITE, NULL);
         return status == NO_ERROR;
     }
 
