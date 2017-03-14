@@ -157,17 +157,25 @@ def postExtractLibpng (path):
 				os.path.join(path, "pnglibconf.h"))
 
 PACKAGES = [
-	SourcePackage(
-		"http://zlib.net/zlib-1.2.8.tar.gz",
-		"zlib-1.2.8.tar.gz",
-		"36658cb768a54c1d4dec43c3116c27ed893e88b02ecfcb44f2166f9c0b7f2a0d",
+	#SourcePackage(
+#		"http://zlib.net/zlib-1.2.8.tar.gz",
+#		"zlib-1.2.8.tar.gz",
+		#"36658cb768a54c1d4dec43c3116c27ed893e88b02ecfcb44f2166f9c0b7f2a0d",
+		#"zlib"),
+	GitRepo(
+		"https://fuchsia.googlesource.com/third_party/zlib",
+		"master",
 		"zlib"),
-	SourcePackage(
-		"http://prdownloads.sourceforge.net/libpng/libpng-1.6.26.tar.gz",
-		"libpng-1.6.26.tar.gz",
-		"81bfc8f16ed125622c0c5ad44eeffda19e7a7c7e32f47e43c8932bf32deae7cc",
-		"libpng",
-		postExtract = postExtractLibpng),
+	#SourcePackage(
+		#"http://prdownloads.sourceforge.net/libpng/libpng-1.6.26.tar.gz",
+		#"libpng-1.6.26.tar.gz",
+		#"81bfc8f16ed125622c0c5ad44eeffda19e7a7c7e32f47e43c8932bf32deae7cc",
+		#"libpng",
+		#postExtract = postExtractLibpng),
+	GitRepo(
+		"https://fuchsia.googlesource.com/third_party/libpng",
+		"master",
+		"libpng"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		"vulkan-cts",
