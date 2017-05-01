@@ -9,8 +9,10 @@
 #include <magenta/syscalls.h>
 #include <magenta/syscalls/object.h>
 #include <memory>
+#include <mxio/io.h>
 #include <mxio/util.h>
 #include <string>
+#include <unistd.h>
 
 #include "deProcess.h"
 
@@ -161,17 +163,24 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
     deCommandLine* cmdLine = deCommandLine_parse(commandLine);
 
     mx_status_t status;
-    status = launchpad_arguments(process->launchpad(), cmdLine->numArgs - 1,
-                                 (const char* const*)&cmdLine->args[1]);
+    status = launchpad_set_args(process->launchpad(), cmdLine->numArgs - 1,
+                                (const char *const *)&cmdLine->args[1]);
     assert(status == NO_ERROR);
 
     status = launchpad_load_vdso(process->launchpad(), MX_HANDLE_INVALID);
     assert(status == NO_ERROR);
 
-    status = launchpad_add_vdso_vmo(process->launchpad());
+    mx_handle_t vfs_root;
+    uint32_t vfs_root_type;
+
+    status = mxio_clone_root(&vfs_root, &vfs_root_type);
     assert(status == NO_ERROR);
 
-    status = launchpad_clone_mxio_root(process->launchpad());
+    status =
+        launchpad_add_handle(process->launchpad(), vfs_root, vfs_root_type);
+    if (status != NO_ERROR)
+
+      status = launchpad_add_vdso_vmo(process->launchpad());
     assert(status == NO_ERROR);
 
     mx_handle_t vmo = launchpad_vmo_from_file(cmdLine->args[0]);
