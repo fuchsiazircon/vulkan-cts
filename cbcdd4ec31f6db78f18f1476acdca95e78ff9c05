@@ -1,0 +1,50 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "5aaa0413_382edf38",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 162,
+      "author": {
+        "id": 5125
+      },
+      "writtenOn": "2017-05-02T21:38:49Z",
+      "side": 1,
+      "message": "v1.2.8",
+      "range": {
+        "startLine": 162,
+        "startChar": 3,
+        "endLine": 162,
+        "endChar": 9
+      },
+      "revId": "cbcdd4ec31f6db78f18f1476acdca95e78ff9c05",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "a0d3b2e7_530e898a",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 166,
+      "author": {
+        "id": 5125
+      },
+      "writtenOn": "2017-05-02T21:38:49Z",
+      "side": 1,
+      "message": "v1.6.2rc06",
+      "range": {
+        "startLine": 166,
+        "startChar": 3,
+        "endLine": 166,
+        "endChar": 9
+      },
+      "revId": "cbcdd4ec31f6db78f18f1476acdca95e78ff9c05",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "086ecf66_288f205e",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 168,
+      "author": {
+        "id": 5125
+      },
+      "writtenOn": "2017-05-02T21:38:49Z",
+      "side": 0,
+      "message": "might want to keep the same hashes",
+      "range": {
+        "startLine": 168,
+        "startChar": 3,
+        "endLine": 168,
+        "endChar": 67
+      },
+      "revId": "0fbd754a668155eb88bc1650f47fa340e29c237d",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
