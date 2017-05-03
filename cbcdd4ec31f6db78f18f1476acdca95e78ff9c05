@@ -45,6 +45,30 @@
       "revId": "cbcdd4ec31f6db78f18f1476acdca95e78ff9c05",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "98010b64_f32d97a2",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 166,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2017-05-03T17:14:29Z",
+      "side": 1,
+      "message": "doesn\u0027t compile. i don\u0027t think there should be a problem using the latest of these \u0027black box\u0027 utilities",
+      "parentUuid": "a0d3b2e7_530e898a",
+      "range": {
+        "startLine": 166,
+        "startChar": 3,
+        "endLine": 166,
+        "endChar": 9
+      },
+      "revId": "cbcdd4ec31f6db78f18f1476acdca95e78ff9c05",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
     }
   ]
 }
