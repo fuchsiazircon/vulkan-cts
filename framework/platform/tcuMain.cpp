@@ -45,7 +45,7 @@ int main (int argc, const char* argv[])
 	{
 		tcu::CommandLine				cmdLine		(argc, argv);
 #if DE_OS == DE_OS_FUCHSIA
-		tcu::DirArchive					archive		("/data");
+		tcu::DirArchive					archive		("/data/vulkancts");
 #else
 		tcu::DirArchive					archive		(".");
 #endif
