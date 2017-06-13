@@ -36,6 +36,10 @@
 #include <pthread.h>
 #include <sched.h>
 
+#if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_ANDROID)
+#include <sys/syscall.h>
+#endif
+
 #if (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS)
 #	if !defined(_SC_NPROCESSORS_CONF)
 #		define _SC_NPROCESSORS_CONF 57
