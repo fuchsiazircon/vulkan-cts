@@ -35,7 +35,7 @@ public:
 
       launchpad_t *lp;
       mx_status_t status = launchpad_create(job_copy, "DeProcess", &lp);
-      if (status != NO_ERROR)
+      if (status != MX_OK)
         return std::unique_ptr<DeProcess>();
 
       return std::unique_ptr<DeProcess>(new DeProcess(lp));
@@ -62,15 +62,15 @@ public:
     {
         mx_status_t status;
         status = launchpad_add_pipe(launchpad(), &remote_stdin_fd_, STDIN_FILENO);
-        assert(status == NO_ERROR);
+        assert(status == MX_OK);
 
         int stdout_fd;
         status = launchpad_add_pipe(launchpad(), &stdout_fd, STDOUT_FILENO);
-        assert(status == NO_ERROR);
+        assert(status == MX_OK);
 
         int stderr_fd;
         status = launchpad_add_pipe(launchpad(), &stderr_fd, STDERR_FILENO);
-        assert(status == NO_ERROR);
+        assert(status == MX_OK);
 
         fstdin_ = deFile_createFromHandle(remote_stdin_fd_);
         fstdout_ = deFile_createFromHandle(stdout_fd);
@@ -96,7 +96,7 @@ public:
     bool Wait()
     {
         mx_status_t status = mx_object_wait_one(proc_, MX_TASK_TERMINATED, MX_TIME_INFINITE, NULL);
-        return status == NO_ERROR;
+        return status == MX_OK;
     }
 
     int GetExitCode()
@@ -104,7 +104,7 @@ public:
         mx_info_process_t info;
         mx_status_t status =
             mx_object_get_info(proc_, MX_INFO_PROCESS, &info, sizeof(info), NULL, NULL);
-        assert(status == NO_ERROR);
+        assert(status == MX_OK);
         return info.return_code;
     }
 
@@ -169,9 +169,9 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
     mx_status_t status;
     status = launchpad_set_args(process->launchpad(), cmdLine->numArgs - 1,
                                 (const char *const *)&cmdLine->args[1]);
-    if (status != NO_ERROR)
+    if (status != MX_OK)
       fprintf(stderr, "launcpad_set_args failed: %d\n", status);
-    assert(status == NO_ERROR);
+    assert(status == MX_OK);
 
     mx_handle_t vfs_root;
     uint32_t vfs_root_type;
@@ -184,14 +184,14 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
 
     status =
         launchpad_add_handle(process->launchpad(), vfs_root, vfs_root_type);
-    if (status != NO_ERROR)
+    if (status != MX_OK)
       fprintf(stderr, "launchpad_add_handle failed: %d\n", status);
-    assert(status == NO_ERROR);
+    assert(status == MX_OK);
 
     status = launchpad_load_from_file(process->launchpad(), cmdLine->args[0]);
-    if (status != NO_ERROR)
+    if (status != MX_OK)
       fprintf(stderr, "launchpad_load_from_file failed: %d\n", status);
-    assert(status == NO_ERROR);
+    assert(status == MX_OK);
 
     if (!process->start())
         return false;
