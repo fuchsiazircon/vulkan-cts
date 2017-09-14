@@ -21,7 +21,7 @@ set(DEUTIL_LIBS debase dethread depool)
 
 if (DE_OS_IS_FUCHSIA)
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deFuchsiaProcess.cc)
-	set(DEUTIL_LIBS ${DEUTIL_LIBS} launchpad magenta)
+	set(DEUTIL_LIBS ${DEUTIL_LIBS} launchpad zircon)
 else ()
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deProcess.c)
 endif ()
