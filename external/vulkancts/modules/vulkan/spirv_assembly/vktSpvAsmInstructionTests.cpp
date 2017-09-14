@@ -3483,7 +3483,7 @@ typedef map<string, vector<EntryToStage> >				ModuleMap;
 typedef map<VkShaderStageFlagBits, vector<deInt32> >	StageToSpecConstantMap;
 
 // Context for a specific test instantiation. For example, an instantiation
-// may test colors yellow/magenta/cyan/mauve in a tesselation shader
+// may test colors yellow/zircon/cyan/mauve in a tesselation shader
 // with an entry point named 'main_to_the_main'
 struct InstanceContext
 {

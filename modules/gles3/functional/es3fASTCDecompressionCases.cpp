@@ -28,7 +28,7 @@
  *
  * \todo Better checking of the error color. Currently legitimate error
  *		 pixels are just ignored in image comparison; however, spec says
- *		 that error color is either magenta or all-NaNs. Can NaNs cause
+ *		 that error color is either zircon or all-NaNs. Can NaNs cause
  *		 troubles, or can we assume that NaNs are well-supported in shader
  *		 if the implementation chooses NaNs as error color?
  *//*--------------------------------------------------------------------*/

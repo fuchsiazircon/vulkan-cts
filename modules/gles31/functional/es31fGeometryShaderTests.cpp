@@ -3147,8 +3147,8 @@ std::string LayeredRenderCase::genGeometrySource (const glu::ContextType& contex
 				"	const highp vec4 green   = vec4(0.0, 1.0, 0.0, 1.0);\n"
 				"	const highp vec4 blue    = vec4(0.0, 0.0, 1.0, 1.0);\n"
 				"	const highp vec4 yellow  = vec4(1.0, 1.0, 0.0, 1.0);\n"
-				"	const highp vec4 magenta = vec4(1.0, 0.0, 1.0, 1.0);\n"
-				"	const highp vec4 colors[6] = vec4[6](white, red, green, blue, yellow, magenta);\n\n"
+				"	const highp vec4 zircon = vec4(1.0, 0.0, 1.0, 1.0);\n"
+				"	const highp vec4 colors[6] = vec4[6](white, red, green, blue, yellow, zircon);\n\n"
 				"	for (mediump int layerNdx = 0; layerNdx < " << m_numLayers << "; ++layerNdx)\n"
 				"	{\n"
 				"		gl_Position = vec4(-1.0, -1.0, 0.0, 1.0);\n"
@@ -3199,8 +3199,8 @@ std::string LayeredRenderCase::genGeometrySource (const glu::ContextType& contex
 				"	const highp vec4 green   = vec4(0.0, 1.0, 0.0, 1.0);\n"
 				"	const highp vec4 blue    = vec4(0.0, 0.0, 1.0, 1.0);\n"
 				"	const highp vec4 yellow  = vec4(1.0, 1.0, 0.0, 1.0);\n"
-				"	const highp vec4 magenta = vec4(1.0, 0.0, 1.0, 1.0);\n"
-				"	const highp vec4 colors[6] = vec4[6](white, red, green, blue, yellow, magenta);\n"
+				"	const highp vec4 zircon = vec4(1.0, 0.0, 1.0, 1.0);\n"
+				"	const highp vec4 colors[6] = vec4[6](white, red, green, blue, yellow, zircon);\n"
 				"\n"
 				"	gl_Position = vec4(-1.0, -1.0, 0.0, 1.0);\n"
 				"	gl_Layer = gl_InvocationID;\n"
@@ -3441,8 +3441,8 @@ bool LayeredRenderCase::verifyLayerContent (const tcu::Surface& layer, int layer
 	const tcu::Vec4 green   = tcu::Vec4(0.0f, 1.0f, 0.0f, 1.0f);
 	const tcu::Vec4 blue    = tcu::Vec4(0.0f, 0.0f, 1.0f, 1.0f);
 	const tcu::Vec4 yellow  = tcu::Vec4(1.0f, 1.0f, 0.0f, 1.0f);
-	const tcu::Vec4 magenta = tcu::Vec4(1.0f, 0.0f, 1.0f, 1.0f);
-	const tcu::Vec4 colors[6] = { white, red, green, blue, yellow, magenta };
+	const tcu::Vec4 zircon = tcu::Vec4(1.0f, 0.0f, 1.0f, 1.0f);
+	const tcu::Vec4 colors[6] = { white, red, green, blue, yellow, zircon };
 
 	m_testCtx.getLog() << tcu::TestLog::Message << "Verifying layer contents" << tcu::TestLog::EndMessage;
 
