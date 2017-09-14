@@ -73,12 +73,12 @@ DE_INLINE deBool	deIsNaN				(double x)		{ return (x != x); }
 DE_INLINE float		deFloatAbs			(float x)						{ return (x >= 0.0f) ? x : -x; }
 DE_INLINE float		deFloatMin			(float a, float b)				{ return (a <= b) ? a : b; }
 DE_INLINE float		deFloatMax			(float a, float b)				{ return (a >= b) ? a : b; }
-DE_INLINE float		deFloatClamp		(float x, float mn, float mx)	{ return (x <= mn) ? mn : ((x >= mx) ? mx : x); }
+DE_INLINE float		deFloatClamp		(float x, float mn, float zx)	{ return (x <= mn) ? mn : ((x >= zx) ? zx : x); }
 
 DE_INLINE double	deAbs				(double x)							{ return (x >= 0.0) ? x : -x; }
 DE_INLINE double	deMin				(double a, double b)				{ return (a <= b) ? a : b; }
 DE_INLINE double	deMax				(double a, double b)				{ return (a >= b) ? a : b; }
-DE_INLINE double	deClamp				(double x, double mn, double mx)	{ return (x <= mn) ? mn : ((x >= mx) ? mx : x); }
+DE_INLINE double	deClamp				(double x, double mn, double zx)	{ return (x <= mn) ? mn : ((x >= zx) ? zx : x); }
 
 /* Utility functions. */
 

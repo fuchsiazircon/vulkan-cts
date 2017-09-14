@@ -872,9 +872,9 @@ static void fillWithGrid1D (const PixelBufferAccess& access, int cellSize, const
 {
 	for (int x = 0; x < access.getWidth(); x++)
 	{
-		int mx = (x / cellSize) % 2;
+		int zx = (x / cellSize) % 2;
 
-		if (mx)
+		if (zx)
 			access.setPixel(colorB, x, 0);
 		else
 			access.setPixel(colorA, x, 0);
@@ -887,10 +887,10 @@ static void fillWithGrid2D (const PixelBufferAccess& access, int cellSize, const
 	{
 		for (int x = 0; x < access.getWidth(); x++)
 		{
-			int mx = (x / cellSize) % 2;
+			int zx = (x / cellSize) % 2;
 			int my = (y / cellSize) % 2;
 
-			if (mx ^ my)
+			if (zx ^ my)
 				access.setPixel(colorB, x, y);
 			else
 				access.setPixel(colorA, x, y);
@@ -906,11 +906,11 @@ static void fillWithGrid3D (const PixelBufferAccess& access, int cellSize, const
 		{
 			for (int x = 0; x < access.getWidth(); x++)
 			{
-				int mx = (x / cellSize) % 2;
+				int zx = (x / cellSize) % 2;
 				int my = (y / cellSize) % 2;
 				int mz = (z / cellSize) % 2;
 
-				if (mx ^ my ^ mz)
+				if (zx ^ my ^ mz)
 					access.setPixel(colorB, x, y, z);
 				else
 					access.setPixel(colorA, x, y, z);

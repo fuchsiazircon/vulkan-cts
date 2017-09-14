@@ -122,11 +122,11 @@ class GenRandom(object):
 	def __init__(self):
 		pass
 
-	def uniformVec4(self, count, mn, mx):
-		ret = [Vec4(random.uniform(mn, mx), random.uniform(mn, mx), random.uniform(mn, mx), random.uniform(mn, mx)) for x in xrange(count)]
+	def uniformVec4(self, count, mn, zx):
+		ret = [Vec4(random.uniform(mn, zx), random.uniform(mn, zx), random.uniform(mn, zx), random.uniform(mn, zx)) for x in xrange(count)]
 		ret[0].x = mn
-		ret[1].x = mx
-		ret[2].x = (mn + mx) * 0.5
+		ret[1].x = zx
+		ret[2].x = (mn + zx) * 0.5
 		return ret
 
 	def uniformBVec4(self, count):
@@ -141,7 +141,7 @@ class GenRandom(object):
 
 def glslSign(a):			return 0.0 if (a == 0) else +1.0 if (a > 0.0) else -1.0
 def glslMod(x, y):			return x - y*math.floor(x/y)
-def glslClamp(x, mn, mx):	return mn if (x < mn) else mx if (x > mx) else x
+def glslClamp(x, mn, zx):	return mn if (x < mn) else zx if (x > zx) else x
 
 class GenMath(object):
 	@staticmethod

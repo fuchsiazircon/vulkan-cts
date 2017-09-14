@@ -99,45 +99,45 @@ DE_INLINE deUint32 deMaxu32 (deUint32 a, deUint32 b)
 }
 
 /*--------------------------------------------------------------------*//*!
- * \brief Check if a value is in the <b>inclusive<b> range [mn, mx].
+ * \brief Check if a value is in the <b>inclusive<b> range [mn, zx].
  * \param a		Value to check for range.
  * \param mn	Range minimum value.
- * \param mx	Range maximum value.
- * \return True if (a >= mn) and (a <= mx), false otherwise.
+ * \param zx	Range maximum value.
+ * \return True if (a >= mn) and (a <= zx), false otherwise.
  *
  * \see deInBounds32()
  *//*--------------------------------------------------------------------*/
-DE_INLINE deBool deInRange32 (int a, int mn, int mx)
+DE_INLINE deBool deInRange32 (int a, int mn, int zx)
 {
-	return (a >= mn) && (a <= mx);
+	return (a >= mn) && (a <= zx);
 }
 
 /*--------------------------------------------------------------------*//*!
- * \brief Check if a value is in the half-inclusive bounds [mn, mx[.
+ * \brief Check if a value is in the half-inclusive bounds [mn, zx[.
  * \param a		Value to check for range.
  * \param mn	Range minimum value.
- * \param mx	Range maximum value.
- * \return True if (a >= mn) and (a < mx), false otherwise.
+ * \param zx	Range maximum value.
+ * \return True if (a >= mn) and (a < zx), false otherwise.
  *
  * \see deInRange32()
  *//*--------------------------------------------------------------------*/
-DE_INLINE deBool deInBounds32 (int a, int mn, int mx)
+DE_INLINE deBool deInBounds32 (int a, int mn, int zx)
 {
-	return (a >= mn) && (a < mx);
+	return (a >= mn) && (a < zx);
 }
 
 /*--------------------------------------------------------------------*//*!
- * \brief Clamp a value into the range [mn, mx].
+ * \brief Clamp a value into the range [mn, zx].
  * \param a		Value to clamp.
  * \param mn	Minimum value.
- * \param mx	Maximum value.
- * \return The clamped value in [mn, mx] range.
+ * \param zx	Maximum value.
+ * \return The clamped value in [mn, zx] range.
  *//*--------------------------------------------------------------------*/
-DE_INLINE int deClamp32 (int a, int mn, int mx)
+DE_INLINE int deClamp32 (int a, int mn, int zx)
 {
-	DE_ASSERT(mn <= mx);
+	DE_ASSERT(mn <= zx);
 	if (a < mn) return mn;
-	if (a > mx) return mx;
+	if (a > zx) return zx;
 	return a;
 }
 
