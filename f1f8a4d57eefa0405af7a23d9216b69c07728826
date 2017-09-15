@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "1ce0b4d9_ecca72e6",
+        "filename": "framework/delibs/deutil/CMakeLists.txt",
+        "patchSetId": 1
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 5260
+      },
+      "writtenOn": "2017-09-15T00:43:42Z",
+      "side": 1,
+      "message": "keep",
+      "revId": "f1f8a4d57eefa0405af7a23d9216b69c07728826",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8e4b379e_955c8f74",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 1
+      },
+      "lineNbr": 8,
+      "author": {
+        "id": 5260
+      },
+      "writtenOn": "2017-09-15T00:43:42Z",
+      "side": 1,
+      "message": "keep",
+      "revId": "f1f8a4d57eefa0405af7a23d9216b69c07728826",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "fa40b2fe_81a7c3d6",
+        "filename": "targets/fuchsia/fuchsia.cmake",
+        "patchSetId": 1
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 5260
+      },
+      "writtenOn": "2017-09-15T00:43:42Z",
+      "side": 1,
+      "message": "keep",
+      "revId": "f1f8a4d57eefa0405af7a23d9216b69c07728826",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
