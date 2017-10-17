@@ -76,8 +76,9 @@ public:
         fstdout_ = deFile_createFromHandle(stdout_fd);
         fstderr_ = deFile_createFromHandle(stderr_fd);
 
-        proc_ = launchpad_start(lp_);
-        if (proc_ == ZX_HANDLE_INVALID)
+        const char* errmsg = NULL;
+        status = launchpad_go(lp_, &proc_, &errmsg);
+        if (status != ZX_OK)
             return false;
 
         return true;
@@ -173,20 +174,10 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
       fprintf(stderr, "launcpad_set_args failed: %d\n", status);
     assert(status == ZX_OK);
 
-    zx_handle_t vfs_root;
-    uint32_t vfs_root_type;
-
-    status = fdio_clone_root(&vfs_root, &vfs_root_type);
-    if (status <= 0) { // positive values apparently are ok
-      fprintf(stderr, "fdio_clone_root failed: %d\n", status);
-      assert(false);
-    }
-
-    status =
-        launchpad_add_handle(process->launchpad(), vfs_root, vfs_root_type);
-    if (status != ZX_OK)
-      fprintf(stderr, "launchpad_add_handle failed: %d\n", status);
+    status = launchpad_clone(process->launchpad(), LP_CLONE_FDIO_NAMESPACE | LP_CLONE_FDIO_CWD);
     assert(status == ZX_OK);
+    if (status != ZX_OK)
+      fprintf(stderr, "launchpad_clone failed: %d\n", status);
 
     status = launchpad_load_from_file(process->launchpad(), cmdLine->args[0]);
     if (status != ZX_OK)
