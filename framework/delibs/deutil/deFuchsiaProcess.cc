@@ -76,8 +76,9 @@ public:
         fstdout_ = deFile_createFromHandle(stdout_fd);
         fstderr_ = deFile_createFromHandle(stderr_fd);
 
-        proc_ = launchpad_start(lp_);
-        if (proc_ == ZX_HANDLE_INVALID)
+        const char* errmsg = NULL;
+        status = launchpad_go(lp_, &proc_, &errmsg);
+        if (status != ZX_OK)
             return false;
 
         return true;
