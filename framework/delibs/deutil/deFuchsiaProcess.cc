@@ -48,7 +48,8 @@ public:
 
     ~DeProcess()
     {
-        launchpad_destroy(lp_);
+        if (lp_)
+            launchpad_destroy(lp_);
         if (proc_ != ZX_HANDLE_INVALID)
             zx_handle_close(proc_);
         closeStdIn();
@@ -78,6 +79,8 @@ public:
 
         const char* errmsg = NULL;
         status = launchpad_go(lp_, &proc_, &errmsg);
+        lp_ = nullptr;
+
         if (status != ZX_OK)
             return false;
 
@@ -174,7 +177,7 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
       fprintf(stderr, "launcpad_set_args failed: %d\n", status);
     assert(status == ZX_OK);
 
-    status = launchpad_clone(process->launchpad(), LP_CLONE_FDIO_NAMESPACE | LP_CLONE_FDIO_CWD);
+    status = launchpad_clone(process->launchpad(), LP_CLONE_FDIO_NAMESPACE | LP_CLONE_ENVIRON);
     assert(status == ZX_OK);
     if (status != ZX_OK)
       fprintf(stderr, "launchpad_clone failed: %d\n", status);
