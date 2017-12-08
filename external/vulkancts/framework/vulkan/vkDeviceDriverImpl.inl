@@ -712,6 +712,26 @@ void DeviceDriver::destroySamplerYcbcrConversionKHR (VkDevice device, VkSamplerY
 	m_vk.destroySamplerYcbcrConversionKHR(device, YcbcrConversion, pAllocator);
 }
 
+VkResult DeviceDriver::getMemoryFuchsiaHandleKHR (VkDevice device, const VkMemoryGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle) const
+{
+	return m_vk.getMemoryFuchsiaHandleKHR(device, pGetFuchsiaHandleInfo, pFuchsiaHandle);
+}
+
+VkResult DeviceDriver::getMemoryFuchsiaHandlePropertiesKHR (VkDevice device, VkExternalMemoryHandleTypeFlagBitsKHR handleType, deUint32 fuchsiaHandle, VkMemoryFuchsiaHandlePropertiesKHR* pMemoryFuchsiaHandleProperties) const
+{
+	return m_vk.getMemoryFuchsiaHandlePropertiesKHR(device, handleType, fuchsiaHandle, pMemoryFuchsiaHandleProperties);
+}
+
+VkResult DeviceDriver::importSemaphoreFuchsiaHandleKHR (VkDevice device, const VkImportSemaphoreFuchsiaHandleInfoKHR* pImportSemaphoreFuchsiaHandleInfo) const
+{
+	return m_vk.importSemaphoreFuchsiaHandleKHR(device, pImportSemaphoreFuchsiaHandleInfo);
+}
+
+VkResult DeviceDriver::getSemaphoreFuchsiaHandleKHR (VkDevice device, const VkSemaphoreGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle) const
+{
+	return m_vk.getSemaphoreFuchsiaHandleKHR(device, pGetFuchsiaHandleInfo, pFuchsiaHandle);
+}
+
 VkResult DeviceDriver::getMemoryWin32HandleKHR (VkDevice device, const VkMemoryGetWin32HandleInfoKHR* pGetWin32HandleInfo, pt::Win32Handle* pHandle) const
 {
 	return m_vk.getMemoryWin32HandleKHR(device, pGetWin32HandleInfo, pHandle);

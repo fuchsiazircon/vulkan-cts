@@ -396,6 +396,11 @@ std::ostream&	operator<<	(std::ostream& s, const VkBindImagePlaneMemoryInfoKHR& 
 std::ostream&	operator<<	(std::ostream& s, const VkImagePlaneMemoryRequirementsInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkPhysicalDeviceSamplerYcbcrConversionFeaturesKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkSamplerYcbcrConversionImageFormatPropertiesKHR& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImportMemoryFuchsiaHandleInfoKHR& value);
+std::ostream&	operator<<	(std::ostream& s, const VkMemoryFuchsiaHandlePropertiesKHR& value);
+std::ostream&	operator<<	(std::ostream& s, const VkMemoryGetFuchsiaHandleInfoKHR& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImportSemaphoreFuchsiaHandleInfoKHR& value);
+std::ostream&	operator<<	(std::ostream& s, const VkSemaphoreGetFuchsiaHandleInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkDebugReportCallbackCreateInfoEXT& value);
 std::ostream&	operator<<	(std::ostream& s, const VkRenderPassMultiviewCreateInfoKHX& value);
 std::ostream&	operator<<	(std::ostream& s, const VkPhysicalDeviceMultiviewFeaturesKHX& value);

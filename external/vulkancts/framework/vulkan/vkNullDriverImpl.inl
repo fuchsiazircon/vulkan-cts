@@ -1250,6 +1250,38 @@ VKAPI_ATTR void VKAPI_CALL getImageSparseMemoryRequirements2KHR (VkDevice device
 	DE_UNREF(pSparseMemoryRequirements);
 }
 
+VKAPI_ATTR VkResult VKAPI_CALL getMemoryFuchsiaHandleKHR (VkDevice device, const VkMemoryGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle)
+{
+	DE_UNREF(device);
+	DE_UNREF(pGetFuchsiaHandleInfo);
+	DE_UNREF(pFuchsiaHandle);
+	return VK_SUCCESS;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL getMemoryFuchsiaHandlePropertiesKHR (VkDevice device, VkExternalMemoryHandleTypeFlagBitsKHR handleType, deUint32 fuchsiaHandle, VkMemoryFuchsiaHandlePropertiesKHR* pMemoryFuchsiaHandleProperties)
+{
+	DE_UNREF(device);
+	DE_UNREF(handleType);
+	DE_UNREF(fuchsiaHandle);
+	DE_UNREF(pMemoryFuchsiaHandleProperties);
+	return VK_SUCCESS;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL importSemaphoreFuchsiaHandleKHR (VkDevice device, const VkImportSemaphoreFuchsiaHandleInfoKHR* pImportSemaphoreFuchsiaHandleInfo)
+{
+	DE_UNREF(device);
+	DE_UNREF(pImportSemaphoreFuchsiaHandleInfo);
+	return VK_SUCCESS;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL getSemaphoreFuchsiaHandleKHR (VkDevice device, const VkSemaphoreGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle)
+{
+	DE_UNREF(device);
+	DE_UNREF(pGetFuchsiaHandleInfo);
+	DE_UNREF(pFuchsiaHandle);
+	return VK_SUCCESS;
+}
+
 VKAPI_ATTR void VKAPI_CALL debugReportMessageEXT (VkInstance instance, VkDebugReportFlagsEXT flags, VkDebugReportObjectTypeEXT objectType, deUint64 object, deUintptr location, deInt32 messageCode, const char* pLayerPrefix, const char* pMessage)
 {
 	DE_UNREF(instance);
@@ -1580,6 +1612,10 @@ static const tcu::StaticFunctionLibrary::Entry s_deviceFunctions[] =
 	VK_NULL_FUNC_ENTRY(vkGetImageSparseMemoryRequirements2KHR,	getImageSparseMemoryRequirements2KHR),
 	VK_NULL_FUNC_ENTRY(vkCreateSamplerYcbcrConversionKHR,		createSamplerYcbcrConversionKHR),
 	VK_NULL_FUNC_ENTRY(vkDestroySamplerYcbcrConversionKHR,		destroySamplerYcbcrConversionKHR),
+	VK_NULL_FUNC_ENTRY(vkGetMemoryFuchsiaHandleKHR,				getMemoryFuchsiaHandleKHR),
+	VK_NULL_FUNC_ENTRY(vkGetMemoryFuchsiaHandlePropertiesKHR,	getMemoryFuchsiaHandlePropertiesKHR),
+	VK_NULL_FUNC_ENTRY(vkImportSemaphoreFuchsiaHandleKHR,		importSemaphoreFuchsiaHandleKHR),
+	VK_NULL_FUNC_ENTRY(vkGetSemaphoreFuchsiaHandleKHR,			getSemaphoreFuchsiaHandleKHR),
 	VK_NULL_FUNC_ENTRY(vkGetMemoryWin32HandleKHR,				getMemoryWin32HandleKHR),
 	VK_NULL_FUNC_ENTRY(vkGetMemoryWin32HandlePropertiesKHR,		getMemoryWin32HandlePropertiesKHR),
 	VK_NULL_FUNC_ENTRY(vkGetMemoryFdKHR,						getMemoryFdKHR),

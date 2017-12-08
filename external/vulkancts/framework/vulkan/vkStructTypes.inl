@@ -1737,6 +1737,47 @@ struct VkSamplerYcbcrConversionImageFormatPropertiesKHR
 	deUint32		combinedImageSamplerDescriptorCount;
 };
 
+struct VkImportMemoryFuchsiaHandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+	deUint32								handle;
+};
+
+struct VkMemoryFuchsiaHandlePropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		memoryTypeBits;
+};
+
+struct VkMemoryGetFuchsiaHandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkDeviceMemory							memory;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkImportSemaphoreFuchsiaHandleInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkSemaphoreImportFlagsKHR					flags;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+	deUint32									handle;
+};
+
+struct VkSemaphoreGetFuchsiaHandleInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+};
+
 struct VkDebugReportCallbackCreateInfoEXT
 {
 	VkStructureType					sType;

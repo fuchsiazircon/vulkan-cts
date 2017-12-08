@@ -506,6 +506,31 @@ template<> VkStructureType getStructureType<VkSamplerYcbcrConversionImageFormatP
 	return VK_STRUCTURE_TYPE_SAMPLER_YCBCR_CONVERSION_IMAGE_FORMAT_PROPERTIES_KHR;
 }
 
+template<> VkStructureType getStructureType<VkImportMemoryFuchsiaHandleInfoKHR> (void)
+{
+	return VK_STRUCTURE_TYPE_IMPORT_MEMORY_FUCHSIA_HANDLE_INFO_KHR;
+}
+
+template<> VkStructureType getStructureType<VkMemoryFuchsiaHandlePropertiesKHR> (void)
+{
+	return VK_STRUCTURE_TYPE_MEMORY_FUCHSIA_HANDLE_PROPERTIES_KHR;
+}
+
+template<> VkStructureType getStructureType<VkMemoryGetFuchsiaHandleInfoKHR> (void)
+{
+	return VK_STRUCTURE_TYPE_MEMORY_GET_FUCHSIA_HANDLE_INFO_KHR;
+}
+
+template<> VkStructureType getStructureType<VkImportSemaphoreFuchsiaHandleInfoKHR> (void)
+{
+	return VK_STRUCTURE_TYPE_IMPORT_SEMAPHORE_FUCHSIA_HANDLE_INFO_KHR;
+}
+
+template<> VkStructureType getStructureType<VkSemaphoreGetFuchsiaHandleInfoKHR> (void)
+{
+	return VK_STRUCTURE_TYPE_SEMAPHORE_GET_FUCHSIA_HANDLE_INFO_KHR;
+}
+
 template<> VkStructureType getStructureType<VkDebugReportCallbackCreateInfoEXT> (void)
 {
 	return VK_STRUCTURE_TYPE_DEBUG_REPORT_CALLBACK_CREATE_INFO_EXT;
