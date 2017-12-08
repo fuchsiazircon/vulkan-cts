@@ -45,20 +45,24 @@ public:
 						NativeHandle	(void);
 						NativeHandle	(const NativeHandle& other);
 						NativeHandle	(int fd);
+						//NativeHandle	(uint32_t fuchsiaHandle);
 						NativeHandle	(Win32HandleType type, vk::pt::Win32Handle handle);
 						~NativeHandle	(void);
 
 	NativeHandle&		operator=		(int fd);
 
+	void				setFuchsiaHandle(uint32_t fuchsiaHandle);
 	void				setWin32Handle	(Win32HandleType type, vk::pt::Win32Handle handle);
 
 	vk::pt::Win32Handle	getWin32Handle	(void) const;
 	int					getFd			(void) const;
+	uint32_t			getFuchsiaHandle(void) const;
 	void				disown			(void);
 	void				reset			(void);
 
 private:
 	int					m_fd;
+	uint32_t			m_fuchsiaHandle;
 	Win32HandleType		m_win32HandleType;
 	vk::pt::Win32Handle	m_win32Handle;
 
