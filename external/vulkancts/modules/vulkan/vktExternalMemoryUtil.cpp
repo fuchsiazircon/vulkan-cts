@@ -36,6 +36,11 @@
 #	include <windows.h>
 #endif
 
+#if (DE_OS == DE_OS_FUCHSIA)
+#	include <zircon/syscalls.h>
+#	include <zircon/types.h>
+#endif
+
 namespace vkt
 {
 namespace ExternalMemoryUtil
@@ -60,6 +65,7 @@ deUint32 chooseMemoryType (deUint32 bits)
 
 NativeHandle::NativeHandle (void)
 	: m_fd				(-1)
+	, m_fuchsiaHandle	(0)
 	, m_win32HandleType	(WIN32HANDLETYPE_LAST)
 	, m_win32Handle		(DE_NULL)
 {
@@ -67,6 +73,7 @@ NativeHandle::NativeHandle (void)
 
 NativeHandle::NativeHandle (const NativeHandle& other)
 	: m_fd				(-1)
+	, m_fuchsiaHandle	(0)
 	, m_win32HandleType	(WIN32HANDLETYPE_LAST)
 	, m_win32Handle		(DE_NULL)
 {
@@ -78,6 +85,15 @@ NativeHandle::NativeHandle (const NativeHandle& other)
 		TCU_CHECK(m_fd >= 0);
 #else
 		DE_FATAL("Platform doesn't support file descriptors");
+#endif
+	}
+	else if (other.m_fuchsiaHandle)
+	{
+#if (DE_OS == DE_OS_FUCHSIA)
+		DE_ASSERT(!other.m_win32Handle.internal);
+		zx_handle_duplicate(other.m_fuchsiaHandle, ZX_RIGHT_SAME_RIGHTS, &m_fuchsiaHandle);
+#else
+		DE_FATAL("Platform doesn't support fuchsia handles");
 #endif
 	}
 	else if (other.m_win32Handle.internal)
@@ -116,6 +132,7 @@ NativeHandle::NativeHandle (const NativeHandle& other)
 
 NativeHandle::NativeHandle (int fd)
 	: m_fd				(fd)
+	, m_fuchsiaHandle	(0)
 	, m_win32HandleType	(WIN32HANDLETYPE_LAST)
 	, m_win32Handle		(DE_NULL)
 {
@@ -123,6 +140,7 @@ NativeHandle::NativeHandle (int fd)
 
 NativeHandle::NativeHandle (Win32HandleType handleType, vk::pt::Win32Handle handle)
 	: m_fd				(-1)
+	, m_fuchsiaHandle	(0)
 	, m_win32HandleType	(handleType)
 	, m_win32Handle		(handle)
 {
@@ -144,6 +162,15 @@ void NativeHandle::reset (void)
 		DE_FATAL("Platform doesn't support file descriptors");
 #endif
 	}
+
+	if (m_fuchsiaHandle > 0) {
+#if (DE_OS == DE_OS_FUCHSIA)
+		zx_handle_close(m_fuchsiaHandle);
+#else
+		DE_FATAL("Platform doesn't support fuchsia handles");
+#endif
+	}
+
 
 	if (m_win32Handle.internal)
 	{
@@ -167,6 +194,7 @@ void NativeHandle::reset (void)
 	}
 
 	m_fd				= -1;
+	m_fuchsiaHandle		= 0;
 	m_win32Handle		= vk::pt::Win32Handle(DE_NULL);
 	m_win32HandleType	= WIN32HANDLETYPE_LAST;
 }
@@ -188,9 +216,17 @@ void NativeHandle::setWin32Handle (Win32HandleType type, vk::pt::Win32Handle han
 	m_win32Handle		= handle;
 }
 
+void NativeHandle::setFuchsiaHandle (uint32_t fuchsiaHandle)
+{
+	reset();
+
+	m_fuchsiaHandle 	= fuchsiaHandle;
+}
+
 void NativeHandle::disown (void)
 {
 	m_fd = -1;
+	m_fuchsiaHandle = 0;
 	m_win32Handle = vk::pt::Win32Handle(DE_NULL);
 }
 
@@ -205,6 +241,13 @@ int NativeHandle::getFd (void) const
 	DE_ASSERT(!m_win32Handle.internal);
 
 	return m_fd;
+}
+
+uint32_t NativeHandle::getFuchsiaHandle (void) const
+{
+	DE_ASSERT(!m_win32Handle.internal);
+
+	return m_fuchsiaHandle;
 }
 
 const char* externalSemaphoreTypeToName (vk::VkExternalSemaphoreHandleTypeFlagBitsKHR type)
@@ -225,6 +268,9 @@ const char* externalSemaphoreTypeToName (vk::VkExternalSemaphoreHandleTypeFlagBi
 
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR:
 			return "sync_fd";
+
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
+			return "fuchsia_fence";
 
 		default:
 			DE_FATAL("Unknown external semaphore type");
@@ -279,6 +325,9 @@ const char* externalMemoryTypeToName (vk::VkExternalMemoryHandleTypeFlagBitsKHR 
 		case vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D12_RESOURCE_BIT_KHR:
 			return "d3d12_resource";
 
+		case vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR:
+			return "fuchsia_vmo";
+
 		default:
 			DE_FATAL("Unknown external memory type");
 			return DE_NULL;
@@ -300,6 +349,9 @@ bool isSupportedPermanence (vk::VkExternalSemaphoreHandleTypeFlagBitsKHR	type,
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR:
 			return permanence == PERMANENCE_TEMPORARY;
 
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
+			return permanence == PERMANENCE_PERMANENT;
+
 		default:
 			DE_FATAL("Unknown external semaphore type");
 			return false;
@@ -319,6 +371,9 @@ Transference getHandelTypeTransferences (vk::VkExternalSemaphoreHandleTypeFlagBi
 
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR:
 			return TRANSFERENCE_COPY;
+
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
+			return TRANSFERENCE_REFERENCE;
 
 		default:
 			DE_FATAL("Unknown external semaphore type");
@@ -409,6 +464,21 @@ void getMemoryNative (const vk::DeviceInterface&					vkd,
 		VK_CHECK(vkd.getMemoryFdKHR(device, &info, &fd));
 		TCU_CHECK(fd >= 0);
 		nativeHandle = fd;
+	}
+	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR)
+	{
+		const vk::VkMemoryGetFuchsiaHandleInfoKHR	info	=
+		{
+			vk::VK_STRUCTURE_TYPE_MEMORY_GET_FUCHSIA_HANDLE_INFO_KHR,
+			DE_NULL,
+
+			memory,
+			externalType
+		};
+		uint32_t							fuchsiaHandle		= -1;
+
+		VK_CHECK(vkd.getMemoryFuchsiaHandleKHR(device, &info, &fuchsiaHandle));
+		nativeHandle.setFuchsiaHandle(fuchsiaHandle);
 	}
 	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR
 		|| externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT_KHR)
@@ -645,6 +715,7 @@ void getSemaphoreNative (const vk::DeviceInterface&						vkd,
 						 vk::VkExternalSemaphoreHandleTypeFlagBitsKHR	externalType,
 						 NativeHandle&									nativeHandle)
 {
+	fprintf(stderr, "Getting semaphore native type %x\n", externalType);
 	if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR
 		|| externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT_KHR)
 	{
@@ -661,6 +732,23 @@ void getSemaphoreNative (const vk::DeviceInterface&						vkd,
 		VK_CHECK(vkd.getSemaphoreFdKHR(device, &info, &fd));
 		TCU_CHECK(fd >= 0);
 		nativeHandle = fd;
+	}
+	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR)
+	{
+		const vk::VkSemaphoreGetFuchsiaHandleInfoKHR	info	=
+		{
+			vk::VK_STRUCTURE_TYPE_SEMAPHORE_GET_FUCHSIA_HANDLE_INFO_KHR,
+			DE_NULL,
+
+			semaphore,
+			externalType
+		};
+		unsigned int									fuchsiaHandle	= 0;
+
+		VK_CHECK(vkd.getSemaphoreFuchsiaHandleKHR(device, &info, &fuchsiaHandle));
+		fprintf(stderr, "Before set\n");
+		nativeHandle.setFuchsiaHandle(fuchsiaHandle);
+		fprintf(stderr, "After set\n");
 	}
 	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR
 		|| externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT_KHR)
@@ -716,6 +804,21 @@ void importSemaphore (const vk::DeviceInterface&					vkd,
 		};
 
 		VK_CHECK(vkd.importSemaphoreFdKHR(device, &importInfo));
+		handle.disown();
+	}
+	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR)
+	{
+		const vk::VkImportSemaphoreFuchsiaHandleInfoKHR	importInfo	=
+		{
+			vk::VK_STRUCTURE_TYPE_IMPORT_SEMAPHORE_FUCHSIA_HANDLE_INFO_KHR,
+			DE_NULL,
+			semaphore,
+			flags,
+			externalType,
+			handle.getFuchsiaHandle()
+		};
+
+		VK_CHECK(vkd.importSemaphoreFuchsiaHandleKHR(device, &importInfo));
 		handle.disown();
 	}
 	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR
@@ -885,6 +988,35 @@ static vk::Move<vk::VkDeviceMemory> importMemory (const vk::DeviceInterface&				
 			DE_NULL,
 			externalType,
 			handle.getFd()
+		};
+		const vk::VkMemoryDedicatedAllocateInfoKHR	dedicatedInfo	=
+		{
+			vk::VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO_KHR,
+			&importInfo,
+			image,
+			buffer,
+		};
+		const vk::VkMemoryAllocateInfo				info			=
+		{
+			vk::VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+			(isDedicated ? (const void*)&dedicatedInfo : (const void*)&importInfo),
+			requirements.size,
+			(memoryTypeIndex == ~0U) ? chooseMemoryType(requirements.memoryTypeBits) : memoryTypeIndex
+		};
+		vk::Move<vk::VkDeviceMemory> memory (vk::allocateMemory(vkd, device, &info));
+
+		handle.disown();
+
+		return memory;
+	}
+	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR)
+	{
+		const vk::VkImportMemoryFuchsiaHandleInfoKHR			importInfo		=
+		{
+			vk::VK_STRUCTURE_TYPE_IMPORT_MEMORY_FUCHSIA_HANDLE_INFO_KHR,
+			DE_NULL,
+			externalType,
+			handle.getFuchsiaHandle()
 		};
 		const vk::VkMemoryDedicatedAllocateInfoKHR	dedicatedInfo	=
 		{

@@ -93,7 +93,7 @@ public:
         zx_status_t status = zx_object_wait_one(proc_, ZX_TASK_TERMINATED, 0, &pending);
         if (pending & ZX_TASK_TERMINATED)
             return false;
-        assert(status == ERR_TIMED_OUT);
+        assert(status == ZX_ERR_TIMED_OUT);
         return true;
     }
 
