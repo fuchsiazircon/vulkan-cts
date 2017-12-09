@@ -827,9 +827,9 @@ void GetFloatVerifier::verifyUnsignedIntegerGreaterOrEqual (tcu::TestContext& te
 	if (!state.verifyValidity(testCtx))
 		return;
 
-	if (GLuint(state) < GLfloat(reference))
+	if (state < GLfloat(reference))
 	{
-		testCtx.getLog() << TestLog::Message << "// ERROR: expected greater or equal to " << GLfloat(reference) << "; got " << GLuint(state) << TestLog::EndMessage;
+		testCtx.getLog() << TestLog::Message << "// ERROR: expected greater or equal to " << GLfloat(reference) << "; got " << state << TestLog::EndMessage;
 		if (testCtx.getTestResult() == QP_TEST_RESULT_PASS)
 			testCtx.setTestResult(QP_TEST_RESULT_FAIL, "Got invalid float value");
 	}
@@ -2707,14 +2707,14 @@ static const char* getQueryTypeSuffix (QueryType type)
 #define FOR_EACH_VERIFIER(VERIFIERS, CODE_BLOCK)												\
 	for (int _verifierNdx = 0; _verifierNdx < DE_LENGTH_OF_ARRAY(VERIFIERS); _verifierNdx++)	\
 	{																							\
-		StateVerifier* verifier = VERIFIERS[_verifierNdx];										\
+		StateVerifier* verifier = (VERIFIERS)[_verifierNdx];									\
 		CODE_BLOCK;																				\
 	}
 
 #define FOR_EACH_QUERYTYPE(QUERYTYPES, CODE_BLOCK)													\
 	for (int _queryTypeNdx = 0; _queryTypeNdx < DE_LENGTH_OF_ARRAY(QUERYTYPES); _queryTypeNdx++)	\
 	{																								\
-		const QueryType queryType = QUERYTYPES[_queryTypeNdx];										\
+		const QueryType queryType = (QUERYTYPES)[_queryTypeNdx];									\
 		CODE_BLOCK;																					\
 	}
 

@@ -11,6 +11,10 @@ set(DEQP_VK_MEMORY_SRCS
 	vktMemoryMappingTests.hpp
 	vktMemoryPipelineBarrierTests.hpp
 	vktMemoryPipelineBarrierTests.cpp
+	vktMemoryRequirementsTests.cpp
+	vktMemoryRequirementsTests.hpp
+	vktMemoryBindingTests.cpp
+	vktMemoryBindingTests.hpp
 	)
 
 set(DEQP_VK_MEMORY_LIBS

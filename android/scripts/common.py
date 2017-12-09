@@ -173,7 +173,7 @@ def getDevices (adb):
 	if proc.returncode != 0:
 		raise Exception("adb devices -l failed, got %d" % proc.returncode)
 
-	ptrn = re.compile(r'^([a-zA-Z0-9]+)\s+.*product:([^\s]+)\s+model:([^\s]+)\s+device:([^\s]+)')
+	ptrn = re.compile(r'^([a-zA-Z0-9:]+)\s+.*product:([^\s]+)\s+model:([^\s]+)\s+device:([^\s]+)')
 	devices = []
 	for line in stdout.splitlines()[1:]:
 		if len(line.strip()) == 0:
@@ -234,6 +234,7 @@ NATIVE_LIBS				= [
 		NativeLib(13,		"armeabi-v7a",	'android-arm'),		# ARM v7a ABI
 		NativeLib(13,		"x86",			'android-x86'),		# x86
 		NativeLib(21,		"arm64-v8a",	'android-arm64'),	# ARM64 v8a ABI
+		NativeLib(21,		"x86_64",		'android-x86_64'),	# x86_64
 	]
 
 ANDROID_JAVA_API		= "android-22"

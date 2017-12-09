@@ -65,9 +65,10 @@ class SourcePackage (Source):
 		if not self.isArchiveUpToDate():
 			self.fetchAndVerifyArchive()
 
-		# \note No way to verify that extracted contents match archive, re-extract
-		Source.clean(self)
-		self.extract()
+		if self.getExtractedChecksum() != self.checksum:
+			Source.clean(self)
+			self.extract()
+			self.storeExtractedChecksum(self.checksum)
 
 	def removeArchives (self):
 		archiveDir = os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.archiveDir)
@@ -80,6 +81,20 @@ class SourcePackage (Source):
 			return computeChecksum(readFile(archiveFile)) == self.checksum
 		else:
 			return False
+
+	def getExtractedChecksumFilePath (self):
+		return os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.archiveDir, "extracted")
+
+	def getExtractedChecksum (self):
+		extractedChecksumFile = self.getExtractedChecksumFilePath()
+
+		if os.path.exists(extractedChecksumFile):
+			return readFile(extractedChecksumFile)
+		else:
+			return None
+
+	def storeExtractedChecksum (self, checksum):
+		writeFile(self.getExtractedChecksumFilePath(), checksum)
 
 	def fetchAndVerifyArchive (self):
 		print "Fetching %s" % self.url
@@ -157,7 +172,22 @@ def postExtractLibpng (path):
 				os.path.join(path, "pnglibconf.h"))
 
 PACKAGES = [
+<<<<<<< HEAD   (90dcb4 Update use of launchpad)
+=======
+	SourcePackage(
+		"http://zlib.net/zlib-1.2.11.tar.gz",
+		"zlib-1.2.11.tar.gz",
+		"c3e5e9fdd5004dcb542feda5ee4f0ff0744628baf8ed2dd5d66f8ca1197cb1a1",
+		"zlib"),
+	SourcePackage(
+		"http://prdownloads.sourceforge.net/libpng/libpng-1.6.27.tar.gz",
+		"libpng-1.6.27.tar.gz",
+		"c9d164ec247f426a525a7b89936694aefbc91fb7a50182b198898b8fc91174b4",
+		"libpng",
+		postExtract = postExtractLibpng),
+>>>>>>> BRANCH (6b3bca Check for depthBounds support in shader builtin frag depth t)
 	GitRepo(
+<<<<<<< HEAD   (90dcb4 Update use of launchpad)
 		"https://fuchsia.googlesource.com/third_party/zlib",
 		"master",
 		"zlib"),
@@ -168,11 +198,24 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		"vulkan-cts",
+=======
+		"https://github.com/KhronosGroup/SPIRV-Tools.git",
+		"0b0454c42c6b6f6746434bd5c78c5c70f65d9c51",
+>>>>>>> BRANCH (6b3bca Check for depthBounds support in shader builtin frag depth t)
 		"spirv-tools"),
 	GitRepo(
+<<<<<<< HEAD   (90dcb4 Update use of launchpad)
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		"e3aa654c4b0c761b28d7864192ca8ceea6faf70a",
+=======
+		"https://github.com/KhronosGroup/glslang.git",
+		"a5c5fb61180e8703ca85f36d618f98e16dc317e2",
+>>>>>>> BRANCH (6b3bca Check for depthBounds support in shader builtin frag depth t)
 		"glslang"),
+	GitRepo(
+		"https://github.com/KhronosGroup/SPIRV-Headers.git",
+		"2bf02308656f97898c5f7e433712f21737c61e4e",
+		"spirv-headers"),
 ]
 
 def parseArgs ():

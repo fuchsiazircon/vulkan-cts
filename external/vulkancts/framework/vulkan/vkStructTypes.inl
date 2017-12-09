@@ -1363,6 +1363,380 @@ struct VkWin32SurfaceCreateInfoKHR
 	pt::Win32WindowHandle			hwnd;
 };
 
+struct VkPhysicalDeviceFeatures2KHR
+{
+	VkStructureType				sType;
+	void*						pNext;
+	VkPhysicalDeviceFeatures	features;
+};
+
+struct VkPhysicalDeviceProperties2KHR
+{
+	VkStructureType				sType;
+	void*						pNext;
+	VkPhysicalDeviceProperties	properties;
+};
+
+struct VkFormatProperties2KHR
+{
+	VkStructureType		sType;
+	void*				pNext;
+	VkFormatProperties	formatProperties;
+};
+
+struct VkImageFormatProperties2KHR
+{
+	VkStructureType			sType;
+	void*					pNext;
+	VkImageFormatProperties	imageFormatProperties;
+};
+
+struct VkPhysicalDeviceImageFormatInfo2KHR
+{
+	VkStructureType		sType;
+	const void*			pNext;
+	VkFormat			format;
+	VkImageType			type;
+	VkImageTiling		tiling;
+	VkImageUsageFlags	usage;
+	VkImageCreateFlags	flags;
+};
+
+struct VkQueueFamilyProperties2KHR
+{
+	VkStructureType			sType;
+	void*					pNext;
+	VkQueueFamilyProperties	queueFamilyProperties;
+};
+
+struct VkPhysicalDeviceMemoryProperties2KHR
+{
+	VkStructureType						sType;
+	void*								pNext;
+	VkPhysicalDeviceMemoryProperties	memoryProperties;
+};
+
+struct VkSparseImageFormatProperties2KHR
+{
+	VkStructureType					sType;
+	void*							pNext;
+	VkSparseImageFormatProperties	properties;
+};
+
+struct VkPhysicalDeviceSparseImageFormatInfo2KHR
+{
+	VkStructureType			sType;
+	const void*				pNext;
+	VkFormat				format;
+	VkImageType				type;
+	VkSampleCountFlagBits	samples;
+	VkImageUsageFlags		usage;
+	VkImageTiling			tiling;
+};
+
+struct VkPhysicalDevicePushDescriptorPropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		maxPushDescriptors;
+};
+
+struct VkPhysicalDevice16BitStorageFeaturesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	VkBool32		storageBuffer16BitAccess;
+	VkBool32		uniformAndStorageBuffer16BitAccess;
+	VkBool32		storagePushConstant16;
+	VkBool32		storageInputOutput16;
+};
+
+struct VkRectLayerKHR
+{
+	VkOffset2D	offset;
+	VkExtent2D	extent;
+	deUint32	layer;
+};
+
+struct VkPresentRegionKHR
+{
+	deUint32				rectangleCount;
+	const VkRectLayerKHR*	pRectangles;
+};
+
+struct VkPresentRegionsKHR
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	deUint32					swapchainCount;
+	const VkPresentRegionKHR*	pRegions;
+};
+
+struct VkDescriptorUpdateTemplateEntryKHR
+{
+	deUint32			dstBinding;
+	deUint32			dstArrayElement;
+	deUint32			descriptorCount;
+	VkDescriptorType	descriptorType;
+	deUintptr			offset;
+	deUintptr			stride;
+};
+
+struct VkDescriptorUpdateTemplateCreateInfoKHR
+{
+	VkStructureType								sType;
+	void*										pNext;
+	VkDescriptorUpdateTemplateCreateFlagsKHR	flags;
+	deUint32									descriptorUpdateEntryCount;
+	const VkDescriptorUpdateTemplateEntryKHR*	pDescriptorUpdateEntries;
+	VkDescriptorUpdateTemplateTypeKHR			templateType;
+	VkDescriptorSetLayout						descriptorSetLayout;
+	VkPipelineBindPoint							pipelineBindPoint;
+	VkPipelineLayout							pipelineLayout;
+	deUint32									set;
+};
+
+struct VkSharedPresentSurfaceCapabilitiesKHR
+{
+	VkStructureType		sType;
+	void*				pNext;
+	VkImageUsageFlags	sharedPresentSupportedUsageFlags;
+};
+
+struct VkPhysicalDevicePointClippingPropertiesKHR
+{
+	VkStructureType				sType;
+	void*						pNext;
+	VkPointClippingBehaviorKHR	pointClippingBehavior;
+};
+
+struct VkInputAttachmentAspectReferenceKHR
+{
+	deUint32			subpass;
+	deUint32			inputAttachmentIndex;
+	VkImageAspectFlags	aspectMask;
+};
+
+struct VkRenderPassInputAttachmentAspectCreateInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	deUint32									aspectReferenceCount;
+	const VkInputAttachmentAspectReferenceKHR*	pAspectReferences;
+};
+
+struct VkImageViewUsageCreateInfoKHR
+{
+	VkStructureType		sType;
+	const void*			pNext;
+	VkImageUsageFlags	usage;
+};
+
+struct VkPipelineTessellationDomainOriginStateCreateInfoKHR
+{
+	VkStructureType					sType;
+	const void*						pNext;
+	VkTessellationDomainOriginKHR	domainOrigin;
+};
+
+struct VkPhysicalDeviceSurfaceInfo2KHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	VkSurfaceKHR	surface;
+};
+
+struct VkSurfaceCapabilities2KHR
+{
+	VkStructureType				sType;
+	void*						pNext;
+	VkSurfaceCapabilitiesKHR	surfaceCapabilities;
+};
+
+struct VkSurfaceFormat2KHR
+{
+	VkStructureType		sType;
+	void*				pNext;
+	VkSurfaceFormatKHR	surfaceFormat;
+};
+
+struct VkPhysicalDeviceExternalFenceInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalFenceHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkExternalFencePropertiesKHR
+{
+	VkStructureType						sType;
+	void*								pNext;
+	VkExternalFenceHandleTypeFlagsKHR	exportFromImportedHandleTypes;
+	VkExternalFenceHandleTypeFlagsKHR	compatibleHandleTypes;
+	VkExternalFenceFeatureFlagsKHR		externalFenceFeatures;
+};
+
+struct VkExportFenceCreateInfoKHR
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkExternalFenceHandleTypeFlagsKHR	handleTypes;
+};
+
+struct VkImportFenceWin32HandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkFence									fence;
+	VkFenceImportFlagsKHR					flags;
+	VkExternalFenceHandleTypeFlagBitsKHR	handleType;
+	pt::Win32Handle							handle;
+	char*									name;
+};
+
+struct VkExportFenceWin32HandleInfoKHR
+{
+	VkStructureType					sType;
+	const void*						pNext;
+	pt::Win32SecurityAttributesPtr	pAttributes;
+	deUint32						dwAccess;
+	char*							name;
+};
+
+struct VkFenceGetWin32HandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkFence									fence;
+	VkExternalFenceHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkImportFenceFdInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkFence									fence;
+	VkFenceImportFlagsKHR					flags;
+	VkExternalFenceHandleTypeFlagBitsKHR	handleType;
+	int										fd;
+};
+
+struct VkFenceGetFdInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkFence									fence;
+	VkExternalFenceHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkMemoryDedicatedRequirementsKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	VkBool32		prefersDedicatedAllocation;
+	VkBool32		requiresDedicatedAllocation;
+};
+
+struct VkMemoryDedicatedAllocateInfoKHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	VkImage			image;
+	VkBuffer		buffer;
+};
+
+struct VkBufferMemoryRequirementsInfo2KHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	VkBuffer		buffer;
+};
+
+struct VkImageMemoryRequirementsInfo2KHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	VkImage			image;
+};
+
+struct VkImageSparseMemoryRequirementsInfo2KHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	VkImage			image;
+};
+
+struct VkMemoryRequirements2KHR
+{
+	VkStructureType			sType;
+	void*					pNext;
+	VkMemoryRequirements	memoryRequirements;
+};
+
+struct VkSparseImageMemoryRequirements2KHR
+{
+	VkStructureType					sType;
+	void*							pNext;
+	VkSparseImageMemoryRequirements	memoryRequirements;
+};
+
+struct VkImageFormatListCreateInfoKHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	deUint32		viewFormatCount;
+	const VkFormat*	pViewFormats;
+};
+
+struct VkSamplerYcbcrConversionCreateInfoKHR
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkFormat							format;
+	VkSamplerYcbcrModelConversionKHR	YcbcrModel;
+	VkSamplerYcbcrRangeKHR				YcbcrRange;
+	VkComponentMapping					components;
+	VkChromaLocationKHR					xChromaOffset;
+	VkChromaLocationKHR					yChromaOffset;
+	VkFilter							chromaFilter;
+	VkBool32							forceExplicitReconstruction;
+};
+
+struct VkSamplerYcbcrConversionInfoKHR
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	VkSamplerYcbcrConversionKHR	conversion;
+};
+
+struct VkBindImagePlaneMemoryInfoKHR
+{
+	VkStructureType			sType;
+	const void*				pNext;
+	VkImageAspectFlagBits	planeAspect;
+};
+
+struct VkImagePlaneMemoryRequirementsInfoKHR
+{
+	VkStructureType			sType;
+	const void*				pNext;
+	VkImageAspectFlagBits	planeAspect;
+};
+
+struct VkPhysicalDeviceSamplerYcbcrConversionFeaturesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	VkBool32		samplerYcbcrConversion;
+};
+
+struct VkSamplerYcbcrConversionImageFormatPropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		combinedImageSamplerDescriptorCount;
+};
+
 struct VkDebugReportCallbackCreateInfoEXT
 {
 	VkStructureType					sType;
@@ -1372,60 +1746,303 @@ struct VkDebugReportCallbackCreateInfoEXT
 	void*							pUserData;
 };
 
-struct VkPipelineRasterizationStateRasterizationOrderAMD
+struct VkRenderPassMultiviewCreateInfoKHX
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	deUint32		subpassCount;
+	const deUint32*	pViewMasks;
+	deUint32		dependencyCount;
+	const deInt32*	pViewOffsets;
+	deUint32		correlationMaskCount;
+	const deUint32*	pCorrelationMasks;
+};
+
+struct VkPhysicalDeviceMultiviewFeaturesKHX
+{
+	VkStructureType	sType;
+	void*			pNext;
+	VkBool32		multiview;
+	VkBool32		multiviewGeometryShader;
+	VkBool32		multiviewTessellationShader;
+};
+
+struct VkPhysicalDeviceMultiviewPropertiesKHX
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		maxMultiviewViewCount;
+	deUint32		maxMultiviewInstanceIndex;
+};
+
+struct VkExternalMemoryPropertiesKHR
+{
+	VkExternalMemoryFeatureFlagsKHR		externalMemoryFeatures;
+	VkExternalMemoryHandleTypeFlagsKHR	exportFromImportedHandleTypes;
+	VkExternalMemoryHandleTypeFlagsKHR	compatibleHandleTypes;
+};
+
+struct VkPhysicalDeviceExternalImageFormatInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkExternalImageFormatPropertiesKHR
+{
+	VkStructureType					sType;
+	void*							pNext;
+	VkExternalMemoryPropertiesKHR	externalMemoryProperties;
+};
+
+struct VkPhysicalDeviceExternalBufferInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkBufferCreateFlags						flags;
+	VkBufferUsageFlags						usage;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkExternalBufferPropertiesKHR
+{
+	VkStructureType					sType;
+	void*							pNext;
+	VkExternalMemoryPropertiesKHR	externalMemoryProperties;
+};
+
+struct VkPhysicalDeviceIDPropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint8			deviceUUID[VK_UUID_SIZE];
+	deUint8			driverUUID[VK_UUID_SIZE];
+	deUint8			deviceLUID[VK_LUID_SIZE_KHR];
+	deUint32		deviceNodeMask;
+	VkBool32		deviceLUIDValid;
+};
+
+struct VkExternalMemoryImageCreateInfoKHR
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkExternalMemoryHandleTypeFlagsKHR	handleTypes;
+};
+
+struct VkExternalMemoryBufferCreateInfoKHR
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkExternalMemoryHandleTypeFlagsKHR	handleTypes;
+};
+
+struct VkExportMemoryAllocateInfoKHR
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkExternalMemoryHandleTypeFlagsKHR	handleTypes;
+};
+
+struct VkImportMemoryWin32HandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+	pt::Win32Handle							handle;
+	char*									name;
+};
+
+struct VkExportMemoryWin32HandleInfoKHR
+{
+	VkStructureType					sType;
+	const void*						pNext;
+	pt::Win32SecurityAttributesPtr	pAttributes;
+	deUint32						dwAccess;
+	char*							name;
+};
+
+struct VkMemoryWin32HandlePropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		memoryTypeBits;
+};
+
+struct VkMemoryGetWin32HandleInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkDeviceMemory							memory;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkImportMemoryFdInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+	int										fd;
+};
+
+struct VkMemoryFdPropertiesKHR
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		memoryTypeBits;
+};
+
+struct VkMemoryGetFdInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkDeviceMemory							memory;
+	VkExternalMemoryHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkWin32KeyedMutexAcquireReleaseInfoKHR
 {
 	VkStructureType			sType;
 	const void*				pNext;
-	VkRasterizationOrderAMD	rasterizationOrder;
+	deUint32				acquireCount;
+	const VkDeviceMemory*	pAcquireSyncs;
+	const deUint64*			pAcquireKeys;
+	const deUint32*			pAcquireTimeouts;
+	deUint32				releaseCount;
+	const VkDeviceMemory*	pReleaseSyncs;
+	const deUint64*			pReleaseKeys;
 };
 
-struct VkDebugMarkerObjectNameInfoEXT
+struct VkPhysicalDeviceExternalSemaphoreInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkExternalSemaphorePropertiesKHR
+{
+	VkStructureType							sType;
+	void*									pNext;
+	VkExternalSemaphoreHandleTypeFlagsKHR	exportFromImportedHandleTypes;
+	VkExternalSemaphoreHandleTypeFlagsKHR	compatibleHandleTypes;
+	VkExternalSemaphoreFeatureFlagsKHR		externalSemaphoreFeatures;
+};
+
+struct VkExportSemaphoreCreateInfoKHR
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkExternalSemaphoreHandleTypeFlagsKHR	handleTypes;
+};
+
+struct VkImportSemaphoreWin32HandleInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkSemaphoreImportFlagsKHR					flags;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+	pt::Win32Handle								handle;
+	char*										name;
+};
+
+struct VkExportSemaphoreWin32HandleInfoKHR
+{
+	VkStructureType					sType;
+	const void*						pNext;
+	pt::Win32SecurityAttributesPtr	pAttributes;
+	deUint32						dwAccess;
+	char*							name;
+};
+
+struct VkD3D12FenceSubmitInfoKHR
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	deUint32		waitSemaphoreValuesCount;
+	const deUint64*	pWaitSemaphoreValues;
+	deUint32		signalSemaphoreValuesCount;
+	const deUint64*	pSignalSemaphoreValues;
+};
+
+struct VkSemaphoreGetWin32HandleInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkImportSemaphoreFdInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkSemaphoreImportFlagsKHR					flags;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+	int											fd;
+};
+
+struct VkSemaphoreGetFdInfoKHR
+{
+	VkStructureType								sType;
+	const void*									pNext;
+	VkSemaphore									semaphore;
+	VkExternalSemaphoreHandleTypeFlagBitsKHR	handleType;
+};
+
+struct VkRefreshCycleDurationGOOGLE
+{
+	deUint64	refreshDuration;
+};
+
+struct VkPastPresentationTimingGOOGLE
+{
+	deUint32	presentID;
+	deUint64	desiredPresentTime;
+	deUint64	actualPresentTime;
+	deUint64	earliestPresentTime;
+	deUint64	presentMargin;
+};
+
+struct VkPresentTimeGOOGLE
+{
+	deUint32	presentID;
+	deUint64	desiredPresentTime;
+};
+
+struct VkPresentTimesInfoGOOGLE
 {
 	VkStructureType				sType;
 	const void*					pNext;
-	VkDebugReportObjectTypeEXT	objectType;
-	deUint64					object;
-	const char*					pObjectName;
+	deUint32					swapchainCount;
+	const VkPresentTimeGOOGLE*	pTimes;
 };
 
-struct VkDebugMarkerObjectTagInfoEXT
-{
-	VkStructureType				sType;
-	const void*					pNext;
-	VkDebugReportObjectTypeEXT	objectType;
-	deUint64					object;
-	deUint64					tagName;
-	deUintptr					tagSize;
-	const void*					pTag;
-};
-
-struct VkDebugMarkerMarkerInfoEXT
+struct VkPhysicalDeviceVariablePointerFeaturesKHR
 {
 	VkStructureType	sType;
 	const void*		pNext;
-	const char*		pMarkerName;
-	float			color[4];
+	VkBool32		variablePointersStorageBuffer;
+	VkBool32		variablePointers;
 };
 
-struct VkDedicatedAllocationImageCreateInfoNV
+struct VkBindBufferMemoryInfoKHR
 {
 	VkStructureType	sType;
 	const void*		pNext;
-	VkBool32		dedicatedAllocation;
+	VkBuffer		buffer;
+	VkDeviceMemory	memory;
+	VkDeviceSize	memoryOffset;
 };
 
-struct VkDedicatedAllocationBufferCreateInfoNV
-{
-	VkStructureType	sType;
-	const void*		pNext;
-	VkBool32		dedicatedAllocation;
-};
-
-struct VkDedicatedAllocationMemoryAllocateInfoNV
+struct VkBindImageMemoryInfoKHR
 {
 	VkStructureType	sType;
 	const void*		pNext;
 	VkImage			image;
-	VkBuffer		buffer;
+	VkDeviceMemory	memory;
+	VkDeviceSize	memoryOffset;
 };
 
