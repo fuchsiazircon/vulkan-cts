@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "323b2bae_8a75dc11",
+        "filename": "external/vulkancts/modules/vulkan/vktExternalMemoryUtil.hpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 48,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2017-12-22T20:17:46Z",
+      "side": 1,
+      "message": "remove?",
+      "revId": "185f130a0e0e45b16bd7fea10457da86402c4755",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
