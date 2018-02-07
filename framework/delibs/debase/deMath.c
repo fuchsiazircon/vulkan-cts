@@ -23,6 +23,7 @@
 
 #include "deMath.h"
 #include "deInt32.h"
+#include <stdio.h>
 
 #if (DE_COMPILER == DE_COMPILER_MSC)
 #	include <float.h>
@@ -50,6 +51,10 @@ deRoundingMode deGetRoundingMode (void)
 		default:		return DE_ROUNDINGMODE_LAST;
 	}
 #elif (DE_COMPILER == DE_COMPILER_GCC) || (DE_COMPILER == DE_COMPILER_CLANG)
+#if (DE_OS == DE_OS_FUCHSIA)
+	fprintf(stderr, "deGetRoundingMode: not implemented on Fuchsia\n");
+	return DE_ROUNDINGMODE_LAST;
+#else
 	int mode = fegetround();
 	switch (mode)
 	{
@@ -59,6 +64,7 @@ deRoundingMode deGetRoundingMode (void)
 		case FE_TONEAREST:	return DE_ROUNDINGMODE_TO_NEAREST_EVEN;
 		default:			return DE_ROUNDINGMODE_LAST;
 	}
+#endif
 #else
 #	error Implement deGetRoundingMode().
 #endif
@@ -84,6 +90,10 @@ deBool deSetRoundingMode (deRoundingMode mode)
 	ret = _controlfp_s(&oldState, flag, _MCW_RC);
 	return ret == 0;
 #elif (DE_COMPILER == DE_COMPILER_GCC) || (DE_COMPILER == DE_COMPILER_CLANG)
+#if (DE_OS == DE_OS_FUCHSIA)
+	fprintf(stderr, "deSetRoundingMode: not implemented on Fuchsia\n");
+	return DE_FALSE;
+#else
 	int flag = 0;
 	int ret;
 
@@ -99,6 +109,7 @@ deBool deSetRoundingMode (deRoundingMode mode)
 
 	ret = fesetround(flag);
 	return ret == 0;
+#endif
 #else
 #	error Implement deSetRoundingMode().
 #endif
