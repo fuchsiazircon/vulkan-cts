@@ -350,7 +350,7 @@ bool isSupportedPermanence (vk::VkExternalSemaphoreHandleTypeFlagBitsKHR	type,
 			return permanence == PERMANENCE_TEMPORARY;
 
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
-			return permanence == PERMANENCE_PERMANENT;
+			return permanence == PERMANENCE_PERMANENT || permanence == PERMANENCE_TEMPORARY;
 
 		default:
 			DE_FATAL("Unknown external semaphore type");
@@ -715,7 +715,6 @@ void getSemaphoreNative (const vk::DeviceInterface&						vkd,
 						 vk::VkExternalSemaphoreHandleTypeFlagBitsKHR	externalType,
 						 NativeHandle&									nativeHandle)
 {
-	fprintf(stderr, "Getting semaphore native type %x\n", externalType);
 	if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR
 		|| externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT_KHR)
 	{
@@ -746,9 +745,7 @@ void getSemaphoreNative (const vk::DeviceInterface&						vkd,
 		unsigned int									fuchsiaHandle	= 0;
 
 		VK_CHECK(vkd.getSemaphoreFuchsiaHandleKHR(device, &info, &fuchsiaHandle));
-		fprintf(stderr, "Before set\n");
 		nativeHandle.setFuchsiaHandle(fuchsiaHandle);
-		fprintf(stderr, "After set\n");
 	}
 	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT_KHR
 		|| externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT_KHR)

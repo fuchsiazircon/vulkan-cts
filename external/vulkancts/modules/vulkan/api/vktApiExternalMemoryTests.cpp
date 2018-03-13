@@ -689,15 +689,11 @@ tcu::TestStatus testSemaphoreImportTwice (Context&					context,
 		if (transference == TRANSFERENCE_COPY)
 			submitDummySignal(vkd, queue, *semaphore);
 
-		fprintf(stderr, "Before creating handleA\n");
 		NativeHandle						handleA;
-		fprintf(stderr, "After creating handleA\n");
 		getSemaphoreNative(vkd, *device, *semaphore, config.externalType, handleA);
 
 		{
-			fprintf(stderr, "Before copy\n");
 			NativeHandle						handleB		(handleA);
-			fprintf(stderr, "After copy\n");
 			const vk::VkSemaphoreImportFlagsKHR	flags		= config.permanence == PERMANENCE_TEMPORARY ? vk::VK_SEMAPHORE_IMPORT_TEMPORARY_BIT_KHR : (vk::VkSemaphoreImportFlagBitsKHR)0u;
 			const vk::Unique<vk::VkSemaphore>	semaphoreA	(createAndImportSemaphore(vkd, *device, config.externalType, handleA, flags));
 			const vk::Unique<vk::VkSemaphore>	semaphoreB	(createAndImportSemaphore(vkd, *device, config.externalType, handleB, flags));
