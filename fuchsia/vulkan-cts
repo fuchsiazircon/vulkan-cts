@@ -1,0 +1,8 @@
+{
+    "languages": [
+        "cpp"
+    ],
+    "packages": {
+        "vulkan-cts" : "//third_party/vulkan-cts/fuchsia:vulkan-cts"
+    }
+}
