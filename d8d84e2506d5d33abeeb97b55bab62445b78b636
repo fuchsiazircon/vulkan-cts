@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "fa4a9976_ee07a672",
+        "filename": "fuchsia/BUILD.gn",
+        "patchSetId": 4
+      },
+      "lineNbr": 5,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-04-05T19:48:23Z",
+      "side": 1,
+      "message": "This won\u0027t build correctly for arm. Could we pass in $root_out_dir and $target_cpu as arguments to the script?",
+      "revId": "d8d84e2506d5d33abeeb97b55bab62445b78b636",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
