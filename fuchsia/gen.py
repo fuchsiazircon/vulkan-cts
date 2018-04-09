@@ -36,13 +36,12 @@ out_file.write('    path=rebase_path("../external/vulkancts/mustpass/1.0.2/vk-de
 out_file.write('    dest="vk-default.txt"\n')
 out_file.write('  },\n')
 
-files = subprocess.check_output(["find", "../external/vulkancts/data/vulkan/data", "-type", "f"])
+files = subprocess.check_output(["find", "../external/vulkancts/data/vulkan", "-type", "f"])
 file_lines = files.splitlines()
 
 for file in file_lines:
 	file_split = file.split('/')
-	for i in range(5):
-		file_split.pop(0)
+	file_split = file_split[4:]
 	out_file.write('  {\n')
 	out_file.write('    path=rebase_path("%s")\n' % file)
 	out_file.write('    dest="%s"\n' % '/'.join(file_split))
