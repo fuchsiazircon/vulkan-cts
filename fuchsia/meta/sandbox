@@ -1,4 +1,3 @@
 {
-    "dev": [ "class/framebuffer" ],
     "features": [ "vulkan", "persistent-storage" ]
 }
