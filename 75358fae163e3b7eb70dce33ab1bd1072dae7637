@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "12040641_4777610e",
+        "filename": "fuchsia/BUILD.gn",
+        "patchSetId": 1
+      },
+      "lineNbr": 8,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2018-04-11T23:07:08Z",
+      "side": 1,
+      "message": "multiline?",
+      "revId": "75358fae163e3b7eb70dce33ab1bd1072dae7637",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "34936cb8_05abf8e2",
+        "filename": "fuchsia/gendepsfile.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2018-04-11T23:07:08Z",
+      "side": 1,
+      "message": "is main() really needed, or can you omit?",
+      "revId": "75358fae163e3b7eb70dce33ab1bd1072dae7637",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
