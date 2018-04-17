@@ -32,6 +32,8 @@
 #include "qpInfo.h"
 #include "qpDebugOut.h"
 
+#include <unistd.h>
+
 #include "deMath.h"
 
 #include <iostream>
@@ -197,6 +199,7 @@ bool App::iterate (void)
 			print("  Warnings:      %d/%d (%.1f%%)\n", result.numWarnings,		result.numExecuted, (result.numExecuted > 0 ? (100.0f * (float)result.numWarnings		/ (float)result.numExecuted) : 0.0f));
 			if (!result.isComplete)
 				print("Test run was ABORTED!\n");
+			sleep(100);
 		}
 	}
 
