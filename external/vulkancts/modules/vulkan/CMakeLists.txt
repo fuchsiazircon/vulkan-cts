@@ -109,7 +109,7 @@ target_link_libraries(deqp-vk-common ${DEQP_VK_COMMON_LIBS})
 add_dependencies(deqp-vk-common deqp-vk-data)
 
 target_link_libraries(deqp-vk-common "libvulkan.so")
-link_directories($ENV{FUCHSIA_LIB_DIR})
+link_directories(${FUCHSIA_LIB_DIR})
 
 set(DEQP_VK_SRCS	)
 set(DEQP_VK_LIBS	deqp-vk-common)
