@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "6c842c7c_bf3cfaa3",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 1
+      },
+      "lineNbr": 42,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2018-05-02T21:52:01Z",
+      "side": 1,
+      "message": "I think this should be passed the same way as FUCHSIA_LIB_DIR (either environment or on cmake command line)",
+      "range": {
+        "startLine": 42,
+        "startChar": 244,
+        "endLine": 42,
+        "endChar": 272
+      },
+      "revId": "1786d90c11d1daad504d61a5303e45057352075e",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
