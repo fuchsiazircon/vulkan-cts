@@ -40,8 +40,8 @@ package("vulkan-cts") {
   binary = "deqp-vk"
   meta = [
     {
-      path = rebase_path("meta/sandbox")
-      dest = "sandbox"
+      path = rebase_path("meta/vulkan-cts.cmx")
+      dest = "vulkan-cts.cmx"
     },
   ]
   resources = cts_resources
