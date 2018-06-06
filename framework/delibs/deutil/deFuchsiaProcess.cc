@@ -10,8 +10,8 @@
 #include <zircon/syscalls.h>
 #include <zircon/syscalls/object.h>
 #include <memory>
-#include <fdio/io.h>
-#include <fdio/util.h>
+#include <lib/fdio/io.h>
+#include <lib/fdio/util.h>
 #include <string>
 #include <unistd.h>
 
