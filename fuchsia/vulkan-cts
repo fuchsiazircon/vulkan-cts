@@ -3,6 +3,8 @@
         "cpp"
     ],
     "packages": [
-        "//third_party/vulkan-cts/fuchsia:vulkan-cts"
+        "//third_party/vulkan-cts/fuchsia:vulkan-cts",
+        "//third_party/vulkan-cts/fuchsia:vulkan-cts-execserver",
+        "//third_party/vulkan-cts/fuchsia:vulkan-cts-executor"
     ]
 }
