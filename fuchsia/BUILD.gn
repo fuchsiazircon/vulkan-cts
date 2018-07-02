@@ -17,6 +17,9 @@ action("build") {
   depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
   outputs = [
     "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
+    "$root_out_dir/build-vulkancts/executor/executor",
+    "$root_out_dir/build-vulkancts/execserver/execserver",
+    "$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml",
   ]
 }
 
@@ -46,4 +49,72 @@ package("vulkan-cts") {
     },
   ]
   resources = cts_resources
+}
+
+# To run on device:
+# run vulkan-cts-executor --start-server=/pkg/bin/execserver --testset=dEQP-VK.* --caselistdir=/pkg/data/cases --out=/data/TestLog.qpa --info=/data/infolog.txt --binaryname=/pkg/bin/deqp-vk --workdir=/data
+# Note: the list of cases may include tests that aren't in vk-default.txt "mustpass".
+package("vulkan-cts-executor") {
+  deps = [
+    ":build",
+  ]
+
+  binary = "build-vulkancts/executor/executor"
+  binaries = [
+    {
+      name = "deqp-vk"
+      source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
+    },
+    {
+      name = "execserver"
+      source = "$root_out_dir/build-vulkancts/execserver/execserver"
+    },
+  ]
+  meta = [
+    {
+      path = rebase_path("meta/vulkan-cts-executor.cmx")
+      dest = "vulkan-cts-executor.cmx"
+    },
+  ]
+  resources = cts_resources
+
+  resources += [
+    {
+      path = rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
+      dest = "cases/dEQP-VK-cases.xml"
+    },
+  ]
+}
+
+# On device:
+# run vulkan-cts-execserver
+# Run on host:
+# executor/executor --connect=192.168.42.80 --testset=dEQP-VK.* --caselistdir=cases/ --binaryname=/pkg/bin/deqp-vk --workdir=/data --cmdline="--deqp-log-images=disable --deqp-log-shader-sources=disable"
+# Note: the list of cases may include tests that aren't in vk-default.txt "mustpass".
+package("vulkan-cts-execserver") {
+  deps = [
+    ":build",
+  ]
+
+  binary = "build-vulkancts/execserver/execserver"
+  binaries = [
+    {
+      name = "deqp-vk"
+      source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
+    },
+  ]
+  meta = [
+    {
+      path = rebase_path("meta/vulkan-cts-execserver.cmx")
+      dest = "vulkan-cts-execserver.cmx"
+    },
+  ]
+  resources = cts_resources
+
+  resources += [
+    {
+      path = rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
+      dest = "cases/dEQP-VK-cases.xml"
+    },
+  ]
 }

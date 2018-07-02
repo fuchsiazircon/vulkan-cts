@@ -9,6 +9,8 @@ root_out_dir=${1}
 fuchsia_root=$root_out_dir/../..
 tools_path=$fuchsia_root/buildtools
 build_dir=$root_out_dir/build-vulkancts
+caselist_build_dir=$root_out_dir/build-vulkancts/cases-build
+caselist_out_dir=$root_out_dir/build-vulkancts/cases
 sysroot=$root_out_dir/sdks/zircon_sysroot/sysroot
 
 if [ ! -d "$sysroot" ]; then
@@ -29,10 +31,11 @@ python external/fetch_sources.py
 popd
 
 # builds the test executable for the host in order to write out test cases
-#pushd $fuchsia_root/third_party/vulkan-cts
-#mkdir -p cases
-#python scripts/build_caselists.py cases
-#popd
+pushd $fuchsia_root/third_party/vulkan-cts
+mkdir -p $caselist_out_dir
+mkdir -p $caselist_build_dir
+python scripts/build_caselists.py -b $caselist_build_dir -m dEQP-VK $caselist_out_dir
+popd
 
 mkdir -p $build_dir
 $fuchsia_root/third_party/vulkan-cts/fuchsia/gendepsfile.py $build_dir/vulkan-cts.d $fuchsia_root/third_party/vulkan-cts
