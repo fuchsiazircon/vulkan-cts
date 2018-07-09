@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "9097bfe5_909b5e52",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 1
+      },
+      "lineNbr": 77,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2018-07-09T14:03:29Z",
+      "side": 1,
+      "message": "can you check that cmdLine has the trailing null, just in case your change to add that gets lost in some future merge?",
+      "revId": "f36a37832030cacc100406fe8220cbde230b6e0e",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "00456b35_bce6f6dc",
+        "filename": "framework/delibs/deutil/deFuchsiaProcess.cc",
+        "patchSetId": 1
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2018-07-09T14:03:29Z",
+      "side": 1,
+      "message": "can you make a c++ thing that does the pwd modification and knows how to clean itself up?",
+      "revId": "f36a37832030cacc100406fe8220cbde230b6e0e",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
