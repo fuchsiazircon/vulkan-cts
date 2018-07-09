@@ -33,6 +33,24 @@
       "revId": "4789036bda32089126ae7b7c781ba724333af72a",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "13d9fb9d_fd458c79",
+        "filename": "fuchsia/meta/vulkan-cts-execserver.cmx",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-07-09T20:11:15Z",
+      "side": 1,
+      "message": "Yeah, they definitely need vulkan access, since they launch deqp-vk in the same namespace/job/sandbox as them. Framebuffer is less important for now, but eventually we may want to test the display apis from there.",
+      "parentUuid": "229f35da_d87f15ca",
+      "revId": "4789036bda32089126ae7b7c781ba724333af72a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
     }
   ]
 }
