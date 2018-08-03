@@ -11,19 +11,20 @@ tools_path=$fuchsia_root/buildtools
 build_dir=$root_out_dir/build-vulkancts
 caselist_build_dir=$root_out_dir/build-vulkancts/cases-build
 caselist_out_dir=$root_out_dir/build-vulkancts/cases
-sysroot=$root_out_dir/sdks/zircon_sysroot/sysroot
+if [[ $root_out_dir == *"arm64" ]]; then
+	cpu=arm64
+	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
+else
+	cpu=x64
+	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=x86_64"
+fi
+
+fuchsia_lib_path=$root_out_dir/$cpu-shared
+sysroot=$root_out_dir/sdks/zircon_sysroot/arch/$cpu/sysroot
 
 if [ ! -d "$sysroot" ]; then
 	echo "Can't find sysroot: $sysroot"
 	exit 1
-fi
-
-if [[ $root_out_dir == *"arm64" ]]; then
-	fuchsia_lib_path=$root_out_dir/arm64-shared
-	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
-else
-	fuchsia_lib_path=$root_out_dir/x64-shared
-	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=x86_64"
 fi
 
 pushd $fuchsia_root/third_party/vulkan-cts

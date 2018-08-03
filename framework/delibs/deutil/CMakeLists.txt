@@ -23,6 +23,8 @@ if (DE_OS_IS_FUCHSIA)
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deFuchsiaProcess.cc)
 	include_directories("${FUCHSIA_ROOT}/zircon/system/ulib/fdio/include")
 	set(DEUTIL_LIBS ${DEUTIL_LIBS} ${FUCHSIA_LIB_DIR}/libfdio.so zircon)
+	# These must be pulled into the application package while the libvulkan implementation depends on them
+	set(DEUTIL_LIBS ${DEUTIL_LIBS} ${FUCHSIA_LIB_DIR}/libasync-default.so ${FUCHSIA_LIB_DIR}/libtrace-engine.so)
 else ()
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deProcess.c)
 endif ()
