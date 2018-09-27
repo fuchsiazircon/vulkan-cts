@@ -20,7 +20,7 @@ else
 fi
 
 fuchsia_lib_path=$root_out_dir/$cpu-shared
-sysroot=$root_out_dir/sdks/zircon_sysroot/arch/$cpu/sysroot
+sysroot=$root_out_dir/sdk/exported/zircon_sysroot/arch/$cpu/sysroot
 
 if [ ! -d "$sysroot" ]; then
 	echo "Can't find sysroot: $sysroot"
