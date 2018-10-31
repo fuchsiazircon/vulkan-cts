@@ -4,6 +4,10 @@
     },
     "sandbox": {
         "dev": [ "class/framebuffer" ],
-        "features": [ "deprecated-all-services", "vulkan", "persistent-storage" ]
+        "features": [ "vulkan", "persistent-storage" ],
+        "services": [
+            "fuchsia.net.LegacySocketProvider",
+            "fuchsia.vulkan.loader.Loader"
+        ]
     }
 }
