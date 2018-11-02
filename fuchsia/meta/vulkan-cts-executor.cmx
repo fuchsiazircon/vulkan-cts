@@ -3,7 +3,15 @@
         "binary": "bin/app"
     },
     "sandbox": {
-        "dev": [ "class/framebuffer" ],
-        "features": [ "deprecated-all-services", "vulkan", "persistent-storage" ]
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "persistent-storage"
+        ],
+        "services": [
+            "fuchsia.vulkan.loader.Loader"
+        ]
     }
 }
