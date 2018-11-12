@@ -35,8 +35,9 @@ copy("copy") {
   ]
 }
 
-# To run on device:
-# run vulkan-cts --deqp-caselist-file=/pkg/data/vk-default.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
+# To run on device: run vulkan-cts
+# The following command line args are provided by the cmx:
+# --deqp-caselist-file=/pkg/data/vk-default.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
 package("vulkan-cts") {
   deps = [
     ":copy",
