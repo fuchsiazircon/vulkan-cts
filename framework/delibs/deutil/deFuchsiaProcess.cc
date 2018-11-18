@@ -133,7 +133,7 @@ public:
         char err_msg_out[FDIO_SPAWN_ERR_MSG_MAX_LENGTH];
 
         uint32_t spawn_flags = FDIO_SPAWN_CLONE_NAMESPACE | FDIO_SPAWN_CLONE_ENVIRON |
-                               FDIO_SPAWN_CLONE_LDSVC | FDIO_SPAWN_CLONE_JOB;
+                               FDIO_SPAWN_DEFAULT_LDSVC | FDIO_SPAWN_CLONE_JOB;
         zx_status_t status = fdio_spawn_etc(
             ZX_HANDLE_INVALID, spawn_flags, cmdLine->args[0], (const char* const*)&cmdLine->args[0],
             env.GetEnviron().data(), 3, spawn_actions, &proc_, err_msg_out);
