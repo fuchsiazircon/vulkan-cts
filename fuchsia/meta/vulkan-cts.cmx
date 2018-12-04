@@ -1,6 +1,6 @@
 {
     "program": {
-        "binary": "bin/app",
+        "binary": "test/deqp-vk",
         "args": [ "--deqp-caselist-file=/pkg/data/vk-default.txt", "--deqp-log-images=disable", "--deqp-log-shader-sources=disable", "--deqp-log-filename=/data/TestResults.qpa" ]
     },
     "sandbox": {
