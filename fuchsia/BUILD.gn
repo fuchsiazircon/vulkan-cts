@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/package.gni")
+import("//garnet/lib/magma/gnbuild/magma.gni")
 import("resources.gni")
 
 action("build") {
@@ -35,6 +36,20 @@ copy("copy") {
   ]
 }
 
+# Add a label of "vulkan-cts" for each environment given in the list
+# of general hardware environments for magma tests. The label ensures
+# that the Vulkan CTS will not be run in the general test pipeline;
+# the label will be keyed on so that the suite may be run in a special
+# builder.
+labeled_magma_hardware_envs = []
+foreach(env, magma_hardware_envs) {
+  labeled_env = {
+    forward_variables_from(env, "*")
+    label = "vulkan-cts"
+  }
+  labeled_magma_hardware_envs += [ labeled_env ]
+}
+
 # To run on device: run vulkan-cts
 # The following command line args are provided by the cmx:
 # --deqp-caselist-file=/pkg/data/vk-default.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
@@ -42,7 +57,13 @@ package("vulkan-cts") {
   deps = [
     ":copy",
   ]
-  binary = "deqp-vk"
+  tests = [
+    {
+      name = "deqp-vk"
+      environments = labeled_magma_hardware_envs
+    },
+  ]
+
   meta = [
     {
       path = rebase_path("meta/vulkan-cts.cmx")
@@ -81,7 +102,8 @@ package("vulkan-cts-executor") {
 
   resources += [
     {
-      path = rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
+      path =
+          rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
       dest = "cases/dEQP-VK-cases.xml"
     },
   ]
@@ -114,7 +136,8 @@ package("vulkan-cts-execserver") {
 
   resources += [
     {
-      path = rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
+      path =
+          rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
       dest = "cases/dEQP-VK-cases.xml"
     },
   ]
