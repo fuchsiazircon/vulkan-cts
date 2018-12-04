@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "170ab631_990a4652",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 23653
+      },
+      "writtenOn": "2018-12-04T03:16:41Z",
+      "side": 1,
+      "message": "//third_party/vulkan-cts/fuchsia/build.sh isn\u0027t working for me. Am I holding it wrong?\n```\njoshuaseaton@joshuaseaton2:~/fuchsia$ fx build\nninja: Entering directory `/usr/local/google/home/joshuaseaton/fuchsia/out/x64\u0027\n[1/1] Regenerating ninja files\n[35/147] ACTION //third_party/vulkan-cts/fuchsia:build(//build/toolchain/fuchsia:x64)\nFAILED: build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk build-vulkancts/executor/executor build-vulkancts/execserver/execserver build-vulkancts/cases/dEQP-VK-cases.xml \n/usr/bin/env ../../third_party/vulkan-cts/fuchsia/build.sh /usr/local/google/home/joshuaseaton/fuchsia/out/x64\n/usr/local/google/home/joshuaseaton/fuchsia/third_party/vulkan-cts /usr/local/google/home/joshuaseaton/fuchsia/out/x64\nAlready on \u0027master\u0027\nYour branch is up to date with \u0027origin/master\u0027.\nAlready on \u0027master\u0027\nYour branch is up to date with \u0027origin/master\u0027.\nAlready on \u0027vulkan-cts\u0027\nYour branch is up to date with \u0027origin/vulkan-cts\u0027.\nHEAD is now at ff944ca3 Merge commit \u0027a5c5fb61180e8703ca85f36d618f98e16dc317e2\u0027 into master\nHEAD is now at 2bf0230 Merge pull request #39 from bashbaug/intel_enum_block\n/usr/local/google/home/joshuaseaton/fuchsia/out/x64\n/usr/local/google/home/joshuaseaton/fuchsia/third_party/vulkan-cts /usr/local/google/home/joshuaseaton/fuchsia/out/x64\n[Errno 13] Permission denied\nWARNING: Using existing build directory failed; re-creating build directory\nTraceback (most recent call last):\n  File \"scripts/build_caselists.py\", line 155, in \u003cmodule\u003e\n    build(buildCfg, generator, [m.binName for m in modules])\n  File \"/usr/local/google/home/joshuaseaton/fuchsia/third_party/vulkan-cts/scripts/build/build.py\", line 57, in build\n    initBuildDir(config, generator)\n  File \"/usr/local/google/home/joshuaseaton/fuchsia/third_party/vulkan-cts/scripts/build/build.py\", line 45, in initBuildDir\n    execute([\"cmake\", config.getSrcPath()] + cfgArgs)\n  File \"/usr/local/google/home/joshuaseaton/fuchsia/third_party/vulkan-cts/scripts/build/common.py\", line 50, in execute\n    retcode\t\u003d subprocess.call(args)\n  File \"/usr/lib/python2.7/subprocess.py\", line 168, in call\n    return Popen(*popenargs, **kwargs).wait()\n  File \"/usr/lib/python2.7/subprocess.py\", line 390, in __init__\n    errread, errwrite)\n  File \"/usr/lib/python2.7/subprocess.py\", line 1024, in _execute_child\n    raise child_exception\nOSError: [Errno 13] Permission denied\nninja: build stopped: subcommand failed.\n```",
+      "revId": "90f015a53020b5a5a06ef5e3148e862d2f099bbd",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
