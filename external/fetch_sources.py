@@ -182,7 +182,7 @@ PACKAGES = [
 		"libpng"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
-		"vulkan-cts",
+		"f0d620b57c551c85b6d58929b1ea3760232a8612",
 		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
