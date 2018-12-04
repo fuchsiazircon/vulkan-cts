@@ -16,6 +16,24 @@
       "revId": "90f015a53020b5a5a06ef5e3148e862d2f099bbd",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "008fb352_c23d505b",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 23653
+      },
+      "writtenOn": "2018-12-04T04:45:47Z",
+      "side": 1,
+      "message": "Resolved. (Unknown error; unknown fix)",
+      "parentUuid": "170ab631_990a4652",
+      "revId": "90f015a53020b5a5a06ef5e3148e862d2f099bbd",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
     }
   ]
 }
