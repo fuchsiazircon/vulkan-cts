@@ -22,6 +22,30 @@
       "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "b39cdaec_47aae4d2",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 23653
+      },
+      "writtenOn": "2018-12-06T02:46:24Z",
+      "side": 1,
+      "message": "Ah, so you misspoke in the previous patch :-)\nYou were obtaining cpu as a function of root_out_dir (e.g., out/arm64), so it would be target architecture.",
+      "parentUuid": "0b1a21ee_202ef356",
+      "range": {
+        "startLine": 13,
+        "startChar": 28,
+        "endLine": 13,
+        "endChar": 38
+      },
+      "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
     }
   ]
 }
