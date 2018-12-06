@@ -94,6 +94,30 @@
       "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "d024bfa3_5b16b55a",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-12-06T02:57:04Z",
+      "side": 1,
+      "message": "Thanks, that\u0027s better.",
+      "parentUuid": "9ef9c819_2fe1f12d",
+      "range": {
+        "startLine": 13,
+        "startChar": 28,
+        "endLine": 13,
+        "endChar": 38
+      },
+      "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
     }
   ]
 }
