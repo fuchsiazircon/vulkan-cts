@@ -16,6 +16,24 @@
       "revId": "24ce2ecbe6511b9a72545c27fab215eb18d5af1c",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "5f693dbc_12948706",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 2
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 23653
+      },
+      "writtenOn": "2018-12-06T02:39:28Z",
+      "side": 1,
+      "message": "Agreed - was just preserving your existing `cpu` variable.",
+      "parentUuid": "4d9bae33_01f2459c",
+      "revId": "24ce2ecbe6511b9a72545c27fab215eb18d5af1c",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": false
     }
   ]
 }
