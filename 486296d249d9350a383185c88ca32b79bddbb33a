@@ -46,6 +46,30 @@
       "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "8a72354b_77574a17",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-12-06T02:51:10Z",
+      "side": 1,
+      "message": "No, I spoke correctly, though the bug was different than I thought. cmake is run on the host, so you need to get the buildtools version that runs on the host architecture. \"cpu\" is used to determine what architecture vulkan-cts needs to be built for, which is the target.",
+      "parentUuid": "b39cdaec_47aae4d2",
+      "range": {
+        "startLine": 13,
+        "startChar": 28,
+        "endLine": 13,
+        "endChar": 38
+      },
+      "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
     }
   ]
 }
