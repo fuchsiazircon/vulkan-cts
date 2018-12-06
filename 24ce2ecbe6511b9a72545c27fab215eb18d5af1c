@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "4d9bae33_01f2459c",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 2
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-12-06T02:37:48Z",
+      "side": 1,
+      "message": "This should be the target cpu, not the host cpu.",
+      "revId": "24ce2ecbe6511b9a72545c27fab215eb18d5af1c",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
