@@ -70,6 +70,30 @@
       "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
       "unresolved": true
+    },
+    {
+      "key": {
+        "uuid": "9ef9c819_2fe1f12d",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 23653
+      },
+      "writtenOn": "2018-12-06T02:56:09Z",
+      "side": 1,
+      "message": "I apologize, I see what you mean now. How does patch set 5 look to you?",
+      "parentUuid": "8a72354b_77574a17",
+      "range": {
+        "startLine": 13,
+        "startChar": 28,
+        "endLine": 13,
+        "endChar": 38
+      },
+      "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
     }
   ]
 }
