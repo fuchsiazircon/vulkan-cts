@@ -29,6 +29,12 @@ if [ ! -d "$sysroot" ]; then
 	exit 1
 fi
 
+# Export buildtools' cmake to vulkan scripts below.
+export PATH="$PATH:$(dirname "$cmake")"
+echo "HELLLO\n\n\n"
+echo $PATH
+echo "HI\n\n\n"
+
 pushd $fuchsia_root/third_party/vulkan-cts
 python external/fetch_sources.py
 popd
