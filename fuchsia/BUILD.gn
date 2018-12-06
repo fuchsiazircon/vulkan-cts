@@ -74,6 +74,10 @@ package("vulkan-cts") {
       path = rebase_path("meta/vulkan-cts.cmx")
       dest = "vulkan-cts.cmx"
     },
+    {
+      path = rebase_path("meta/vulkan-cts-no-args.cmx")
+      dest = "vulkan-cts-no-args.cmx"
+    },
   ]
   resources = cts_resources
 }
