@@ -29,7 +29,7 @@ copy("copy") {
     "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
   ]
   outputs = [
-    "$root_build_dir/deqp-vk",
+    "$root_build_dir/vulkan-cts",
   ]
   deps = [
     ":build",
@@ -59,7 +59,7 @@ package("vulkan-cts") {
   ]
   tests = [
     {
-      name = "deqp-vk"
+      name = "vulkan-cts"
       environments = labeled_magma_hardware_envs
     },
   ]
