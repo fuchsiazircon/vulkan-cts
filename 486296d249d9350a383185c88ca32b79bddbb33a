@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "key": {
+        "uuid": "0b1a21ee_202ef356",
+        "filename": "fuchsia/build.sh",
+        "patchSetId": 3
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2018-12-06T02:40:18Z",
+      "side": 1,
+      "message": "I think this should still be the host cpu, though.",
+      "range": {
+        "startLine": 13,
+        "startChar": 28,
+        "endLine": 13,
+        "endChar": 38
+      },
+      "revId": "486296d249d9350a383185c88ca32b79bddbb33a",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269",
+      "unresolved": true
+    }
+  ]
+}
