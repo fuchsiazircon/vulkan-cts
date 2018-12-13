@@ -1,4 +1,4 @@
-﻿/*-------------------------------------------------------------------------
+/*-------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
  *
@@ -35,6 +35,7 @@
 #include "deSharedPtr.hpp"
 #include "vktTestCase.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
 
 #include <algorithm>
 
@@ -47,15 +48,15 @@ namespace
 
 using namespace vk;
 
-typedef const VkMemoryDedicatedAllocateInfoKHR								ConstDedicatedInfo;
+typedef const VkMemoryDedicatedAllocateInfo									ConstDedicatedInfo;
 typedef de::SharedPtr<Move<VkDeviceMemory> >								MemoryRegionPtr;
 typedef std::vector<MemoryRegionPtr>										MemoryRegionsList;
 typedef de::SharedPtr<Move<VkBuffer> >										BufferPtr;
 typedef std::vector<BufferPtr>												BuffersList;
 typedef de::SharedPtr<Move<VkImage> >										ImagePtr;
 typedef std::vector<ImagePtr>												ImagesList;
-typedef std::vector<VkBindBufferMemoryInfoKHR>								BindBufferMemoryInfosList;
-typedef std::vector<VkBindImageMemoryInfoKHR>								BindImageMemoryInfosList;
+typedef std::vector<VkBindBufferMemoryInfo>									BindBufferMemoryInfosList;
+typedef std::vector<VkBindImageMemoryInfo>									BindImageMemoryInfosList;
 
 class MemoryMappingRAII
 {
@@ -92,6 +93,14 @@ public:
 		const VkMappedMemoryRange		range								= makeMemoryRange(offset, size);
 		VK_CHECK(vk.flushMappedMemoryRanges(dev, 1u, &range));
 	}
+
+	void								invalidate							(VkDeviceSize			offset,
+																			 VkDeviceSize			size)
+	{
+		const VkMappedMemoryRange		range								= makeMemoryRange(offset, size);
+		VK_CHECK(vk.invalidateMappedMemoryRanges(dev, 1u, &range));
+	}
+
 
 protected:
 	const DeviceInterface&				vk;
@@ -296,10 +305,10 @@ ConstDedicatedInfo						makeDedicatedAllocationInfo			(VkImage				image)
 	return dedicatedAllocationInfo;
 }
 
-const VkBindBufferMemoryInfoKHR			makeBufferMemoryBindingInfo			(VkBuffer				buffer,
+const VkBindBufferMemoryInfo			makeBufferMemoryBindingInfo			(VkBuffer				buffer,
 																			 VkDeviceMemory			memory)
 {
-	const VkBindBufferMemoryInfoKHR		bufferMemoryBinding					=
+	const VkBindBufferMemoryInfo		bufferMemoryBinding					=
 	{
 		VK_STRUCTURE_TYPE_BIND_BUFFER_MEMORY_INFO_KHR,						// VkStructureType		sType;
 		DE_NULL,															// const void*			pNext;
@@ -310,10 +319,10 @@ const VkBindBufferMemoryInfoKHR			makeBufferMemoryBindingInfo			(VkBuffer				buf
 	return bufferMemoryBinding;
 }
 
-const VkBindImageMemoryInfoKHR			makeImageMemoryBindingInfo			(VkImage				image,
+const VkBindImageMemoryInfo				makeImageMemoryBindingInfo			(VkImage				image,
 																			 VkDeviceMemory			memory)
 {
-	const VkBindImageMemoryInfoKHR		imageMemoryBinding					=
+	const VkBindImageMemoryInfo		imageMemoryBinding					=
 	{
 		VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO_KHR,						// VkStructureType		sType;
 		DE_NULL,															// const void*			pNext;
@@ -379,35 +388,6 @@ const VkImageMemoryBarrier				makeMemoryBarrierInfo				(VkImage				image,
 		}
 	};
 	return imageBarrier;
-}
-
-const VkCommandBufferBeginInfo			makeCommandBufferInfo				()
-{
-	const VkCommandBufferBeginInfo		cmdBufferBeginInfo					=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
-		DE_NULL,
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
-		static_cast<const VkCommandBufferInheritanceInfo*>(DE_NULL)
-	};
-	return cmdBufferBeginInfo;
-}
-
-const VkSubmitInfo						makeSubmitInfo						(const VkCommandBuffer&	commandBuffer)
-{
-	const VkSubmitInfo					submitInfo							=
-	{
-		VK_STRUCTURE_TYPE_SUBMIT_INFO,										// VkStructureType		sType;
-		DE_NULL,															// const void*			pNext;
-		0u,																	// deUint32				waitSemaphoreCount;
-		DE_NULL,															// const VkSemaphore*	pWaitSemaphores;
-		(const VkPipelineStageFlags*)DE_NULL,								// const VkPipelineStageFlags* flags;
-		1u,																	// deUint32				commandBufferCount;
-		&commandBuffer,														// const VkCommandBuffer* pCommandBuffers;
-		0u,																	// deUint32				signalSemaphoreCount;
-		DE_NULL																// const VkSemaphore*	pSignalSemaphores;
-	};
-	return submitInfo;
 }
 
 Move<VkCommandBuffer>					createCommandBuffer					(const DeviceInterface&	vk,
@@ -601,7 +581,7 @@ void									makeBinding<VkBuffer>				(BuffersList&			targets,
 		bindMemoryInfos.push_back(makeBufferMemoryBindingInfo(**targets[i], **memory[i]));
 	}
 
-	VK_CHECK(vk.bindBufferMemory2KHR(vkDevice, count, &bindMemoryInfos.front()));
+	VK_CHECK(vk.bindBufferMemory2(vkDevice, count, &bindMemoryInfos.front()));
 }
 
 template<>
@@ -621,7 +601,7 @@ void									makeBinding<VkImage>				(ImagesList&			targets,
 		bindMemoryInfos.push_back(makeImageMemoryBindingInfo(**targets[i], **memory[i]));
 	}
 
-	VK_CHECK(vk.bindImageMemory2KHR(vkDevice, count, &bindMemoryInfos.front()));
+	VK_CHECK(vk.bindImageMemory2(vkDevice, count, &bindMemoryInfos.front()));
 }
 
 template <typename TTarget>
@@ -643,22 +623,17 @@ void									fillUpResource<VkBuffer>			(Move<VkBuffer>&		source,
 	const VkBufferMemoryBarrier			srcBufferBarrier					= makeMemoryBarrierInfo(*source, params.bufferSize, TransferFromResource);
 	const VkBufferMemoryBarrier			dstBufferBarrier					= makeMemoryBarrierInfo(*target, params.bufferSize, TransferToResource);
 
-	const VkCommandBufferBeginInfo		cmdBufferBeginInfo					= makeCommandBufferInfo();
 	Move<VkCommandPool>					commandPool							= createCommandPool(vk, vkDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, 0);
 	Move<VkCommandBuffer>				cmdBuffer							= createCommandBuffer(vk, vkDevice, *commandPool);
 	VkBufferCopy						bufferCopy							= { 0u, 0u, params.bufferSize };
 
-	VK_CHECK(vk.beginCommandBuffer(*cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *cmdBuffer);
 	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &srcBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
 	vk.cmdCopyBuffer(*cmdBuffer, *source, *target, 1, &bufferCopy);
-	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
-	VK_CHECK(vk.endCommandBuffer(*cmdBuffer));
+	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
+	endCommandBuffer(vk, *cmdBuffer);
 
-	const VkSubmitInfo					submitInfo							= makeSubmitInfo(*cmdBuffer);
-	Move<VkFence>						fence								= createFence(vk, vkDevice);
-
-	VK_CHECK(vk.queueSubmit(queue, 1, &submitInfo, *fence));
-	VK_CHECK(vk.waitForFences(vkDevice, 1, &*fence, DE_TRUE, ~(0ull)));
+	submitCommandsAndWait(vk, vkDevice, queue, *cmdBuffer);
 }
 
 template <>
@@ -675,7 +650,6 @@ void									fillUpResource<VkImage>				(Move<VkBuffer>&		source,
 	const VkImageMemoryBarrier			preImageBarrier						= makeMemoryBarrierInfo(*target, 0u, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 	const VkImageMemoryBarrier			dstImageBarrier						= makeMemoryBarrierInfo(*target, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
-	const VkCommandBufferBeginInfo		cmdBufferBeginInfo					= makeCommandBufferInfo();
 	Move<VkCommandPool>					commandPool							= createCommandPool(vk, vkDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, 0);
 	Move<VkCommandBuffer>				cmdBuffer							= createCommandBuffer(vk, vkDevice, *commandPool);
 
@@ -694,17 +668,13 @@ void									fillUpResource<VkImage>				(Move<VkBuffer>&		source,
 		params.imageSize													// VkExtent3D			imageExtent;
 	};
 
-	VK_CHECK(vk.beginCommandBuffer(*cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *cmdBuffer);
 	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &srcBufferBarrier, 1, &preImageBarrier);
 	vk.cmdCopyBufferToImage(*cmdBuffer, *source, *target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, (&copyRegion));
-	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &dstImageBarrier);
-	VK_CHECK(vk.endCommandBuffer(*cmdBuffer));
+	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &dstImageBarrier);
+	endCommandBuffer(vk, *cmdBuffer);
 
-	const VkSubmitInfo					submitInfo							= makeSubmitInfo(*cmdBuffer);
-	Move<VkFence>						fence								= createFence(vk, vkDevice);
-
-	VK_CHECK(vk.queueSubmit(queue, 1, &submitInfo, *fence));
-	VK_CHECK(vk.waitForFences(vkDevice, 1, &*fence, DE_TRUE, ~(0ull)));
+	submitCommandsAndWait(vk, vkDevice, queue, *cmdBuffer);
 }
 
 template <typename TTarget>
@@ -736,7 +706,6 @@ void									readUpResource						(Move<VkImage>&			source,
 	const VkBufferMemoryBarrier			dstBufferBarrier					= makeMemoryBarrierInfo(*target, params.bufferSize, TransferToResource);
 	const VkImageMemoryBarrier			postImageBarrier					= makeMemoryBarrierInfo(*source, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 
-	const VkCommandBufferBeginInfo		cmdBufferBeginInfo					= makeCommandBufferInfo();
 	Move<VkCommandPool>					commandPool							= createCommandPool(vk, vkDevice, VK_COMMAND_POOL_CREATE_TRANSIENT_BIT, 0);
 	Move<VkCommandBuffer>				cmdBuffer							= createCommandBuffer(vk, vkDevice, *commandPool);
 
@@ -755,17 +724,13 @@ void									readUpResource						(Move<VkImage>&			source,
 		params.imageSize													// VkExtent3D			imageExtent;
 	};
 
-	VK_CHECK(vk.beginCommandBuffer(*cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *cmdBuffer);
 	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &srcImageBarrier);
 	vk.cmdCopyImageToBuffer(*cmdBuffer, *source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, *target, 1, (&copyRegion));
-	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 1, &postImageBarrier);
-	VK_CHECK(vk.endCommandBuffer(*cmdBuffer));
+	vk.cmdPipelineBarrier(*cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 1, &postImageBarrier);
+	endCommandBuffer(vk, *cmdBuffer);
 
-	const VkSubmitInfo					submitInfo							= makeSubmitInfo(*cmdBuffer);
-	Move<VkFence>						fence								= createFence(vk, vkDevice);
-
-	VK_CHECK(vk.queueSubmit(queue, 1, &submitInfo, *fence));
-	VK_CHECK(vk.waitForFences(vkDevice, 1, &*fence, DE_TRUE, ~(0ull)));
+	submitCommandsAndWait(vk, vkDevice, queue, *cmdBuffer);
 }
 
 void									createBuffer						(Move<VkBuffer>&		buffer,
@@ -818,6 +783,8 @@ deBool									checkData							(VkDeviceMemory			memory,
 	deUint8*							hostBuffer							= static_cast<deUint8*>(hostMemory.ptr());
 	SimpleRandomGenerator				random								(dataSeed);
 
+	hostMemory.invalidate(0u, params.bufferSize);
+
 	for (deUint32 i = 0u; i < params.bufferSize; ++i)
 	{
 		if (hostBuffer[i] != static_cast<deUint8>(random.getNext() & 0xFFu) )
@@ -840,7 +807,7 @@ public:
 	virtual tcu::TestStatus				iterate								(void)
 	{
 		const std::vector<std::string>&	extensions							= m_context.getDeviceExtensions();
-		const deBool					isSupported							= std::find(extensions.begin(), extensions.end(), "VK_KHR_bind_memory2") != extensions.end();
+		const deBool					isSupported							= isDeviceExtensionSupported(m_context.getUsedApiVersion(), extensions, "VK_KHR_bind_memory2");
 		if (!isSupported)
 		{
 			TCU_THROW(NotSupportedError, "Not supported");
@@ -893,7 +860,7 @@ public:
 	virtual tcu::TestStatus				iterate								(void)
 	{
 		const std::vector<std::string>&	extensions							= m_context.getDeviceExtensions();
-		const deBool					isSupported							= std::find(extensions.begin(), extensions.end(), "VK_KHR_bind_memory2") != extensions.end();
+		const deBool					isSupported							= isDeviceExtensionSupported(m_context.getUsedApiVersion(), extensions, "VK_KHR_bind_memory2");
 		if (!isSupported)
 		{
 			TCU_THROW(NotSupportedError, "Not supported");

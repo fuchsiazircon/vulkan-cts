@@ -2142,7 +2142,7 @@ void GLES2SharingRandomTest::init (void)
 	const EGLint attribList[] =
 	{
 		EGL_RENDERABLE_TYPE,	EGL_OPENGL_ES2_BIT,
-		EGL_SURFACE_TYPE,		EGL_WINDOW_BIT,
+		EGL_SURFACE_TYPE,		EGL_PBUFFER_BIT,
 		EGL_ALPHA_SIZE,			1,
 		EGL_NONE
 	};
@@ -3032,7 +3032,7 @@ void GLES2ThreadedSharingTest::init (void)
 	const EGLint attribList[] =
 	{
 		EGL_RENDERABLE_TYPE,	EGL_OPENGL_ES2_BIT,
-		EGL_SURFACE_TYPE,		EGL_WINDOW_BIT,
+		EGL_SURFACE_TYPE,		EGL_PBUFFER_BIT,
 		EGL_ALPHA_SIZE,			1,
 		EGL_NONE
 	};
@@ -3642,7 +3642,9 @@ tcu::TestCase::IterateResult GLES2ThreadedSharingTest::iterate (void)
 		int readyThreads = 0;
 		for (int threadNdx = 0; threadNdx < (int)m_threads.size(); threadNdx++)
 		{
-			if (m_threads[threadNdx]->getStatus() != tcu::ThreadUtil::Thread::THREADSTATUS_RUNNING)
+			const tcu::ThreadUtil::Thread::ThreadStatus status = m_threads[threadNdx]->getStatus();
+
+			if (status != tcu::ThreadUtil::Thread::THREADSTATUS_RUNNING && status != tcu::ThreadUtil::Thread::THREADSTATUS_NOT_STARTED)
 				readyThreads++;
 		}
 

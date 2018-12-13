@@ -36,6 +36,8 @@
 #include "vkRef.hpp"
 #include "vkRefUtil.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
+#include "vkObjUtil.hpp"
 #include "tcuImageCompare.hpp"
 #include "deMemory.h"
 #include "deRandom.hpp"
@@ -70,20 +72,18 @@ class StencilOpStateUniqueRandomIterator : public UniqueRandomIterator<VkStencil
 public:
 								StencilOpStateUniqueRandomIterator	(int seed);
 	virtual						~StencilOpStateUniqueRandomIterator	(void) {}
-	virtual VkStencilOpState	getIndexedValue (deUint32 index);
+	virtual VkStencilOpState	getIndexedValue						(deUint32 index);
 
 private:
-	const static VkStencilOp	m_stencilOps[];
-	const static VkCompareOp	m_compareOps[];
 
 	// Pre-calculated constants
-	const static deUint32		m_stencilOpsLength;
-	const static deUint32		m_stencilOpsLength2;
-	const static deUint32		m_stencilOpsLength3;
-	const static deUint32		m_compareOpsLength;
+	const static deUint32		s_stencilOpsLength;
+	const static deUint32		s_stencilOpsLength2;
+	const static deUint32		s_stencilOpsLength3;
+	const static deUint32		s_compareOpsLength;
 
 	// Total number of cross-combinations of (stencilFailOp x stencilPassOp x stencilDepthFailOp x stencilCompareOp)
-	const static deUint32		m_totalStencilOpStates;
+	const static deUint32		s_totalStencilOpStates;
 };
 
 
@@ -168,14 +168,9 @@ private:
 
 	Move<VkCommandPool>					m_cmdPool;
 	Move<VkCommandBuffer>				m_cmdBuffer;
-
-	Move<VkFence>						m_fence;
 };
 
-
-// StencilOpStateUniqueRandomIterator
-
-const VkStencilOp StencilOpStateUniqueRandomIterator::m_stencilOps[] =
+const VkStencilOp stencilOps[] =
 {
 	VK_STENCIL_OP_KEEP,
 	VK_STENCIL_OP_ZERO,
@@ -187,7 +182,7 @@ const VkStencilOp StencilOpStateUniqueRandomIterator::m_stencilOps[] =
 	VK_STENCIL_OP_DECREMENT_AND_WRAP
 };
 
-const VkCompareOp StencilOpStateUniqueRandomIterator::m_compareOps[] =
+const VkCompareOp compareOps[] =
 {
 	VK_COMPARE_OP_NEVER,
 	VK_COMPARE_OP_LESS,
@@ -199,36 +194,38 @@ const VkCompareOp StencilOpStateUniqueRandomIterator::m_compareOps[] =
 	VK_COMPARE_OP_ALWAYS
 };
 
-const deUint32 StencilOpStateUniqueRandomIterator::m_stencilOpsLength		= DE_LENGTH_OF_ARRAY(m_stencilOps);
-const deUint32 StencilOpStateUniqueRandomIterator::m_stencilOpsLength2		= m_stencilOpsLength * m_stencilOpsLength;
-const deUint32 StencilOpStateUniqueRandomIterator::m_stencilOpsLength3		= m_stencilOpsLength2 * m_stencilOpsLength;
-const deUint32 StencilOpStateUniqueRandomIterator::m_compareOpsLength		= DE_LENGTH_OF_ARRAY(m_compareOps);
-const deUint32 StencilOpStateUniqueRandomIterator::m_totalStencilOpStates	= m_stencilOpsLength3 * m_compareOpsLength;
+// StencilOpStateUniqueRandomIterator
+
+const deUint32 StencilOpStateUniqueRandomIterator::s_stencilOpsLength		= DE_LENGTH_OF_ARRAY(stencilOps);
+const deUint32 StencilOpStateUniqueRandomIterator::s_stencilOpsLength2		= s_stencilOpsLength * s_stencilOpsLength;
+const deUint32 StencilOpStateUniqueRandomIterator::s_stencilOpsLength3		= s_stencilOpsLength2 * s_stencilOpsLength;
+const deUint32 StencilOpStateUniqueRandomIterator::s_compareOpsLength		= DE_LENGTH_OF_ARRAY(compareOps);
+const deUint32 StencilOpStateUniqueRandomIterator::s_totalStencilOpStates	= s_stencilOpsLength3 * s_compareOpsLength;
 
 StencilOpStateUniqueRandomIterator::StencilOpStateUniqueRandomIterator (int seed)
-	: UniqueRandomIterator<VkStencilOpState>(m_totalStencilOpStates, m_totalStencilOpStates, seed)
+	: UniqueRandomIterator<VkStencilOpState>(s_totalStencilOpStates, s_totalStencilOpStates, seed)
 {
 }
 
 VkStencilOpState StencilOpStateUniqueRandomIterator::getIndexedValue (deUint32 index)
 {
-	const deUint32 stencilCompareOpIndex = index / m_stencilOpsLength3;
-	const deUint32 stencilCompareOpSeqIndex = stencilCompareOpIndex * m_stencilOpsLength3;
+	const deUint32 stencilCompareOpIndex = index / s_stencilOpsLength3;
+	const deUint32 stencilCompareOpSeqIndex = stencilCompareOpIndex * s_stencilOpsLength3;
 
-	const deUint32 stencilDepthFailOpIndex = (index - stencilCompareOpSeqIndex) / m_stencilOpsLength2;
-	const deUint32 stencilDepthFailOpSeqIndex = stencilDepthFailOpIndex * m_stencilOpsLength2;
+	const deUint32 stencilDepthFailOpIndex = (index - stencilCompareOpSeqIndex) / s_stencilOpsLength2;
+	const deUint32 stencilDepthFailOpSeqIndex = stencilDepthFailOpIndex * s_stencilOpsLength2;
 
-	const deUint32 stencilPassOpIndex = (index - stencilCompareOpSeqIndex - stencilDepthFailOpSeqIndex) / m_stencilOpsLength;
-	const deUint32 stencilPassOpSeqIndex = stencilPassOpIndex * m_stencilOpsLength;
+	const deUint32 stencilPassOpIndex = (index - stencilCompareOpSeqIndex - stencilDepthFailOpSeqIndex) / s_stencilOpsLength;
+	const deUint32 stencilPassOpSeqIndex = stencilPassOpIndex * s_stencilOpsLength;
 
 	const deUint32 stencilFailOpIndex = index - stencilCompareOpSeqIndex - stencilDepthFailOpSeqIndex - stencilPassOpSeqIndex;
 
 	const VkStencilOpState stencilOpState =
 	{
-		m_stencilOps[stencilFailOpIndex],		// VkStencilOp	failOp;
-		m_stencilOps[stencilPassOpIndex],		// VkStencilOp	passOp;
-		m_stencilOps[stencilDepthFailOpIndex],	// VkStencilOp	depthFailOp;
-		m_compareOps[stencilCompareOpIndex],	// VkCompareOp	compareOp;
+		stencilOps[stencilFailOpIndex],			// VkStencilOp	failOp;
+		stencilOps[stencilPassOpIndex],			// VkStencilOp	passOp;
+		stencilOps[stencilDepthFailOpIndex],	// VkStencilOp	depthFailOp;
+		compareOps[stencilCompareOpIndex],		// VkCompareOp	compareOp;
 		0x0,									// deUint32		compareMask;
 		0x0,									// deUint32		writeMask;
 		0x0										// deUint32		reference;
@@ -422,80 +419,7 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 	}
 
 	// Create render pass
-	{
-		const VkAttachmentDescription colorAttachmentDescription =
-		{
-			0u,													// VkAttachmentDescriptionFlags	flags;
-			m_colorFormat,										// VkFormat						format;
-			VK_SAMPLE_COUNT_1_BIT,								// VkSampleCountFlagBits		samples;
-			VK_ATTACHMENT_LOAD_OP_CLEAR,						// VkAttachmentLoadOp			loadOp;
-			VK_ATTACHMENT_STORE_OP_STORE,						// VkAttachmentStoreOp			storeOp;
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,					// VkAttachmentLoadOp			stencilLoadOp;
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,					// VkAttachmentStoreOp			stencilStoreOp;
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,			// VkImageLayout				initialLayout;
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,			// VkImageLayout				finalLayout;
-		};
-
-		const VkAttachmentDescription stencilAttachmentDescription =
-		{
-			0u,													// VkAttachmentDescriptionFlags	flags;
-			m_stencilFormat,									// VkFormat						format;
-			VK_SAMPLE_COUNT_1_BIT,								// VkSampleCountFlagBits		samples;
-			VK_ATTACHMENT_LOAD_OP_CLEAR,						// VkAttachmentLoadOp			loadOp;
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,					// VkAttachmentStoreOp			storeOp;
-			VK_ATTACHMENT_LOAD_OP_CLEAR,						// VkAttachmentLoadOp			stencilLoadOp;
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,					// VkAttachmentStoreOp			stencilStoreOp;
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,	// VkImageLayout				initialLayout;
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,	// VkImageLayout				finalLayout;
-		};
-
-		const VkAttachmentDescription attachments[2] =
-		{
-			colorAttachmentDescription,
-			stencilAttachmentDescription
-		};
-
-		const VkAttachmentReference colorAttachmentReference =
-		{
-			0u,													// deUint32			attachment;
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL			// VkImageLayout	layout;
-		};
-
-		const VkAttachmentReference stencilAttachmentReference =
-		{
-			1u,													// deUint32			attachment;
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL	// VkImageLayout	layout;
-		};
-
-		const VkSubpassDescription subpassDescription =
-		{
-			0u,													// VkSubpassDescriptionFlags	flags;
-			VK_PIPELINE_BIND_POINT_GRAPHICS,					// VkPipelineBindPoint			pipelineBindPoint;
-			0u,													// deUint32						inputAttachmentCount;
-			DE_NULL,											// const VkAttachmentReference*	pInputAttachments;
-			1u,													// deUint32						colorAttachmentCount;
-			&colorAttachmentReference,							// const VkAttachmentReference*	pColorAttachments;
-			DE_NULL,											// const VkAttachmentReference*	pResolveAttachments;
-			&stencilAttachmentReference,						// const VkAttachmentReference*	pDepthStencilAttachment;
-			0u,													// deUint32						preserveAttachmentCount;
-			DE_NULL												// const VkAttachmentReference*	pPreserveAttachments;
-		};
-
-		const VkRenderPassCreateInfo renderPassParams =
-		{
-			VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,			// VkStructureType					sType;
-			DE_NULL,											// const void*						pNext;
-			0u,													// VkRenderPassCreateFlags			flags;
-			2u,													// deUint32							attachmentCount;
-			attachments,										// const VkAttachmentDescription*	pAttachments;
-			1u,													// deUint32							subpassCount;
-			&subpassDescription,								// const VkSubpassDescription*		pSubpasses;
-			0u,													// deUint32							dependencyCount;
-			DE_NULL												// const VkSubpassDependency*		pDependencies;
-		};
-
-		m_renderPass = createRenderPass(vk, vkDevice, &renderPassParams);
-	}
+	m_renderPass = makeRenderPass(vk, vkDevice, m_colorFormat, m_stencilFormat);
 
 	// Create framebuffer
 	{
@@ -538,28 +462,6 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 
 	// Create pipeline
 	{
-		const VkPipelineShaderStageCreateInfo shaderStages[2] =
-		{
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,		// VkStructureType						sType;
-				DE_NULL,													// const void*							pNext;
-				0u,															// VkPipelineShaderStageCreateFlags		flags;
-				VK_SHADER_STAGE_VERTEX_BIT,									// VkShaderStageFlagBits				stage;
-				*m_vertexShaderModule,										// VkShaderModule						module;
-				"main",														// const char*							pName;
-				DE_NULL														// const VkSpecializationInfo*			pSpecializationInfo;
-			},
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,		// VkStructureType						sType;
-				DE_NULL,													// const void*							pNext;
-				0u,															// VkPipelineShaderStageCreateFlags		flags;
-				VK_SHADER_STAGE_FRAGMENT_BIT,								// VkShaderStageFlagBits				stage;
-				*m_fragmentShaderModule,									// VkShaderModule						module;
-				"main",														// const char*							pName;
-				DE_NULL														// const VkSpecializationInfo*			pSpecializationInfo;
-			}
-		};
-
 		const VkVertexInputBindingDescription vertexInputBindingDescription =
 		{
 			0u,										// deUint32					binding;
@@ -594,92 +496,8 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 			vertexInputAttributeDescriptions								// const VkVertexInputAttributeDescription*	pVertexAttributeDescriptions;
 		};
 
-		const VkPipelineInputAssemblyStateCreateInfo inputAssemblyStateParams =
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,	// VkStructureType							sType;
-			DE_NULL,														// const void*								pNext;
-			0u,																// VkPipelineInputAssemblyStateCreateFlags	flags;
-			VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,							// VkPrimitiveTopology						topology;
-			false															// VkBool32									primitiveRestartEnable;
-		};
-
-		const VkViewport viewport =
-		{
-			0.0f,						// float	x;
-			0.0f,						// float	y;
-			(float)m_renderSize.x(),	// float	width;
-			(float)m_renderSize.y(),	// float	height;
-			0.0f,						// float	minDepth;
-			1.0f						// float	maxDepth;
-		};
-
-		const VkRect2D scissor = { { 0, 0 }, { m_renderSize.x(), m_renderSize.y() } };
-
-		const VkPipelineViewportStateCreateInfo viewportStateParams =
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,			// VkStructureType						sType;
-			DE_NULL,														// const void*							pNext;
-			0u,																// VkPipelineViewportStateCreateFlags	flags;
-			1u,																// deUint32								viewportCount;
-			&viewport,														// const VkViewport*					pViewports;
-			1u,																// deUint32								scissorCount;
-			&scissor,														// const VkRect2D*						pScissors;
-		};
-
-		const VkPipelineRasterizationStateCreateInfo rasterStateParams =
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,		// VkStructureType							sType;
-			DE_NULL,														// const void*								pNext;
-			0u,																// VkPipelineRasterizationStateCreateFlags	flags;
-			false,															// VkBool32									depthClampEnable;
-			false,															// VkBool32									rasterizerDiscardEnable;
-			VK_POLYGON_MODE_FILL,											// VkPolygonMode							polygonMode;
-			VK_CULL_MODE_NONE,												// VkCullModeFlags							cullMode;
-			VK_FRONT_FACE_COUNTER_CLOCKWISE,								// VkFrontFace								frontFace;
-			false,															// VkBool32									depthBiasEnable;
-			0.0f,															// float									depthBiasConstantFactor;
-			0.0f,															// float									depthBiasClamp;
-			0.0f,															// float									depthBiasSlopeFactor;
-			1.0f															// float									lineWidth;
-		};
-
-		const VkPipelineColorBlendAttachmentState colorBlendAttachmentState =
-		{
-			false,															// VkBool32					blendEnable;
-			VK_BLEND_FACTOR_ONE,											// VkBlendFactor			srcColorBlendFactor;
-			VK_BLEND_FACTOR_ZERO,											// VkBlendFactor			dstColorBlendFactor;
-			VK_BLEND_OP_ADD,												// VkBlendOp				colorBlendOp;
-			VK_BLEND_FACTOR_ONE,											// VKBLENDFACTOR			SRCALPHABLENDFACTOR;
-			VK_BLEND_FACTOR_ZERO,											// VkBlendFactor			dstAlphaBlendFactor;
-			VK_BLEND_OP_ADD,												// VkBlendOp				alphaBlendOp;
-			VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |			// VkColorComponentFlags	colorWriteMask;
-				VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
-		};
-
-		const VkPipelineColorBlendStateCreateInfo colorBlendStateParams =
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,	// VkStructureType								sType;
-			DE_NULL,													// const void*									pNext;
-			0u,															// VkPipelineColorBlendStateCreateFlags			flags;
-			false,														// VkBool32										logicOpEnable;
-			VK_LOGIC_OP_COPY,											// VkLogicOp									logicOp;
-			1u,															// deUint32										attachmentCount;
-			&colorBlendAttachmentState,									// const VkPipelineColorBlendAttachmentState*	pAttachments;
-			{ 0.0f, 0.0f, 0.0f, 0.0f }									// float										blendConstants[4];
-		};
-
-		const VkPipelineMultisampleStateCreateInfo multisampleStateParams =
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,	// VkStructureType							sType;
-			DE_NULL,													// const void*								pNext;
-			0u,															// VkPipelineMultisampleStateCreateFlags	flags;
-			VK_SAMPLE_COUNT_1_BIT,										// VkSampleCountFlagBits					rasterizationSamples;
-			false,														// VkBool32									sampleShadingEnable;
-			0.0f,														// float									minSampleShading;
-			DE_NULL,													// const VkSampleMask*						pSampleMask;
-			false,														// VkBool32									alphaToCoverageEnable;
-			false														// VkBool32									alphaToOneEnable;
-		};
+		const std::vector<VkViewport>	viewports	(1, makeViewport(m_renderSize));
+		const std::vector<VkRect2D>		scissors	(1, makeRect2D(m_renderSize));
 
 		const bool isDepthEnabled = (vk::mapVkFormat(m_stencilFormat).order != tcu::TextureFormat::S);
 
@@ -699,29 +517,6 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 			1.0f														// float									maxDepthBounds;
 		};
 
-		const VkGraphicsPipelineCreateInfo graphicsPipelineParams =
-		{
-			VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,	// VkStructureType									sType;
-			DE_NULL,											// const void*										pNext;
-			0u,													// VkPipelineCreateFlags							flags;
-			2u,													// deUint32											stageCount;
-			shaderStages,										// const VkPipelineShaderStageCreateInfo*			pStages;
-			&vertexInputStateParams,							// const VkPipelineVertexInputStateCreateInfo*		pVertexInputState;
-			&inputAssemblyStateParams,							// const VkPipelineInputAssemblyStateCreateInfo*	pInputAssemblyState;
-			DE_NULL,											// const VkPipelineTessellationStateCreateInfo*		pTessellationState;
-			&viewportStateParams,								// const VkPipelineViewportStateCreateInfo*			pViewportState;
-			&rasterStateParams,									// const VkPipelineRasterizationStateCreateInfo*	pRasterizationState;
-			&multisampleStateParams,							// const VkPipelineMultisampleStateCreateInfo*		pMultisampleState;
-			&depthStencilStateParams,							// const VkPipelineDepthStencilStateCreateInfo*		pDepthStencilState;
-			&colorBlendStateParams,								// const VkPipelineColorBlendStateCreateInfo*		pColorBlendState;
-			(const VkPipelineDynamicStateCreateInfo*)DE_NULL,	// const VkPipelineDynamicStateCreateInfo*			pDynamicState;
-			*m_pipelineLayout,									// VkPipelineLayout									layout;
-			*m_renderPass,										// VkRenderPass										renderPass;
-			0u,													// deUint32											subpass;
-			0u,													// VkPipeline										basePipelineHandle;
-			0u													// deInt32											basePipelineIndex;
-		};
-
 		// Setup different stencil masks and refs in each quad
 		for (int quadNdx = 0; quadNdx < StencilTest::QUAD_COUNT; quadNdx++)
 		{
@@ -737,7 +532,24 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 			back.writeMask		= config.backWriteMask;
 			back.reference		= config.backRef;
 
-			m_graphicsPipelines[quadNdx] = createGraphicsPipeline(vk, vkDevice, DE_NULL, &graphicsPipelineParams);
+			m_graphicsPipelines[quadNdx] = makeGraphicsPipeline(vk,										// const DeviceInterface&                        vk
+																vkDevice,								// const VkDevice                                device
+																*m_pipelineLayout,						// const VkPipelineLayout                        pipelineLayout
+																*m_vertexShaderModule,					// const VkShaderModule                          vertexShaderModule
+																DE_NULL,								// const VkShaderModule                          tessellationControlModule
+																DE_NULL,								// const VkShaderModule                          tessellationEvalModule
+																DE_NULL,								// const VkShaderModule                          geometryShaderModule
+																*m_fragmentShaderModule,				// const VkShaderModule                          fragmentShaderModule
+																*m_renderPass,							// const VkRenderPass                            renderPass
+																viewports,								// const std::vector<VkViewport>&                viewports
+																scissors,								// const std::vector<VkRect2D>&                  scissors
+																VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,	// const VkPrimitiveTopology                     topology
+																0u,										// const deUint32                                subpass
+																0u,										// const deUint32                                patchControlPoints
+																&vertexInputStateParams,				// const VkPipelineVertexInputStateCreateInfo*   vertexInputStateCreateInfo
+																DE_NULL,								// const VkPipelineRasterizationStateCreateInfo* rasterizationStateCreateInfo
+																DE_NULL,								// const VkPipelineMultisampleStateCreateInfo*   multisampleStateCreateInfo
+																&depthStencilStateParams);				// const VkPipelineDepthStencilStateCreateInfo*  depthStencilStateCreateInfo
 		}
 	}
 
@@ -787,29 +599,10 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 
 	// Create command buffer
 	{
-		const VkCommandBufferBeginInfo cmdBufferBeginInfo =
-		{
-			VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,	// VkStructureType					sType;
-			DE_NULL,										// const void*						pNext;
-			0u,												// VkCommandBufferUsageFlags		flags;
-			(const VkCommandBufferInheritanceInfo*)DE_NULL,
-		};
-
 		const VkClearValue attachmentClearValues[2] =
 		{
 			defaultClearValue(m_colorFormat),
 			defaultClearValue(m_stencilFormat)
-		};
-
-		const VkRenderPassBeginInfo renderPassBeginInfo =
-		{
-			VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,				// VkStructureType		sType;
-			DE_NULL,												// const void*			pNext;
-			*m_renderPass,											// VkRenderPass			renderPass;
-			*m_framebuffer,											// VkFramebuffer		framebuffer;
-			{ { 0, 0 } , { m_renderSize.x(), m_renderSize.y() } },	// VkRect2D				renderArea;
-			2,														// deUint32				clearValueCount;
-			attachmentClearValues									// const VkClearValue*	pClearValues;
 		};
 
 		const VkImageMemoryBarrier imageLayoutBarriers[] =
@@ -844,12 +637,12 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 
 		m_cmdBuffer = allocateCommandBuffer(vk, vkDevice, *m_cmdPool, VK_COMMAND_BUFFER_LEVEL_PRIMARY);
 
-		VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+		beginCommandBuffer(vk, *m_cmdBuffer, 0u);
 
-		vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, (VkDependencyFlags)0,
+		vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT, (VkDependencyFlags)0,
 			0u, DE_NULL, 0u, DE_NULL, DE_LENGTH_OF_ARRAY(imageLayoutBarriers), imageLayoutBarriers);
 
-		vk.cmdBeginRenderPass(*m_cmdBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+		beginRenderPass(vk, *m_cmdBuffer, *m_renderPass, *m_framebuffer, makeRect2D(0, 0, m_renderSize.x(), m_renderSize.y()), 2u, attachmentClearValues);
 
 		const VkDeviceSize		quadOffset		= (m_vertices.size() / StencilTest::QUAD_COUNT) * sizeof(Vertex4RGBA);
 
@@ -862,12 +655,9 @@ StencilTestInstance::StencilTestInstance (Context&					context,
 			vk.cmdDraw(*m_cmdBuffer, (deUint32)(m_vertices.size() / StencilTest::QUAD_COUNT), 1, 0, 0);
 		}
 
-		vk.cmdEndRenderPass(*m_cmdBuffer);
-		VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+		endRenderPass(vk, *m_cmdBuffer);
+		endCommandBuffer(vk, *m_cmdBuffer);
 	}
-
-	// Create fence
-	m_fence = createFence(vk, vkDevice);
 }
 
 StencilTestInstance::~StencilTestInstance (void)
@@ -879,22 +669,8 @@ tcu::TestStatus StencilTestInstance::iterate (void)
 	const DeviceInterface&		vk			= m_context.getDeviceInterface();
 	const VkDevice				vkDevice	= m_context.getDevice();
 	const VkQueue				queue		= m_context.getUniversalQueue();
-	const VkSubmitInfo			submitInfo	=
-	{
-		VK_STRUCTURE_TYPE_SUBMIT_INFO,	// VkStructureType			sType;
-		DE_NULL,						// const void*				pNext;
-		0u,								// deUint32					waitSemaphoreCount;
-		DE_NULL,						// const VkSemaphore*		pWaitSemaphores;
-		(const VkPipelineStageFlags*)DE_NULL,
-		1u,								// deUint32					commandBufferCount;
-		&m_cmdBuffer.get(),				// const VkCommandBuffer*	pCommandBuffers;
-		0u,								// deUint32					signalSemaphoreCount;
-		DE_NULL							// const VkSemaphore*		pSignalSemaphores;
-	};
 
-	VK_CHECK(vk.resetFences(vkDevice, 1, &m_fence.get()));
-	VK_CHECK(vk.queueSubmit(queue, 1, &submitInfo, *m_fence));
-	VK_CHECK(vk.waitForFences(vkDevice, 1, &m_fence.get(), true, ~(0ull) /* infinity*/));
+	submitCommandsAndWait(vk, vkDevice, queue, m_cmdBuffer.get());
 
 	return verifyImage();
 }
@@ -927,8 +703,8 @@ tcu::TestStatus StencilTestInstance::verifyImage (void)
 		refStencilFront.func		= mapVkCompareOp(m_stencilOpStateFront.compareOp);
 
 		refStencilBack.sFail		= mapVkStencilOp(m_stencilOpStateBack.failOp);
-		refStencilBack.dpFail		= mapVkStencilOp(m_stencilOpStateBack.depthFailOp);
 		refStencilBack.dpPass		= mapVkStencilOp(m_stencilOpStateBack.passOp);
+		refStencilBack.dpFail		= mapVkStencilOp(m_stencilOpStateBack.depthFailOp);
 		refStencilBack.func			= mapVkCompareOp(m_stencilOpStateBack.compareOp);
 
 		// Reverse winding of vertices, as Vulkan screen coordinates start at upper left
@@ -1015,29 +791,6 @@ const char* getShortName (VkStencilOp stencilOp)
 	return DE_NULL;
 }
 
-std::string getStencilName(const VkStencilOpState& stencilOpState)
-{
-	std::ostringstream name;
-
-	name << "fail_" << getShortName(stencilOpState.failOp)
-		 << "_pass_" << getShortName(stencilOpState.passOp)
-		 << "_dfail_" << getShortName(stencilOpState.depthFailOp)
-		 << "_comp_" << getShortName(stencilOpState.compareOp);
-
-	return name.str();
-}
-
-std::string getStencilStateSetName(const VkStencilOpState& stencilOpStateFront,
-								   const VkStencilOpState& stencilOpStateBack)
-{
-	std::ostringstream name;
-
-	name << "front_" << getStencilName(stencilOpStateFront)
-		 << "_back_" << getStencilName(stencilOpStateBack);
-
-	return name.str();
-}
-
 std::string getStencilStateSetDescription(const VkStencilOpState& stencilOpStateFront,
 										  const VkStencilOpState& stencilOpStateBack)
 {
@@ -1104,31 +857,48 @@ tcu::TestCaseGroup* createStencilTests (tcu::TestContext& testCtx)
 
 		stencilOpItr.reset();
 
-		VkStencilOpState		prevStencilState	= stencilOpItr.next();
-		const VkStencilOpState	firstStencilState	= prevStencilState;
-
-		while (stencilOpItr.hasNext())
+		for (deUint32 failOpNdx = 0u; failOpNdx < DE_LENGTH_OF_ARRAY(stencilOps); failOpNdx++)
 		{
-			const VkStencilOpState stencilState = stencilOpItr.next();
+			const std::string				failOpName	= std::string("fail_") + getShortName(stencilOps[failOpNdx]);
+			de::MovePtr<tcu::TestCaseGroup>	failOpTest	(new tcu::TestCaseGroup(testCtx, failOpName.c_str(), ""));
 
-			// Use current stencil state in front fraces and previous state in back faces
-			stencilStateTests->addChild(new StencilTest(testCtx,
-														getStencilStateSetName(stencilState, prevStencilState),
-														getStencilStateSetDescription(stencilState, prevStencilState),
-														stencilFormat,
-														stencilState,
-														prevStencilState));
+			for (deUint32 passOpNdx = 0u; passOpNdx < DE_LENGTH_OF_ARRAY(stencilOps); passOpNdx++)
+			{
+				const std::string				passOpName	= std::string("pass_") + getShortName(stencilOps[passOpNdx]);
+				de::MovePtr<tcu::TestCaseGroup>	passOpTest	(new tcu::TestCaseGroup(testCtx, passOpName.c_str(), ""));
 
-			prevStencilState = stencilState;
+				for (deUint32 dFailOpNdx = 0u; dFailOpNdx < DE_LENGTH_OF_ARRAY(stencilOps); dFailOpNdx++)
+				{
+					const std::string				dFailOpName	= std::string("dfail_") + getShortName(stencilOps[dFailOpNdx]);
+					de::MovePtr<tcu::TestCaseGroup>	dFailOpTest	(new tcu::TestCaseGroup(testCtx, dFailOpName.c_str(), ""));
+
+					for (deUint32 compareOpNdx = 0u; compareOpNdx < DE_LENGTH_OF_ARRAY(compareOps); compareOpNdx++)
+					{
+						// Iterate front set of stencil state in ascending order
+						const VkStencilOpState	stencilStateFront	=
+						{
+							stencilOps[failOpNdx],		// failOp
+							stencilOps[passOpNdx],		// passOp
+							stencilOps[dFailOpNdx],		// depthFailOp
+							compareOps[compareOpNdx],	// compareOp
+							0x0,						// compareMask
+							0x0,						// writeMask
+							0x0							// reference
+						};
+
+						// Iterate back set of stencil state in random order
+						const VkStencilOpState	stencilStateBack	= stencilOpItr.next();
+						const std::string		caseName			= std::string("comp_") + getShortName(compareOps[compareOpNdx]);
+						const std::string		caseDesc			= getStencilStateSetDescription(stencilStateFront, stencilStateBack);
+
+						dFailOpTest->addChild(new StencilTest(testCtx, caseName, caseDesc, stencilFormat, stencilStateFront, stencilStateBack));
+					}
+					passOpTest->addChild(dFailOpTest.release());
+				}
+				failOpTest->addChild(passOpTest.release());
+			}
+			stencilStateTests->addChild(failOpTest.release());
 		}
-
-		// Use first stencil state with last stencil state. This would make the test suite cover all states in front and back faces.
-		stencilStateTests->addChild(new StencilTest(testCtx,
-													getStencilStateSetName(firstStencilState, prevStencilState),
-													getStencilStateSetDescription(firstStencilState, prevStencilState),
-													stencilFormat,
-													firstStencilState,
-													prevStencilState));
 
 		formatTest->addChild(stencilStateTests.release());
 		formatTests->addChild(formatTest.release());

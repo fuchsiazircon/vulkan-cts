@@ -22,6 +22,10 @@
     dest="vulkan/draw/VertexFetch.vert"
   },
   {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanceIndex.vert")
+    dest="vulkan/draw/VertexFetchInstanceIndex.vert"
+  },
+  {
     path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.frag")
     dest="vulkan/draw/VertexFetch.frag"
   },
@@ -40,6 +44,14 @@
   {
     path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstancedFirstInstance.vert")
     dest="vulkan/draw/VertexFetchInstancedFirstInstance.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/spherefilled.png")
+    dest="vulkan/data/device_group/spherefilled.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/sphere.png")
+    dest="vulkan/data/device_group/sphere.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in.png")
@@ -556,6 +568,10 @@
   {
     path=rebase_path("../external/vulkancts/data/vulkan/.gitignore")
     dest="vulkan/.gitignore"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/440/linkage.test")
+    dest="vulkan/glsl/440/linkage.test"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constant_expressions.test")

@@ -22,6 +22,7 @@
  *//*--------------------------------------------------------------------*/
 
 #include "vktRenderPassMultisampleTests.hpp"
+#include "vktRenderPassTestsUtil.hpp"
 
 #include "vktTestCaseUtil.hpp"
 #include "vktTestGroupUtil.hpp"
@@ -36,6 +37,8 @@
 #include "vkRef.hpp"
 #include "vkRefUtil.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
+#include "vkObjUtil.hpp"
 
 #include "tcuFloat.hpp"
 #include "tcuImageCompare.hpp"
@@ -81,9 +84,17 @@ namespace vkt
 {
 namespace
 {
+using namespace renderpass;
+
 enum
 {
 	MAX_COLOR_ATTACHMENT_COUNT = 4u
+};
+
+enum RenderPassType
+{
+	RENDERPASS_TYPE_LEGACY = 0,
+	RENDERPASS_TYPE_RENDERPASS2,
 };
 
 template<typename T>
@@ -454,51 +465,56 @@ std::vector<de::SharedPtr<Allocation> > createBufferMemory (const DeviceInterfac
 	return memory;
 }
 
+template<typename AttachmentDesc, typename AttachmentRef, typename SubpassDesc, typename SubpassDep, typename RenderPassCreateInfo>
 Move<VkRenderPass> createRenderPass (const DeviceInterface&	vkd,
 									 VkDevice				device,
 									 VkFormat				srcFormat,
 									 VkFormat				dstFormat,
 									 deUint32				sampleCount)
 {
-	const VkSampleCountFlagBits				samples						(sampleCountBitFromomSampleCount(sampleCount));
-	const deUint32							splitSubpassCount			(deDivRoundUp32(sampleCount, MAX_COLOR_ATTACHMENT_COUNT));
-	const tcu::TextureFormat				format						(mapVkFormat(srcFormat));
-	const bool								isDepthStencilFormat		(tcu::hasDepthComponent(format.order) || tcu::hasStencilComponent(format.order));
-	vector<VkSubpassDescription>			subpasses;
-	vector<vector<VkAttachmentReference> >	dstAttachmentRefs			(splitSubpassCount);
-	vector<vector<VkAttachmentReference> >	dstResolveAttachmentRefs	(splitSubpassCount);
-	vector<VkAttachmentDescription>			attachments;
-	vector<VkSubpassDependency>				dependencies;
-	const VkAttachmentReference				srcAttachmentRef =
-	{
-		0u,
-		isDepthStencilFormat
+	const VkSampleCountFlagBits		samples						(sampleCountBitFromomSampleCount(sampleCount));
+	const deUint32					splitSubpassCount			(deDivRoundUp32(sampleCount, MAX_COLOR_ATTACHMENT_COUNT));
+	const tcu::TextureFormat		format						(mapVkFormat(srcFormat));
+	const bool						isDepthStencilFormat		(tcu::hasDepthComponent(format.order) || tcu::hasStencilComponent(format.order));
+	vector<SubpassDesc>				subpasses;
+	vector<vector<AttachmentRef> >	dstAttachmentRefs			(splitSubpassCount);
+	vector<vector<AttachmentRef> >	dstResolveAttachmentRefs	(splitSubpassCount);
+	vector<AttachmentDesc>			attachments;
+	vector<SubpassDep>				dependencies;
+	const AttachmentRef				srcAttachmentRef				//  VkAttachmentReference										||  VkAttachmentReference2KHR
+	(
+																	//																||  VkStructureType						sType;
+		DE_NULL,													//																||  const void*							pNext;
+		0u,															//  deUint32						attachment;					||  deUint32							attachment;
+		isDepthStencilFormat										//  VkImageLayout					layout;						||  VkImageLayout						layout;
 			? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
-			: VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-	};
-	const VkAttachmentReference				srcAttachmentInputRef =
-	{
-		0u,
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-	};
+			: VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+		0u															//																||  VkImageAspectFlags					aspectMask;
+	);
+	const AttachmentRef				srcAttachmentInputRef			//  VkAttachmentReference										||  VkAttachmentReference2KHR
+	(
+																	//																||  VkStructureType						sType;
+		DE_NULL,													//																||  const void*							pNext;
+		0u,															//  deUint32						attachment;					||  deUint32							attachment;
+		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,					//  VkImageLayout					layout;						||  VkImageLayout						layout;
+		0u															//																||  VkImageAspectFlags					aspectMask;
+	);
 
 	{
-		const VkAttachmentDescription srcAttachment =
-		{
-			0u,
-
-			srcFormat,
-			samples,
-
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_GENERAL
-		};
+		const AttachmentDesc srcAttachment							//  VkAttachmentDescription										||  VkAttachmentDescription2KHR
+		(
+																	//																||  VkStructureType						sType;
+			DE_NULL,												//																||  const void*							pNext;
+			0u,														//  VkAttachmentDescriptionFlags	flags;						||  VkAttachmentDescriptionFlags		flags;
+			srcFormat,												//  VkFormat						format;						||  VkFormat							format;
+			samples,												//  VkSampleCountFlagBits			samples;					||  VkSampleCountFlagBits				samples;
+			VK_ATTACHMENT_LOAD_OP_DONT_CARE,						//  VkAttachmentLoadOp				loadOp;						||  VkAttachmentLoadOp					loadOp;
+			VK_ATTACHMENT_STORE_OP_DONT_CARE,						//  VkAttachmentStoreOp				storeOp;					||  VkAttachmentStoreOp					storeOp;
+			VK_ATTACHMENT_LOAD_OP_DONT_CARE,						//  VkAttachmentLoadOp				stencilLoadOp;				||  VkAttachmentLoadOp					stencilLoadOp;
+			VK_ATTACHMENT_STORE_OP_DONT_CARE,						//  VkAttachmentStoreOp				stencilStoreOp;				||  VkAttachmentStoreOp					stencilStoreOp;
+			VK_IMAGE_LAYOUT_UNDEFINED,								//  VkImageLayout					initialLayout;				||  VkImageLayout						initialLayout;
+			VK_IMAGE_LAYOUT_GENERAL									//  VkImageLayout					finalLayout;				||  VkImageLayout						finalLayout;
+		);
 
 		attachments.push_back(srcAttachment);
 	}
@@ -509,54 +525,56 @@ Move<VkRenderPass> createRenderPass (const DeviceInterface&	vkd,
 		{
 			// Multisample color attachment
 			{
-				const VkAttachmentDescription dstAttachment =
-				{
-					0u,
-
-					dstFormat,
-					samples,
-
-					VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-					VK_ATTACHMENT_STORE_OP_DONT_CARE,
-
-					VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-					VK_ATTACHMENT_STORE_OP_DONT_CARE,
-
-					VK_IMAGE_LAYOUT_UNDEFINED,
-					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-				};
-				const VkAttachmentReference dstAttachmentRef =
-				{
-					(deUint32)attachments.size(),
-					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-				};
+				const AttachmentDesc dstAttachment					//  VkAttachmentDescription										||  VkAttachmentDescription2KHR
+				(
+																	//																||  VkStructureType						sType;
+					DE_NULL,										//																||  const void*							pNext;
+					0u,												//  VkAttachmentDescriptionFlags	flags;						||  VkAttachmentDescriptionFlags		flags;
+					dstFormat,										//  VkFormat						format;						||  VkFormat							format;
+					samples,										//  VkSampleCountFlagBits			samples;					||  VkSampleCountFlagBits				samples;
+					VK_ATTACHMENT_LOAD_OP_DONT_CARE,				//  VkAttachmentLoadOp				loadOp;						||  VkAttachmentLoadOp					loadOp;
+					VK_ATTACHMENT_STORE_OP_DONT_CARE,				//  VkAttachmentStoreOp				storeOp;					||  VkAttachmentStoreOp					storeOp;
+					VK_ATTACHMENT_LOAD_OP_DONT_CARE,				//  VkAttachmentLoadOp				stencilLoadOp;				||  VkAttachmentLoadOp					stencilLoadOp;
+					VK_ATTACHMENT_STORE_OP_DONT_CARE,				//  VkAttachmentStoreOp				stencilStoreOp;				||  VkAttachmentStoreOp					stencilStoreOp;
+					VK_IMAGE_LAYOUT_UNDEFINED,						//  VkImageLayout					initialLayout;				||  VkImageLayout						initialLayout;
+					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL		//  VkImageLayout					finalLayout;				||  VkImageLayout						finalLayout;
+				);
+				const AttachmentRef dstAttachmentRef				//  VkAttachmentReference										||  VkAttachmentReference2KHR
+				(
+																	//																||  VkStructureType						sType;
+					DE_NULL,										//																||  const void*							pNext;
+					(deUint32)attachments.size(),					//  deUint32						attachment;					||  deUint32							attachment;
+					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,		//  VkImageLayout					layout;						||  VkImageLayout						layout;
+					0u												//																||  VkImageAspectFlags					aspectMask;
+				);
 
 				attachments.push_back(dstAttachment);
 				dstAttachmentRefs[splitSubpassIndex].push_back(dstAttachmentRef);
 			}
 			// Resolve attachment
 			{
-				const VkAttachmentDescription dstAttachment =
-				{
-					0u,
-
-					dstFormat,
-					VK_SAMPLE_COUNT_1_BIT,
-
-					VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-					VK_ATTACHMENT_STORE_OP_STORE,
-
-					VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-					VK_ATTACHMENT_STORE_OP_STORE,
-
-					VK_IMAGE_LAYOUT_UNDEFINED,
-					VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
-				};
-				const VkAttachmentReference dstAttachmentRef =
-				{
-					(deUint32)attachments.size(),
-					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
-				};
+				const AttachmentDesc dstAttachment					//  VkAttachmentDescription										||  VkAttachmentDescription2KHR
+				(
+																	//																||  VkStructureType						sType;
+					DE_NULL,										//																||  const void*							pNext;
+					0u,												//  VkAttachmentDescriptionFlags	flags;						||  VkAttachmentDescriptionFlags		flags;
+					dstFormat,										//  VkFormat						format;						||  VkFormat							format;
+					VK_SAMPLE_COUNT_1_BIT,							//  VkSampleCountFlagBits			samples;					||  VkSampleCountFlagBits				samples;
+					VK_ATTACHMENT_LOAD_OP_DONT_CARE,				//  VkAttachmentLoadOp				loadOp;						||  VkAttachmentLoadOp					loadOp;
+					VK_ATTACHMENT_STORE_OP_STORE,					//  VkAttachmentStoreOp				storeOp;					||  VkAttachmentStoreOp					storeOp;
+					VK_ATTACHMENT_LOAD_OP_DONT_CARE,				//  VkAttachmentLoadOp				stencilLoadOp;				||  VkAttachmentLoadOp					stencilLoadOp;
+					VK_ATTACHMENT_STORE_OP_STORE,					//  VkAttachmentStoreOp				stencilStoreOp;				||  VkAttachmentStoreOp					stencilStoreOp;
+					VK_IMAGE_LAYOUT_UNDEFINED,						//  VkImageLayout					initialLayout;				||  VkImageLayout						initialLayout;
+					VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL			//  VkImageLayout					finalLayout;				||  VkImageLayout						finalLayout;
+				);
+				const AttachmentRef dstAttachmentRef				//  VkAttachmentReference										||  VkAttachmentReference2KHR
+				(
+																	//																||  VkStructureType						sType;
+					DE_NULL,										//																||  const void*							pNext;
+					(deUint32)attachments.size(),					//  deUint32						attachment;					||  deUint32							attachment;
+					VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,		//  VkImageLayout					layout;						||  VkImageLayout						layout;
+					0u												//																||  VkImageAspectFlags					aspectMask;
+				);
 
 				attachments.push_back(dstAttachment);
 				dstResolveAttachmentRefs[splitSubpassIndex].push_back(dstAttachmentRef);
@@ -566,22 +584,22 @@ Move<VkRenderPass> createRenderPass (const DeviceInterface&	vkd,
 
 	{
 		{
-			const VkSubpassDescription	subpass =
-			{
-				(VkSubpassDescriptionFlags)0,
-				VK_PIPELINE_BIND_POINT_GRAPHICS,
-
-				0u,
-				DE_NULL,
-
-				isDepthStencilFormat ? 0u : 1u,
-				isDepthStencilFormat ? DE_NULL : &srcAttachmentRef,
-				DE_NULL,
-
-				isDepthStencilFormat ? &srcAttachmentRef : DE_NULL,
-				0u,
-				DE_NULL
-			};
+			const SubpassDesc	subpass								//  VkSubpassDescription										||  VkSubpassDescription2KHR
+			(
+																	//																||  VkStructureType						sType;
+				DE_NULL,											//																||  const void*							pNext;
+				(VkSubpassDescriptionFlags)0,						//  VkSubpassDescriptionFlags		flags;						||  VkSubpassDescriptionFlags			flags;
+				VK_PIPELINE_BIND_POINT_GRAPHICS,					//  VkPipelineBindPoint				pipelineBindPoint;			||  VkPipelineBindPoint					pipelineBindPoint;
+				0u,													//																||  deUint32							viewMask;
+				0u,													//  deUint32						inputAttachmentCount;		||  deUint32							inputAttachmentCount;
+				DE_NULL,											//  const VkAttachmentReference*	pInputAttachments;			||  const VkAttachmentReference2KHR*	pInputAttachments;
+				isDepthStencilFormat ? 0u : 1u,						//  deUint32						colorAttachmentCount;		||  deUint32							colorAttachmentCount;
+				isDepthStencilFormat ? DE_NULL : &srcAttachmentRef,	//  const VkAttachmentReference*	pColorAttachments;			||  const VkAttachmentReference2KHR*	pColorAttachments;
+				DE_NULL,											//  const VkAttachmentReference*	pResolveAttachments;		||  const VkAttachmentReference2KHR*	pResolveAttachments;
+				isDepthStencilFormat ? &srcAttachmentRef : DE_NULL,	//  const VkAttachmentReference*	pDepthStencilAttachment;	||  const VkAttachmentReference2KHR*	pDepthStencilAttachment;
+				0u,													//  deUint32						preserveAttachmentCount;	||  deUint32							preserveAttachmentCount;
+				DE_NULL												//  const deUint32*					pPreserveAttachments;		||  const deUint32*						pPreserveAttachments;
+			);
 
 			subpasses.push_back(subpass);
 		}
@@ -589,57 +607,76 @@ Move<VkRenderPass> createRenderPass (const DeviceInterface&	vkd,
 		for (deUint32 splitSubpassIndex = 0; splitSubpassIndex < splitSubpassCount; splitSubpassIndex++)
 		{
 			{
-				const VkSubpassDescription	subpass =
-				{
-					(VkSubpassDescriptionFlags)0,
-					VK_PIPELINE_BIND_POINT_GRAPHICS,
-
-					1u,
-					&srcAttachmentInputRef,
-
-					(deUint32)dstAttachmentRefs[splitSubpassIndex].size(),
-					&dstAttachmentRefs[splitSubpassIndex][0],
-					&dstResolveAttachmentRefs[splitSubpassIndex][0],
-
-					DE_NULL,
-					0u,
-					DE_NULL
-				};
+				const SubpassDesc	subpass									//  VkSubpassDescription										||  VkSubpassDescription2KHR
+				(
+																			//																||  VkStructureType						sType;
+					DE_NULL,												//																||  const void*							pNext;
+					(VkSubpassDescriptionFlags)0,							//  VkSubpassDescriptionFlags		flags;						||  VkSubpassDescriptionFlags			flags;
+					VK_PIPELINE_BIND_POINT_GRAPHICS,						//  VkPipelineBindPoint				pipelineBindPoint;			||  VkPipelineBindPoint					pipelineBindPoint;
+					0u,														//																||  deUint32							viewMask;
+					1u,														//  deUint32						inputAttachmentCount;		||  deUint32							inputAttachmentCount;
+					&srcAttachmentInputRef,									//  const VkAttachmentReference*	pInputAttachments;			||  const VkAttachmentReference2KHR*	pInputAttachments;
+					(deUint32)dstAttachmentRefs[splitSubpassIndex].size(),	//  deUint32						colorAttachmentCount;		||  deUint32							colorAttachmentCount;
+					&dstAttachmentRefs[splitSubpassIndex][0],				//  const VkAttachmentReference*	pColorAttachments;			||  const VkAttachmentReference2KHR*	pColorAttachments;
+					&dstResolveAttachmentRefs[splitSubpassIndex][0],		//  const VkAttachmentReference*	pResolveAttachments;		||  const VkAttachmentReference2KHR*	pResolveAttachments;
+					DE_NULL,												//  const VkAttachmentReference*	pDepthStencilAttachment;	||  const VkAttachmentReference2KHR*	pDepthStencilAttachment;
+					0u,														//  deUint32						preserveAttachmentCount;	||  deUint32							preserveAttachmentCount;
+					DE_NULL													//  const deUint32*					pPreserveAttachments;		||  const deUint32*						pPreserveAttachments;
+				);
 				subpasses.push_back(subpass);
 			}
 			{
-				const VkSubpassDependency		dependency	=
-				{
-					0u, splitSubpassIndex + 1,
-					VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-					VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-
-					VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-					VK_ACCESS_INPUT_ATTACHMENT_READ_BIT,
-
-					VK_DEPENDENCY_BY_REGION_BIT
-				};
+				const SubpassDep	dependency																//  VkSubpassDependency							||  VkSubpassDependency2KHR
+				(
+																											//												||	VkStructureType			sType;
+					DE_NULL,																				//												||	const void*				pNext;
+					0u,																						//  deUint32				srcSubpass;			||	deUint32				srcSubpass;
+					splitSubpassIndex + 1,																	//  deUint32				dstSubpass;			||	deUint32				dstSubpass;
+					VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,											//  VkPipelineStageFlags	srcStageMask;		||	VkPipelineStageFlags	srcStageMask;
+					VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,													//  VkPipelineStageFlags	dstStageMask;		||	VkPipelineStageFlags	dstStageMask;
+					VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,	//  VkAccessFlags			srcAccessMask;		||	VkAccessFlags			srcAccessMask;
+					VK_ACCESS_INPUT_ATTACHMENT_READ_BIT,													//  VkAccessFlags			dstAccessMask;		||	VkAccessFlags			dstAccessMask;
+					VK_DEPENDENCY_BY_REGION_BIT,															//  VkDependencyFlags		dependencyFlags;	||	VkDependencyFlags		dependencyFlags;
+					0u																						//												||	deInt32					viewOffset;
+				);
 
 				dependencies.push_back(dependency);
 			}
 		};
-		const VkRenderPassCreateInfo	createInfo	=
-		{
-			VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO,
-			DE_NULL,
-			(VkRenderPassCreateFlags)0u,
+		const RenderPassCreateInfo	renderPassCreator						//  VkRenderPassCreateInfo										||  VkRenderPassCreateInfo2KHR
+		(
+																			//  VkStructureType					sType;						||  VkStructureType						sType;
+			DE_NULL,														//  const void*						pNext;						||  const void*							pNext;
+			(VkRenderPassCreateFlags)0u,									//  VkRenderPassCreateFlags			flags;						||  VkRenderPassCreateFlags				flags;
+			(deUint32)attachments.size(),									//  deUint32						attachmentCount;			||  deUint32							attachmentCount;
+			&attachments[0],												//  const VkAttachmentDescription*	pAttachments;				||  const VkAttachmentDescription2KHR*	pAttachments;
+			(deUint32)subpasses.size(),										//  deUint32						subpassCount;				||  deUint32							subpassCount;
+			&subpasses[0],													//  const VkSubpassDescription*		pSubpasses;					||  const VkSubpassDescription2KHR*		pSubpasses;
+			(deUint32)dependencies.size(),									//  deUint32						dependencyCount;			||  deUint32							dependencyCount;
+			&dependencies[0],												//  const VkSubpassDependency*		pDependencies;				||  const VkSubpassDependency2KHR*		pDependencies;
+			0u,																//																||  deUint32							correlatedViewMaskCount;
+			DE_NULL															//																||  const deUint32*						pCorrelatedViewMasks;
+		);
 
-			(deUint32)attachments.size(),
-			&attachments[0],
+		return renderPassCreator.createRenderPass(vkd, device);
+	}
+}
 
-			(deUint32)subpasses.size(),
-			&subpasses[0],
-
-			(deUint32)dependencies.size(),
-			&dependencies[0]
-		};
-
-		return createRenderPass(vkd, device, &createInfo);
+Move<VkRenderPass> createRenderPass (const DeviceInterface&	vkd,
+									 VkDevice				device,
+									 VkFormat				srcFormat,
+									 VkFormat				dstFormat,
+									 deUint32				sampleCount,
+									 const RenderPassType	renderPassType)
+{
+	switch (renderPassType)
+	{
+		case RENDERPASS_TYPE_LEGACY:
+			return createRenderPass<AttachmentDescription1, AttachmentReference1, SubpassDescription1, SubpassDependency1, RenderPassCreateInfo1>(vkd, device, srcFormat, dstFormat, sampleCount);
+		case RENDERPASS_TYPE_RENDERPASS2:
+			return createRenderPass<AttachmentDescription2, AttachmentReference2, SubpassDescription2, SubpassDependency2, RenderPassCreateInfo2>(vkd, device, srcFormat, dstFormat, sampleCount);
+		default:
+			TCU_THROW(InternalError, "Impossible");
 	}
 }
 
@@ -709,25 +746,21 @@ Move<VkPipelineLayout> createRenderPipelineLayout (const DeviceInterface&	vkd,
 	return createPipelineLayout(vkd, device, &createInfo);
 }
 
-Move<VkPipeline> createRenderPipeline (const DeviceInterface&							vkd,
-									   VkDevice											device,
-									   VkRenderPass										renderPass,
-									   VkPipelineLayout									pipelineLayout,
-									   const vk::ProgramCollection<vk::ProgramBinary>&	binaryCollection,
-									   deUint32											width,
-									   deUint32											height,
-									   deUint32											sampleCount)
+Move<VkPipeline> createRenderPipeline (const DeviceInterface&		vkd,
+									   VkDevice						device,
+									   VkFormat						srcFormat,
+									   VkRenderPass					renderPass,
+									   VkPipelineLayout				pipelineLayout,
+									   const vk::BinaryCollection&	binaryCollection,
+									   deUint32						width,
+									   deUint32						height,
+									   deUint32						sampleCount)
 {
+	const tcu::TextureFormat		format						(mapVkFormat(srcFormat));
+	const bool						isDepthStencilFormat		(tcu::hasDepthComponent(format.order) || tcu::hasStencilComponent(format.order));
+
 	const Unique<VkShaderModule>	vertexShaderModule			(createShaderModule(vkd, device, binaryCollection.get("quad-vert"), 0u));
 	const Unique<VkShaderModule>	fragmentShaderModule		(createShaderModule(vkd, device, binaryCollection.get("quad-frag"), 0u));
-	const VkSpecializationInfo		emptyShaderSpecializations	=
-	{
-		0u,
-		DE_NULL,
-
-		0u,
-		DE_NULL
-	};
 	// Disable blending
 	const VkPipelineColorBlendAttachmentState attachmentBlendState =
 	{
@@ -739,27 +772,6 @@ Move<VkPipeline> createRenderPipeline (const DeviceInterface&							vkd,
 		VK_BLEND_FACTOR_ONE,
 		VK_BLEND_OP_ADD,
 		VK_COLOR_COMPONENT_R_BIT|VK_COLOR_COMPONENT_G_BIT|VK_COLOR_COMPONENT_B_BIT|VK_COLOR_COMPONENT_A_BIT
-	};
-	const VkPipelineShaderStageCreateInfo shaderStages[2] =
-	{
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-			DE_NULL,
-			(VkPipelineShaderStageCreateFlags)0u,
-			VK_SHADER_STAGE_VERTEX_BIT,
-			*vertexShaderModule,
-			"main",
-			&emptyShaderSpecializations
-		},
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-			DE_NULL,
-			(VkPipelineShaderStageCreateFlags)0u,
-			VK_SHADER_STAGE_FRAGMENT_BIT,
-			*fragmentShaderModule,
-			"main",
-			&emptyShaderSpecializations
-		}
 	};
 	const VkPipelineVertexInputStateCreateInfo vertexInputState =
 	{
@@ -773,55 +785,9 @@ Move<VkPipeline> createRenderPipeline (const DeviceInterface&							vkd,
 		0u,
 		DE_NULL
 	};
-	const VkPipelineInputAssemblyStateCreateInfo inputAssemblyState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-		DE_NULL,
+	const std::vector<VkViewport>	viewports	(1, makeViewport(tcu::UVec2(width, height)));
+	const std::vector<VkRect2D>		scissors	(1, makeRect2D(tcu::UVec2(width, height)));
 
-		(VkPipelineInputAssemblyStateCreateFlags)0u,
-		VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-		VK_FALSE
-	};
-	const VkViewport viewport =
-	{
-		0.0f,  0.0f,
-		(float)width, (float)height,
-
-		0.0f, 1.0f
-	};
-	const VkRect2D scissor =
-	{
-		{ 0u, 0u },
-		{ width, height }
-	};
-	const VkPipelineViewportStateCreateInfo viewportState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineViewportStateCreateFlags)0u,
-
-		1u,
-		&viewport,
-
-		1u,
-		&scissor
-	};
-	const VkPipelineRasterizationStateCreateInfo rasterState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineRasterizationStateCreateFlags)0u,
-		VK_TRUE,
-		VK_FALSE,
-		VK_POLYGON_MODE_FILL,
-		VK_CULL_MODE_NONE,
-		VK_FRONT_FACE_COUNTER_CLOCKWISE,
-		VK_FALSE,
-		0.0f,
-		0.0f,
-		0.0f,
-		1.0f
-	};
 	const VkPipelineMultisampleStateCreateInfo multisampleState =
 	{
 		VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -876,37 +842,30 @@ Move<VkPipeline> createRenderPipeline (const DeviceInterface&							vkd,
 
 		VK_FALSE,
 		VK_LOGIC_OP_COPY,
-		1u,
-		&attachmentBlendState,
+		(isDepthStencilFormat ? 0u : 1u),
+		(isDepthStencilFormat ? DE_NULL : &attachmentBlendState),
 		{ 0.0f, 0.0f, 0.0f, 0.0f }
 	};
-	const VkGraphicsPipelineCreateInfo createInfo =
-	{
-		VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineCreateFlags)0u,
 
-		2,
-		shaderStages,
-
-		&vertexInputState,
-		&inputAssemblyState,
-		DE_NULL,
-		&viewportState,
-		&rasterState,
-		&multisampleState,
-		&depthStencilState,
-		&blendState,
-		(const VkPipelineDynamicStateCreateInfo*)DE_NULL,
-		pipelineLayout,
-
-		renderPass,
-		0u,
-		DE_NULL,
-		0u
-	};
-
-	return createGraphicsPipeline(vkd, device, DE_NULL, &createInfo);
+	return makeGraphicsPipeline(vkd,									// const DeviceInterface&                        vk
+								device,									// const VkDevice                                device
+								pipelineLayout,							// const VkPipelineLayout                        pipelineLayout
+								*vertexShaderModule,					// const VkShaderModule                          vertexShaderModule
+								DE_NULL,								// const VkShaderModule                          tessellationControlShaderModule
+								DE_NULL,								// const VkShaderModule                          tessellationEvalShaderModule
+								DE_NULL,								// const VkShaderModule                          geometryShaderModule
+								*fragmentShaderModule,					// const VkShaderModule                          fragmentShaderModule
+								renderPass,								// const VkRenderPass                            renderPass
+								viewports,								// const std::vector<VkViewport>&                viewports
+								scissors,								// const std::vector<VkRect2D>&                  scissors
+								VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,	// const VkPrimitiveTopology                     topology
+								0u,										// const deUint32                                subpass
+								0u,										// const deUint32                                patchControlPoints
+								&vertexInputState,						// const VkPipelineVertexInputStateCreateInfo*   vertexInputStateCreateInfo
+								DE_NULL,								// const VkPipelineRasterizationStateCreateInfo* rasterizationStateCreateInfo
+								&multisampleState,						// const VkPipelineMultisampleStateCreateInfo*   multisampleStateCreateInfo
+								&depthStencilState,						// const VkPipelineDepthStencilStateCreateInfo*  depthStencilStateCreateInfo
+								&blendState);							// const VkPipelineColorBlendStateCreateInfo*    colorBlendStateCreateInfo
 }
 
 Move<VkDescriptorSetLayout> createSplitDescriptorSetLayout (const DeviceInterface&	vkd,
@@ -972,26 +931,18 @@ Move<VkPipelineLayout> createSplitPipelineLayout (const DeviceInterface&	vkd,
 	return createPipelineLayout(vkd, device, &createInfo);
 }
 
-Move<VkPipeline> createSplitPipeline (const DeviceInterface&							vkd,
-									  VkDevice											device,
-									  VkRenderPass										renderPass,
-									  deUint32											subpassIndex,
-									  VkPipelineLayout									pipelineLayout,
-									  const vk::ProgramCollection<vk::ProgramBinary>&	binaryCollection,
-									  deUint32											width,
-									  deUint32											height,
-									  deUint32											sampleCount)
+Move<VkPipeline> createSplitPipeline (const DeviceInterface&		vkd,
+									  VkDevice						device,
+									  VkRenderPass					renderPass,
+									  deUint32						subpassIndex,
+									  VkPipelineLayout				pipelineLayout,
+									  const vk::BinaryCollection&	binaryCollection,
+									  deUint32						width,
+									  deUint32						height,
+									  deUint32						sampleCount)
 {
 	const Unique<VkShaderModule>	vertexShaderModule			(createShaderModule(vkd, device, binaryCollection.get("quad-vert"), 0u));
 	const Unique<VkShaderModule>	fragmentShaderModule		(createShaderModule(vkd, device, binaryCollection.get("quad-split-frag"), 0u));
-	const VkSpecializationInfo		emptyShaderSpecializations	=
-	{
-		0u,
-		DE_NULL,
-
-		0u,
-		DE_NULL
-	};
 	// Disable blending
 	const VkPipelineColorBlendAttachmentState attachmentBlendState =
 	{
@@ -1005,27 +956,6 @@ Move<VkPipeline> createSplitPipeline (const DeviceInterface&							vkd,
 		VK_COLOR_COMPONENT_R_BIT|VK_COLOR_COMPONENT_G_BIT|VK_COLOR_COMPONENT_B_BIT|VK_COLOR_COMPONENT_A_BIT
 	};
 	const std::vector<VkPipelineColorBlendAttachmentState> attachmentBlendStates (de::min((deUint32)MAX_COLOR_ATTACHMENT_COUNT, sampleCount), attachmentBlendState);
-	const VkPipelineShaderStageCreateInfo shaderStages[2] =
-	{
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-			DE_NULL,
-			(VkPipelineShaderStageCreateFlags)0u,
-			VK_SHADER_STAGE_VERTEX_BIT,
-			*vertexShaderModule,
-			"main",
-			&emptyShaderSpecializations
-		},
-		{
-			VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-			DE_NULL,
-			(VkPipelineShaderStageCreateFlags)0u,
-			VK_SHADER_STAGE_FRAGMENT_BIT,
-			*fragmentShaderModule,
-			"main",
-			&emptyShaderSpecializations
-		}
-	};
 	const VkPipelineVertexInputStateCreateInfo vertexInputState =
 	{
 		VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
@@ -1038,55 +968,9 @@ Move<VkPipeline> createSplitPipeline (const DeviceInterface&							vkd,
 		0u,
 		DE_NULL
 	};
-	const VkPipelineInputAssemblyStateCreateInfo inputAssemblyState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-		DE_NULL,
+	const std::vector<VkViewport>	viewports	(1, makeViewport(tcu::UVec2(width, height)));
+	const std::vector<VkRect2D>		scissors	(1, makeRect2D(tcu::UVec2(width, height)));
 
-		(VkPipelineInputAssemblyStateCreateFlags)0u,
-		VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
-		VK_FALSE
-	};
-	const VkViewport viewport =
-	{
-		0.0f,  0.0f,
-		(float)width, (float)height,
-
-		0.0f, 1.0f
-	};
-	const VkRect2D scissor =
-	{
-		{ 0u, 0u },
-		{ width, height }
-	};
-	const VkPipelineViewportStateCreateInfo viewportState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineViewportStateCreateFlags)0u,
-
-		1u,
-		&viewport,
-
-		1u,
-		&scissor
-	};
-	const VkPipelineRasterizationStateCreateInfo rasterState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineRasterizationStateCreateFlags)0u,
-		VK_TRUE,
-		VK_FALSE,
-		VK_POLYGON_MODE_FILL,
-		VK_CULL_MODE_NONE,
-		VK_FRONT_FACE_COUNTER_CLOCKWISE,
-		VK_FALSE,
-		0.0f,
-		0.0f,
-		0.0f,
-		1.0f
-	};
 	const VkPipelineMultisampleStateCreateInfo multisampleState =
 	{
 		VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
@@ -1099,39 +983,6 @@ Move<VkPipeline> createSplitPipeline (const DeviceInterface&							vkd,
 		DE_NULL,
 		VK_FALSE,
 		VK_FALSE,
-	};
-	const VkPipelineDepthStencilStateCreateInfo depthStencilState =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineDepthStencilStateCreateFlags)0u,
-
-		VK_FALSE,
-		VK_FALSE,
-		VK_COMPARE_OP_ALWAYS,
-		VK_FALSE,
-		VK_FALSE,
-		{
-			VK_STENCIL_OP_REPLACE,
-			VK_STENCIL_OP_REPLACE,
-			VK_STENCIL_OP_REPLACE,
-			VK_COMPARE_OP_ALWAYS,
-			~0u,
-			~0u,
-			0x0u
-		},
-		{
-			VK_STENCIL_OP_REPLACE,
-			VK_STENCIL_OP_REPLACE,
-			VK_STENCIL_OP_REPLACE,
-			VK_COMPARE_OP_ALWAYS,
-			~0u,
-			~0u,
-			0x0u
-		},
-
-		0.0f,
-		1.0f
 	};
 	const VkPipelineColorBlendStateCreateInfo blendState =
 	{
@@ -1147,58 +998,41 @@ Move<VkPipeline> createSplitPipeline (const DeviceInterface&							vkd,
 
 		{ 0.0f, 0.0f, 0.0f, 0.0f }
 	};
-	const VkGraphicsPipelineCreateInfo createInfo =
-	{
-		VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
-		DE_NULL,
-		(VkPipelineCreateFlags)0u,
 
-		2,
-		shaderStages,
-
-		&vertexInputState,
-		&inputAssemblyState,
-		DE_NULL,
-		&viewportState,
-		&rasterState,
-		&multisampleState,
-		&depthStencilState,
-		&blendState,
-		(const VkPipelineDynamicStateCreateInfo*)DE_NULL,
-		pipelineLayout,
-
-		renderPass,
-		subpassIndex,
-		DE_NULL,
-		0u
-	};
-
-	return createGraphicsPipeline(vkd, device, DE_NULL, &createInfo);
+	return makeGraphicsPipeline(vkd,									// const DeviceInterface&                        vk
+								device,									// const VkDevice                                device
+								pipelineLayout,							// const VkPipelineLayout                        pipelineLayout
+								*vertexShaderModule,					// const VkShaderModule                          vertexShaderModule
+								DE_NULL,								// const VkShaderModule                          tessellationControlShaderModule
+								DE_NULL,								// const VkShaderModule                          tessellationEvalShaderModule
+								DE_NULL,								// const VkShaderModule                          geometryShaderModule
+								*fragmentShaderModule,					// const VkShaderModule                          fragmentShaderModule
+								renderPass,								// const VkRenderPass                            renderPass
+								viewports,								// const std::vector<VkViewport>&                viewports
+								scissors,								// const std::vector<VkRect2D>&                  scissors
+								VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,	// const VkPrimitiveTopology                     topology
+								subpassIndex,							// const deUint32                                subpass
+								0u,										// const deUint32                                patchControlPoints
+								&vertexInputState,						// const VkPipelineVertexInputStateCreateInfo*   vertexInputStateCreateInfo
+								DE_NULL,								// const VkPipelineRasterizationStateCreateInfo* rasterizationStateCreateInfo
+								&multisampleState,						// const VkPipelineMultisampleStateCreateInfo*   multisampleStateCreateInfo
+								DE_NULL,								// const VkPipelineDepthStencilStateCreateInfo*  depthStencilStateCreateInfo
+								&blendState);							// const VkPipelineColorBlendStateCreateInfo*    colorBlendStateCreateInfo
 }
 
-vector<VkPipeline> createSplitPipelines (const DeviceInterface&								vkd,
-										 VkDevice											device,
-										 VkRenderPass										renderPass,
-										 VkPipelineLayout									pipelineLayout,
-										 const vk::ProgramCollection<vk::ProgramBinary>&	binaryCollection,
-										 deUint32											width,
-										 deUint32											height,
-										 deUint32											sampleCount)
+vector<VkPipelineSp> createSplitPipelines (const DeviceInterface&		vkd,
+										 VkDevice						device,
+										 VkRenderPass					renderPass,
+										 VkPipelineLayout				pipelineLayout,
+										 const vk::BinaryCollection&	binaryCollection,
+										 deUint32						width,
+										 deUint32						height,
+										 deUint32						sampleCount)
 {
-	vector<VkPipeline> pipelines (deDivRoundUp32(sampleCount, MAX_COLOR_ATTACHMENT_COUNT), (VkPipeline)0u);
+	std::vector<VkPipelineSp> pipelines (deDivRoundUp32(sampleCount, MAX_COLOR_ATTACHMENT_COUNT), (VkPipelineSp)0u);
 
-	try
-	{
-		for (size_t ndx = 0; ndx < pipelines.size(); ndx++)
-			pipelines[ndx] = createSplitPipeline(vkd, device, renderPass, (deUint32)(ndx + 1), pipelineLayout, binaryCollection, width, height, sampleCount).disown();
-	}
-	catch (...)
-	{
-		for (size_t ndx = 0; ndx < pipelines.size(); ndx++)
-			vkd.destroyPipeline(device, pipelines[ndx], DE_NULL);
-
-		throw;
-	}
+	for (size_t ndx = 0; ndx < pipelines.size(); ndx++)
+		pipelines[ndx] = safeSharedPtr(new Unique<VkPipeline>(createSplitPipeline(vkd, device, renderPass, (deUint32)(ndx + 1), pipelineLayout, binaryCollection, width, height, sampleCount)));
 
 	return pipelines;
 }
@@ -1297,15 +1131,18 @@ Move<VkDescriptorSet> createSplitDescriptorSet (const DeviceInterface&	vkd,
 
 struct TestConfig
 {
-				TestConfig		(VkFormat	format_,
-								 deUint32	sampleCount_)
-		: format		(format_)
-		, sampleCount	(sampleCount_)
+				TestConfig		(VkFormat		format_,
+								 deUint32		sampleCount_,
+								 RenderPassType	renderPassType_)
+		: format			(format_)
+		, sampleCount		(sampleCount_)
+		, renderPassType	(renderPassType_)
 	{
 	}
 
-	VkFormat	format;
-	deUint32	sampleCount;
+	VkFormat		format;
+	deUint32		sampleCount;
+	RenderPassType	renderPassType;
 };
 
 VkImageUsageFlags getSrcImageUsage (VkFormat vkFormat)
@@ -1343,7 +1180,13 @@ public:
 
 	tcu::TestStatus	iterate								(void);
 
+	template<typename RenderpassSubpass>
+	tcu::TestStatus	iterateInternal						(void);
+
 private:
+	const bool										m_extensionSupported;
+	const RenderPassType							m_renderPassType;
+
 	const VkFormat									m_srcFormat;
 	const VkFormat									m_dstFormat;
 	const deUint32									m_sampleCount;
@@ -1377,7 +1220,7 @@ private:
 
 	const Unique<VkDescriptorSetLayout>				m_splitDescriptorSetLayout;
 	const Unique<VkPipelineLayout>					m_splitPipelineLayout;
-	const vector<VkPipeline>						m_splitPipelines;
+	const std::vector<VkPipelineSp>					m_splitPipelines;
 	const Unique<VkDescriptorPool>					m_splitDescriptorPool;
 	const Unique<VkDescriptorSet>					m_splitDescriptorSet;
 
@@ -1387,6 +1230,8 @@ private:
 
 MultisampleRenderPassTestInstance::MultisampleRenderPassTestInstance (Context& context, TestConfig config)
 	: TestInstance					(context)
+	, m_extensionSupported			((config.renderPassType == RENDERPASS_TYPE_RENDERPASS2) && context.requireDeviceExtension("VK_KHR_create_renderpass2"))
+	, m_renderPassType				(config.renderPassType)
 	, m_srcFormat					(config.format)
 	, m_dstFormat					(getDstFormat(config.format))
 	, m_sampleCount					(config.sampleCount)
@@ -1412,11 +1257,11 @@ MultisampleRenderPassTestInstance::MultisampleRenderPassTestInstance (Context& c
 	, m_dstBuffers					(createBuffers(context.getDeviceInterface(), context.getDevice(), m_dstFormat, m_sampleCount, m_width, m_height))
 	, m_dstBufferMemory				(createBufferMemory(context.getDeviceInterface(), context.getDevice(), context.getDefaultAllocator(), m_dstBuffers))
 
-	, m_renderPass					(createRenderPass(context.getDeviceInterface(), context.getDevice(), m_srcFormat, m_dstFormat, m_sampleCount))
+	, m_renderPass					(createRenderPass(context.getDeviceInterface(), context.getDevice(), m_srcFormat, m_dstFormat, m_sampleCount, config.renderPassType))
 	, m_framebuffer					(createFramebuffer(context.getDeviceInterface(), context.getDevice(), *m_renderPass, *m_srcImageView, m_dstMultisampleImageViews, m_dstSinglesampleImageViews, m_width, m_height))
 
 	, m_renderPipelineLayout		(createRenderPipelineLayout(context.getDeviceInterface(), context.getDevice()))
-	, m_renderPipeline				(createRenderPipeline(context.getDeviceInterface(), context.getDevice(), *m_renderPass, *m_renderPipelineLayout, context.getBinaryCollection(), m_width, m_height, m_sampleCount))
+	, m_renderPipeline				(createRenderPipeline(context.getDeviceInterface(), context.getDevice(), m_srcFormat, *m_renderPass, *m_renderPipelineLayout, context.getBinaryCollection(), m_width, m_height, m_sampleCount))
 
 	, m_splitDescriptorSetLayout	(createSplitDescriptorSetLayout(context.getDeviceInterface(), context.getDevice(), m_srcFormat))
 	, m_splitPipelineLayout			(createSplitPipelineLayout(context.getDeviceInterface(), context.getDevice(), *m_splitDescriptorSetLayout))
@@ -1433,22 +1278,27 @@ MultisampleRenderPassTestInstance::~MultisampleRenderPassTestInstance (void)
 
 tcu::TestStatus MultisampleRenderPassTestInstance::iterate (void)
 {
-	const DeviceInterface&			vkd				(m_context.getDeviceInterface());
-	const VkDevice					device			(m_context.getDevice());
-	const Unique<VkCommandBuffer>	commandBuffer	(allocateCommandBuffer(vkd, device, *m_commandPool, VK_COMMAND_BUFFER_LEVEL_PRIMARY));
-
+	switch (m_renderPassType)
 	{
-		const VkCommandBufferBeginInfo beginInfo =
-		{
-			VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
-			DE_NULL,
-
-			VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
-			DE_NULL
-		};
-
-		VK_CHECK(vkd.beginCommandBuffer(*commandBuffer, &beginInfo));
+		case RENDERPASS_TYPE_LEGACY:
+			return iterateInternal<RenderpassSubpass1>();
+		case RENDERPASS_TYPE_RENDERPASS2:
+			return iterateInternal<RenderpassSubpass2>();
+		default:
+			TCU_THROW(InternalError, "Impossible");
 	}
+}
+
+template<typename RenderpassSubpass>
+tcu::TestStatus MultisampleRenderPassTestInstance::iterateInternal (void)
+{
+	const DeviceInterface&								vkd					(m_context.getDeviceInterface());
+	const VkDevice										device				(m_context.getDevice());
+	const Unique<VkCommandBuffer>						commandBuffer		(allocateCommandBuffer(vkd, device, *m_commandPool, VK_COMMAND_BUFFER_LEVEL_PRIMARY));
+	const typename RenderpassSubpass::SubpassBeginInfo	subpassBeginInfo	(DE_NULL, VK_SUBPASS_CONTENTS_INLINE);
+	const typename RenderpassSubpass::SubpassEndInfo	subpassEndInfo		(DE_NULL);
+
+	beginCommandBuffer(vkd, *commandBuffer);
 
 	{
 		const VkRenderPassBeginInfo beginInfo =
@@ -1467,7 +1317,30 @@ tcu::TestStatus MultisampleRenderPassTestInstance::iterate (void)
 			0u,
 			DE_NULL
 		};
-		vkd.cmdBeginRenderPass(*commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
+		RenderpassSubpass::cmdBeginRenderPass(vkd, *commandBuffer, &beginInfo, &subpassBeginInfo);
+
+		// Stencil needs to be cleared if it exists.
+		if (tcu::hasStencilComponent(mapVkFormat(m_srcFormat).order))
+		{
+			const VkClearAttachment clearAttachment =
+			{
+				VK_IMAGE_ASPECT_STENCIL_BIT,						// VkImageAspectFlags	aspectMask;
+				0,													// deUint32				colorAttachment;
+				makeClearValueDepthStencil(0, 0)					// VkClearValue			clearValue;
+			};
+
+			const VkClearRect clearRect =
+			{
+				{
+					{ 0u, 0u },
+					{ m_width, m_height }
+				},
+				0,													// deUint32	baseArrayLayer;
+				1													// deUint32	layerCount;
+			};
+
+			vkd.cmdClearAttachments(*commandBuffer, 1, &clearAttachment, 1, &clearRect);
+		}
 	}
 
 	vkd.cmdBindPipeline(*commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, *m_renderPipeline);
@@ -1480,15 +1353,15 @@ tcu::TestStatus MultisampleRenderPassTestInstance::iterate (void)
 
 	for (deUint32 splitPipelineNdx = 0; splitPipelineNdx < m_splitPipelines.size(); splitPipelineNdx++)
 	{
-		vkd.cmdNextSubpass(*commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
+		RenderpassSubpass::cmdNextSubpass(vkd, *commandBuffer, &subpassBeginInfo, &subpassEndInfo);
 
-		vkd.cmdBindPipeline(*commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_splitPipelines[splitPipelineNdx]);
+		vkd.cmdBindPipeline(*commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **m_splitPipelines[splitPipelineNdx]);
 		vkd.cmdBindDescriptorSets(*commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, *m_splitPipelineLayout, 0u, 1u,  &*m_splitDescriptorSet, 0u, DE_NULL);
 		vkd.cmdPushConstants(*commandBuffer, *m_splitPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0u, sizeof(splitPipelineNdx), &splitPipelineNdx);
 		vkd.cmdDraw(*commandBuffer, 6u, 1u, 0u, 0u);
 	}
 
-	vkd.cmdEndRenderPass(*commandBuffer);
+	RenderpassSubpass::cmdEndRenderPass(vkd, *commandBuffer, &subpassEndInfo);
 
 	// Memory barriers between rendering and copies
 	{
@@ -1575,29 +1448,9 @@ tcu::TestStatus MultisampleRenderPassTestInstance::iterate (void)
 		vkd.cmdPipelineBarrier(*commandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0u, 0u, DE_NULL, (deUint32)barriers.size(), &barriers[0], 0u, DE_NULL);
 	}
 
-	VK_CHECK(vkd.endCommandBuffer(*commandBuffer));
+	endCommandBuffer(vkd, *commandBuffer);
 
-	{
-		const VkSubmitInfo submitInfo =
-		{
-			VK_STRUCTURE_TYPE_SUBMIT_INFO,
-			DE_NULL,
-
-			0u,
-			DE_NULL,
-			DE_NULL,
-
-			1u,
-			&*commandBuffer,
-
-			0u,
-			DE_NULL
-		};
-
-		VK_CHECK(vkd.queueSubmit(m_context.getUniversalQueue(), 1u, &submitInfo, (VkFence)0u));
-
-		VK_CHECK(vkd.queueWaitIdle(m_context.getUniversalQueue()));
-	}
+	submitCommandsAndWait(vkd, device, m_context.getUniversalQueue(), *commandBuffer);
 
 	{
 		const tcu::TextureFormat		format			(mapVkFormat(m_dstFormat));
@@ -1973,6 +1826,9 @@ struct Programs
 					const UVec4	bits		(tcu::getTextureFormatBitDepth(format).cast<deUint32>());
 					const IVec4 minValue	(0);
 					const IVec4 range		((UVec4(1u) << tcu::min(bits, UVec4(30))).cast<deInt32>());
+					const IVec4 maxV		((UVec4(1u) << (bits - UVec4(1u))).cast<deInt32>());
+					const IVec4 clampMax	(maxV - 1);
+					const IVec4 clampMin	(-maxV);
 					std::ostringstream		fragmentShader;
 
 					fragmentShader <<
@@ -2019,8 +1875,11 @@ struct Programs
 						}
 					}
 
+					// The spec doesn't define whether signed-integers are clamped on output,
+					// so we'll clamp them explicitly to have well-defined outputs.
 					fragmentShader <<
-						"\to_color = ivec4(color[0], color[1], color[2], color[3]);\n"
+						"\to_color = clamp(ivec4(color[0], color[1], color[2], color[3]), " <<
+						"ivec4" << clampMin << ", ivec4" << clampMax << ");\n" <<
 						"}\n";
 
 					dst.glslSources.add("quad-frag") << glu::FragmentSource(fragmentShader.str());
@@ -2215,7 +2074,7 @@ std::string formatToName (VkFormat format)
 	return de::toLower(formatStr.substr(prefix.length()));
 }
 
-void initTests (tcu::TestCaseGroup* group)
+void initTests (tcu::TestCaseGroup* group, RenderPassType renderPassType)
 {
 	static const VkFormat	formats[]	=
 	{
@@ -2291,9 +2150,10 @@ void initTests (tcu::TestCaseGroup* group)
 		for (size_t sampleCountNdx = 0; sampleCountNdx < DE_LENGTH_OF_ARRAY(sampleCounts); sampleCountNdx++)
 		{
 			const deUint32		sampleCount	(sampleCounts[sampleCountNdx]);
+			const TestConfig	testConfig	(format, sampleCount, renderPassType);
 			const std::string	testName	("samples_" + de::toString(sampleCount));
 
-			formatGroup->addChild(new InstanceFactory1<MultisampleRenderPassTestInstance, TestConfig, Programs>(testCtx, tcu::NODETYPE_SELF_VALIDATE, testName.c_str(), testName.c_str(), TestConfig(format, sampleCount)));
+			formatGroup->addChild(new InstanceFactory1<MultisampleRenderPassTestInstance, TestConfig, Programs>(testCtx, tcu::NODETYPE_SELF_VALIDATE, testName.c_str(), testName.c_str(), testConfig));
 		}
 
 		group->addChild(formatGroup.release());
@@ -2304,7 +2164,12 @@ void initTests (tcu::TestCaseGroup* group)
 
 tcu::TestCaseGroup* createRenderPassMultisampleTests (tcu::TestContext& testCtx)
 {
-	return createTestGroup(testCtx, "multisample", "Multisample render pass tests", initTests);
+	return createTestGroup(testCtx, "multisample", "Multisample render pass tests", initTests, RENDERPASS_TYPE_LEGACY);
+}
+
+tcu::TestCaseGroup* createRenderPass2MultisampleTests (tcu::TestContext& testCtx)
+{
+	return createTestGroup(testCtx, "multisample", "Multisample render pass tests", initTests, RENDERPASS_TYPE_RENDERPASS2);
 }
 
 } // vkt

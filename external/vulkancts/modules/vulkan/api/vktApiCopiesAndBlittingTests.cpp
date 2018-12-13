@@ -44,6 +44,8 @@
 #include "vktTestCaseUtil.hpp"
 #include "vktTestGroupUtil.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
+#include "vkObjUtil.hpp"
 
 #include <set>
 
@@ -100,6 +102,22 @@ VkImageAspectFlags getAspectFlags (tcu::TextureFormat format)
 	return aspectFlag;
 }
 
+VkImageAspectFlags getAspectFlags (VkFormat format)
+{
+	if (isCompressedFormat(format))
+		return VK_IMAGE_ASPECT_COLOR_BIT;
+	else
+		return getAspectFlags(mapVkFormat(format));
+}
+
+tcu::TextureFormat getSizeCompatibleTcuTextureFormat (VkFormat format)
+{
+	if (isCompressedFormat(format))
+		return (getBlockSizeInBytes(format) == 8) ? mapVkFormat(VK_FORMAT_R16G16B16A16_UINT) : mapVkFormat(VK_FORMAT_R32G32B32A32_UINT);
+	else
+		return mapVkFormat(format);
+}
+
 // This is effectively same as vk::isFloatFormat(mapTextureFormat(format))
 // except that it supports some formats that are not mappable to VkFormat.
 // When we are checking combined depth and stencil formats, each aspect is
@@ -147,7 +165,17 @@ struct TestParams
 		VkSampleCountFlagBits	samples;
 	};
 
-	AllocationKind allocationKind;
+	AllocationKind	allocationKind;
+	deUint32		mipLevels;
+	deBool			singleCommand;
+	deUint32		barrierCount;
+
+	TestParams (void)
+	{
+		mipLevels		= 1u;
+		singleCommand	= DE_TRUE;
+		barrierCount	= 1u;
+	}
 };
 
 de::MovePtr<Allocation> allocateBuffer (const InstanceInterface&	vki,
@@ -216,12 +244,25 @@ inline deUint32 getArraySize(const ImageParms& parms)
 	return (parms.imageType == VK_IMAGE_TYPE_2D) ? parms.extent.depth : 1u;
 }
 
-inline VkExtent3D getExtent3D(const ImageParms& parms)
+inline VkImageCreateFlags getCreateFlags(const ImageParms& parms)
 {
-	const VkExtent3D		extent					=
+	return parms.imageType == VK_IMAGE_TYPE_2D && parms.extent.depth % 6 == 0 ?
+		VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
+}
+
+inline VkExtent3D getExtent3D(const ImageParms& parms, deUint32 mipLevel = 0u)
+{
+	const bool			isCompressed	= isCompressedFormat(parms.format);
+	const deUint32		blockWidth		= (isCompressed) ? getBlockWidth(parms.format) : 1u;
+	const deUint32		blockHeight		= (isCompressed) ? getBlockHeight(parms.format) : 1u;
+
+	if (isCompressed && mipLevel != 0u)
+		DE_FATAL("Not implemented");
+
+	const VkExtent3D	extent			=
 	{
-		parms.extent.width,
-		parms.extent.height,
+		(parms.extent.width >> mipLevel) * blockWidth,
+		(parms.extent.height >> mipLevel) * blockHeight,
 		(parms.imageType == VK_IMAGE_TYPE_2D) ? 1u : parms.extent.depth
 	};
 	return extent;
@@ -273,35 +314,34 @@ protected:
 	Move<VkFence>						m_fence;
 	de::MovePtr<tcu::TextureLevel>		m_sourceTextureLevel;
 	de::MovePtr<tcu::TextureLevel>		m_destinationTextureLevel;
-	de::MovePtr<tcu::TextureLevel>		m_expectedTextureLevel;
+	de::MovePtr<tcu::TextureLevel>		m_expectedTextureLevel[16];
 
 	VkCommandBufferBeginInfo			m_cmdBufferBeginInfo;
 
 	void								generateBuffer						(tcu::PixelBufferAccess buffer, int width, int height, int depth = 1, FillMode = FILL_MODE_GRADIENT);
 	virtual void						generateExpectedResult				(void);
 	void								uploadBuffer						(tcu::ConstPixelBufferAccess bufferAccess, const Allocation& bufferAlloc);
-	void								uploadImage							(const tcu::ConstPixelBufferAccess& src, VkImage dst, const ImageParms& parms);
+	void								uploadImage							(const tcu::ConstPixelBufferAccess& src, VkImage dst, const ImageParms& parms, const deUint32 mipLevels = 1u);
 	virtual tcu::TestStatus				checkTestResult						(tcu::ConstPixelBufferAccess result);
-	virtual void						copyRegionToTextureLevel			(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region) = 0;
+	virtual void						copyRegionToTextureLevel			(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u) = 0;
 	deUint32							calculateSize						(tcu::ConstPixelBufferAccess src) const
 										{
 											return src.getWidth() * src.getHeight() * src.getDepth() * tcu::getPixelSize(src.getFormat());
 										}
 
 	de::MovePtr<tcu::TextureLevel>		readImage							(vk::VkImage				image,
-																			 const ImageParms&			imageParms);
-	void								submitCommandsAndWait				(const DeviceInterface&		vk,
-																			const VkDevice				device,
-																			const VkQueue				queue,
-																			const VkCommandBuffer&		cmdBuffer);
+																			 const ImageParms&			imageParms,
+																			 const deUint32				mipLevel = 0u);
 
 private:
 	void								uploadImageAspect					(const tcu::ConstPixelBufferAccess&	src,
 																			 const VkImage&						dst,
-																			 const ImageParms&					parms);
+																			 const ImageParms&					parms,
+																			 const deUint32						mipLevels = 1u);
 	void								readImageAspect						(vk::VkImage						src,
 																			 const tcu::PixelBufferAccess&		dst,
-																			 const ImageParms&					parms);
+																			 const ImageParms&					parms,
+																			 const deUint32						mipLevel = 0u);
 };
 
 CopiesAndBlittingTestInstance::CopiesAndBlittingTestInstance (Context& context, TestParams testParams)
@@ -311,14 +351,6 @@ CopiesAndBlittingTestInstance::CopiesAndBlittingTestInstance (Context& context, 
 	const DeviceInterface&		vk					= context.getDeviceInterface();
 	const VkDevice				vkDevice			= context.getDevice();
 	const deUint32				queueFamilyIndex	= context.getUniversalQueueFamilyIndex();
-
-	if (m_params.allocationKind == ALLOCATION_KIND_DEDICATED)
-	{
-		const std::string extensionName("VK_KHR_dedicated_allocation");
-
-		if (!de::contains(context.getDeviceExtensions().begin(), context.getDeviceExtensions().end(), extensionName))
-			TCU_THROW(NotSupportedError, std::string(extensionName + " is not supported").c_str());
-	}
 
 	// Create command pool
 	m_cmdPool = createCommandPool(vk, vkDevice, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, queueFamilyIndex);
@@ -354,7 +386,7 @@ void CopiesAndBlittingTestInstance::generateBuffer (tcu::PixelBufferAccess buffe
 		for (int i = 0; i < 4; ++i)
 		{
 			if (bits[i] != 0)
-				maxValue[i] = static_cast<float>((1 << (bits[i] - signBit)) - 1);
+				maxValue[i] = static_cast<float>((deUint64(1) << (bits[i] - signBit)) - 1);
 		}
 	}
 
@@ -398,8 +430,12 @@ void CopiesAndBlittingTestInstance::generateBuffer (tcu::PixelBufferAccess buffe
 				break;
 
 			case FILL_MODE_MULTISAMPLE:
-				buffer.setPixel((x == y) ? tcu::Vec4(0.0, 0.5, 0.5, 1.0) : ((x > y) ? greenColor : blueColor), x, y, z);
+			{
+				float xScaled = static_cast<float>(x) / static_cast<float>(width);
+				float yScaled = static_cast<float>(y) / static_cast<float>(height);
+				buffer.setPixel((xScaled == yScaled) ? tcu::Vec4(0.0, 0.5, 0.5, 1.0) : ((xScaled > yScaled) ? greenColor : blueColor), x, y, z);
 				break;
+			}
 
 			default:
 				break;
@@ -418,24 +454,25 @@ void CopiesAndBlittingTestInstance::uploadBuffer (tcu::ConstPixelBufferAccess bu
 	flushMappedMemoryRange(vk, vkDevice, bufferAlloc.getMemory(), bufferAlloc.getOffset(), bufferSize);
 }
 
-void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBufferAccess& imageAccess, const VkImage& image, const ImageParms& parms)
+void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBufferAccess& imageAccess, const VkImage& image, const ImageParms& parms, const deUint32 mipLevels)
 {
-	const InstanceInterface&	vki					= m_context.getInstanceInterface();
-	const DeviceInterface&		vk					= m_context.getDeviceInterface();
-	const VkPhysicalDevice		vkPhysDevice		= m_context.getPhysicalDevice();
-	const VkDevice				vkDevice			= m_context.getDevice();
-	const VkQueue				queue				= m_context.getUniversalQueue();
-	const deUint32				queueFamilyIndex	= m_context.getUniversalQueueFamilyIndex();
-	Allocator&					memAlloc			= m_context.getDefaultAllocator();
-	Move<VkBuffer>				buffer;
-	const deUint32				bufferSize			= calculateSize(imageAccess);
-	de::MovePtr<Allocation>		bufferAlloc;
-	const deUint32				arraySize			= getArraySize(parms);
-	const VkExtent3D			imageExtent			= getExtent3D(parms);
+	const InstanceInterface&		vki					= m_context.getInstanceInterface();
+	const DeviceInterface&			vk					= m_context.getDeviceInterface();
+	const VkPhysicalDevice			vkPhysDevice		= m_context.getPhysicalDevice();
+	const VkDevice					vkDevice			= m_context.getDevice();
+	const VkQueue					queue				= m_context.getUniversalQueue();
+	const deUint32					queueFamilyIndex	= m_context.getUniversalQueueFamilyIndex();
+	Allocator&						memAlloc			= m_context.getDefaultAllocator();
+	Move<VkBuffer>					buffer;
+	const deUint32					bufferSize			= calculateSize(imageAccess);
+	de::MovePtr<Allocation>			bufferAlloc;
+	const deUint32					arraySize			= getArraySize(parms);
+	const VkExtent3D				imageExtent			= getExtent3D(parms);
+	std::vector <VkBufferImageCopy>	copyRegions;
 
 	// Create source buffer
 	{
-		const VkBufferCreateInfo			bufferParams			=
+		const VkBufferCreateInfo	bufferParams		=
 		{
 			VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,		// VkStructureType		sType;
 			DE_NULL,									// const void*			pNext;
@@ -453,7 +490,7 @@ void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBuff
 	}
 
 	// Barriers for copying buffer to image
-	const VkBufferMemoryBarrier				preBufferBarrier		=
+	const VkBufferMemoryBarrier		preBufferBarrier	=
 	{
 		VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,		// VkStructureType	sType;
 		DE_NULL,										// const void*		pNext;
@@ -466,10 +503,10 @@ void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBuff
 		bufferSize										// VkDeviceSize		size;
 	};
 
-	const VkImageAspectFlags				formatAspect			= getAspectFlags(mapVkFormat(parms.format));
-	const bool								skipPreImageBarrier		= formatAspect == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) &&
-																	  getAspectFlags(imageAccess.getFormat()) == VK_IMAGE_ASPECT_STENCIL_BIT;
-	const VkImageMemoryBarrier				preImageBarrier			=
+	const VkImageAspectFlags		formatAspect		= getAspectFlags(parms.format);
+	const bool						skipPreImageBarrier	= formatAspect == (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) &&
+														  getAspectFlags(imageAccess.getFormat()) == VK_IMAGE_ASPECT_STENCIL_BIT;
+	const VkImageMemoryBarrier		preImageBarrier		=
 	{
 		VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,			// VkStructureType			sType;
 		DE_NULL,										// const void*				pNext;
@@ -483,13 +520,13 @@ void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBuff
 		{												// VkImageSubresourceRange	subresourceRange;
 			formatAspect,	// VkImageAspectFlags	aspect;
 			0u,				// deUint32				baseMipLevel;
-			1u,				// deUint32				mipLevels;
+			mipLevels,		// deUint32				mipLevels;
 			0u,				// deUint32				baseArraySlice;
 			arraySize,		// deUint32				arraySize;
 		}
 	};
 
-	const VkImageMemoryBarrier				postImageBarrier		=
+	const VkImageMemoryBarrier		postImageBarrier	=
 	{
 		VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,			// VkStructureType			sType;
 		DE_NULL,										// const void*				pNext;
@@ -503,51 +540,55 @@ void CopiesAndBlittingTestInstance::uploadImageAspect (const tcu::ConstPixelBuff
 		{												// VkImageSubresourceRange	subresourceRange;
 			formatAspect,				// VkImageAspectFlags	aspect;
 			0u,							// deUint32				baseMipLevel;
-			1u,							// deUint32				mipLevels;
+			mipLevels,					// deUint32				mipLevels;
 			0u,							// deUint32				baseArraySlice;
 			arraySize,					// deUint32				arraySize;
 		}
 	};
 
-	const VkBufferImageCopy		copyRegion		=
+	for (deUint32 mipLevelNdx = 0; mipLevelNdx < mipLevels; mipLevelNdx++)
 	{
-		0u,												// VkDeviceSize				bufferOffset;
-		(deUint32)imageAccess.getWidth(),				// deUint32					bufferRowLength;
-		(deUint32)imageAccess.getHeight(),				// deUint32					bufferImageHeight;
+		const VkExtent3D		copyExtent	=
 		{
-			getAspectFlags(imageAccess.getFormat()),		// VkImageAspectFlags	aspect;
-			0u,												// deUint32				mipLevel;
-			0u,												// deUint32				baseArrayLayer;
-			arraySize,										// deUint32				layerCount;
-		},												// VkImageSubresourceLayers	imageSubresource;
-		{ 0, 0, 0 },									// VkOffset3D				imageOffset;
-		imageExtent										// VkExtent3D				imageExtent;
-	};
+			imageExtent.width	>> mipLevelNdx,
+			imageExtent.height	>> mipLevelNdx,
+			imageExtent.depth
+		};
+
+		const VkBufferImageCopy	copyRegion	=
+		{
+			0u,												// VkDeviceSize				bufferOffset;
+			copyExtent.width,								// deUint32					bufferRowLength;
+			copyExtent.height,								// deUint32					bufferImageHeight;
+			{
+				getAspectFlags(imageAccess.getFormat()),		// VkImageAspectFlags	aspect;
+				mipLevelNdx,									// deUint32				mipLevel;
+				0u,												// deUint32				baseArrayLayer;
+				arraySize,										// deUint32				layerCount;
+			},												// VkImageSubresourceLayers	imageSubresource;
+			{ 0, 0, 0 },									// VkOffset3D				imageOffset;
+			copyExtent										// VkExtent3D				imageExtent;
+		};
+
+		copyRegions.push_back(copyRegion);
+	}
 
 	// Write buffer data
 	deMemcpy(bufferAlloc->getHostPtr(), imageAccess.getDataPtr(), bufferSize);
 	flushMappedMemoryRange(vk, vkDevice, bufferAlloc->getMemory(), bufferAlloc->getOffset(), bufferSize);
 
 	// Copy buffer to image
-	const VkCommandBufferBeginInfo			cmdBufferBeginInfo		=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL,
 						  1, &preBufferBarrier, (skipPreImageBarrier ? 0 : 1), (skipPreImageBarrier ? DE_NULL : &preImageBarrier));
-	vk.cmdCopyBufferToImage(*m_cmdBuffer, *buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1u, &copyRegion);
-	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &postImageBarrier);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	vk.cmdCopyBufferToImage(*m_cmdBuffer, *buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (deUint32)copyRegions.size(), &copyRegions[0]);
+	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &postImageBarrier);
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait(vk, vkDevice, queue, *m_cmdBuffer);
 }
 
-void CopiesAndBlittingTestInstance::uploadImage (const tcu::ConstPixelBufferAccess& src, VkImage dst, const ImageParms& parms)
+void CopiesAndBlittingTestInstance::uploadImage (const tcu::ConstPixelBufferAccess& src, VkImage dst, const ImageParms& parms, const deUint32 mipLevels)
 {
 	if (tcu::isCombinedDepthStencilType(src.getFormat().type))
 	{
@@ -566,12 +607,12 @@ void CopiesAndBlittingTestInstance::uploadImage (const tcu::ConstPixelBufferAcce
 		}
 	}
 	else
-		uploadImageAspect(src, dst, parms);
+		uploadImageAspect(src, dst, parms, mipLevels);
 }
 
 tcu::TestStatus CopiesAndBlittingTestInstance::checkTestResult (tcu::ConstPixelBufferAccess result)
 {
-	const tcu::ConstPixelBufferAccess	expected	= m_expectedTextureLevel->getAccess();
+	const tcu::ConstPixelBufferAccess	expected	= m_expectedTextureLevel[0]->getAccess();
 
 	if (isFloatFormat(result.getFormat()))
 	{
@@ -594,11 +635,11 @@ void CopiesAndBlittingTestInstance::generateExpectedResult (void)
 	const tcu::ConstPixelBufferAccess	src	= m_sourceTextureLevel->getAccess();
 	const tcu::ConstPixelBufferAccess	dst	= m_destinationTextureLevel->getAccess();
 
-	m_expectedTextureLevel	= de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth(), dst.getHeight(), dst.getDepth()));
-	tcu::copy(m_expectedTextureLevel->getAccess(), dst);
+	m_expectedTextureLevel[0]	= de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth(), dst.getHeight(), dst.getDepth()));
+	tcu::copy(m_expectedTextureLevel[0]->getAccess(), dst);
 
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
-		copyRegionToTextureLevel(src, m_expectedTextureLevel->getAccess(), m_params.regions[i]);
+		copyRegionToTextureLevel(src, m_expectedTextureLevel[0]->getAccess(), m_params.regions[i]);
 }
 
 class CopiesAndBlittingTestCase : public vkt::TestCase
@@ -615,7 +656,8 @@ public:
 
 void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 													 const tcu::PixelBufferAccess&	dst,
-													 const ImageParms&				imageParms)
+													 const ImageParms&				imageParms,
+													 const deUint32					mipLevel)
 {
 	const InstanceInterface&	vki					= m_context.getInstanceInterface();
 	const DeviceInterface&		vk					= m_context.getDeviceInterface();
@@ -628,7 +670,7 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 	de::MovePtr<Allocation>		bufferAlloc;
 	const deUint32				queueFamilyIndex	= m_context.getUniversalQueueFamilyIndex();
 	const VkDeviceSize			pixelDataSize		= calculateSize(dst);
-	const VkExtent3D			imageExtent			= getExtent3D(imageParms);
+	const VkExtent3D			imageExtent			= getExtent3D(imageParms, mipLevel);
 
 	// Create destination buffer
 	{
@@ -653,7 +695,7 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 	}
 
 	// Barriers for copying image to buffer
-	const VkImageAspectFlags				formatAspect			= getAspectFlags(mapVkFormat(imageParms.format));
+	const VkImageAspectFlags				formatAspect			= getAspectFlags(imageParms.format);
 	const VkImageMemoryBarrier				imageBarrier			=
 	{
 		VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
@@ -667,7 +709,7 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 		image,										// VkImage					image;
 		{											// VkImageSubresourceRange	subresourceRange;
 			formatAspect,			// VkImageAspectFlags	aspectMask;
-			0u,						// deUint32				baseMipLevel;
+			mipLevel,				// deUint32				baseMipLevel;
 			1u,						// deUint32				mipLevels;
 			0u,						// deUint32				baseArraySlice;
 			getArraySize(imageParms)// deUint32				arraySize;
@@ -700,7 +742,7 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 		image,										// VkImage					image;
 		{
 			formatAspect,								// VkImageAspectFlags	aspectMask;
-			0u,											// deUint32				baseMipLevel;
+			mipLevel,									// deUint32				baseMipLevel;
 			1u,											// deUint32				mipLevels;
 			0u,											// deUint32				baseArraySlice;
 			getArraySize(imageParms)					// deUint32				arraySize;
@@ -711,32 +753,24 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 	const VkImageAspectFlags	aspect			= getAspectFlags(dst.getFormat());
 	const VkBufferImageCopy		copyRegion		=
 	{
-		0u,									// VkDeviceSize				bufferOffset;
-		(deUint32)dst.getWidth(),			// deUint32					bufferRowLength;
-		(deUint32)dst.getHeight(),			// deUint32					bufferImageHeight;
+		0u,								// VkDeviceSize				bufferOffset;
+		imageExtent.width,				// deUint32					bufferRowLength;
+		imageExtent.height,				// deUint32					bufferImageHeight;
 		{
-			aspect,								// VkImageAspectFlags		aspect;
-			0u,									// deUint32					mipLevel;
-			0u,									// deUint32					baseArrayLayer;
-			getArraySize(imageParms),			// deUint32					layerCount;
-		},									// VkImageSubresourceLayers	imageSubresource;
-		{ 0, 0, 0 },						// VkOffset3D				imageOffset;
-		imageExtent							// VkExtent3D				imageExtent;
+			aspect,							// VkImageAspectFlags		aspect;
+			mipLevel,						// deUint32					mipLevel;
+			0u,								// deUint32					baseArrayLayer;
+			getArraySize(imageParms),		// deUint32					layerCount;
+		},								// VkImageSubresourceLayers	imageSubresource;
+		{ 0, 0, 0 },					// VkOffset3D				imageOffset;
+		imageExtent						// VkExtent3D				imageExtent;
 	};
 
-	const VkCommandBufferBeginInfo			cmdBufferBeginInfo		=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &imageBarrier);
 	vk.cmdCopyImageToBuffer(*m_cmdBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, *buffer, 1u, &copyRegion);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT|VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &bufferBarrier, 1, &postImageBarrier);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait(vk, device, queue, *m_cmdBuffer);
 
@@ -745,31 +779,12 @@ void CopiesAndBlittingTestInstance::readImageAspect (vk::VkImage					image,
 	tcu::copy(dst, tcu::ConstPixelBufferAccess(dst.getFormat(), dst.getSize(), bufferAlloc->getHostPtr()));
 }
 
-void CopiesAndBlittingTestInstance::submitCommandsAndWait (const DeviceInterface& vk, const VkDevice device, const VkQueue queue, const VkCommandBuffer& cmdBuffer)
-{
-	const VkSubmitInfo						submitInfo				=
-	{
-		VK_STRUCTURE_TYPE_SUBMIT_INFO,	// VkStructureType			sType;
-		DE_NULL,						// const void*				pNext;
-		0u,								// deUint32					waitSemaphoreCount;
-		DE_NULL,						// const VkSemaphore*		pWaitSemaphores;
-		(const VkPipelineStageFlags*)DE_NULL,
-		1u,								// deUint32					commandBufferCount;
-		&cmdBuffer,						// const VkCommandBuffer*	pCommandBuffers;
-		0u,								// deUint32					signalSemaphoreCount;
-		DE_NULL							// const VkSemaphore*		pSignalSemaphores;
-	};
-
-	VK_CHECK(vk.resetFences(device, 1, &m_fence.get()));
-	VK_CHECK(vk.queueSubmit(queue, 1, &submitInfo, *m_fence));
-	VK_CHECK(vk.waitForFences(device, 1, &m_fence.get(), true, ~(0ull) /* infinity */));
-}
-
 de::MovePtr<tcu::TextureLevel> CopiesAndBlittingTestInstance::readImage	(vk::VkImage		image,
-																		 const ImageParms&	parms)
+																		 const ImageParms&	parms,
+																		 const deUint32		mipLevel)
 {
-	const tcu::TextureFormat		imageFormat	= mapVkFormat(parms.format);
-	de::MovePtr<tcu::TextureLevel>	resultLevel	(new tcu::TextureLevel(imageFormat, parms.extent.width, parms.extent.height, parms.extent.depth));
+	const tcu::TextureFormat		imageFormat	= getSizeCompatibleTcuTextureFormat(parms.format);
+	de::MovePtr<tcu::TextureLevel>	resultLevel	(new tcu::TextureLevel(imageFormat, parms.extent.width >> mipLevel, parms.extent.height >> mipLevel, parms.extent.depth));
 
 	if (tcu::isCombinedDepthStencilType(imageFormat.type))
 	{
@@ -788,7 +803,7 @@ de::MovePtr<tcu::TextureLevel> CopiesAndBlittingTestInstance::readImage	(vk::VkI
 		}
 	}
 	else
-		readImageAspect(image, resultLevel->getAccess(), parms);
+		readImageAspect(image, resultLevel->getAccess(), parms, mipLevel);
 
 	return resultLevel;
 }
@@ -803,7 +818,7 @@ public:
 	virtual tcu::TestStatus				iterate						(void);
 
 protected:
-	virtual tcu::TestStatus				checkTestResult				(tcu::ConstPixelBufferAccess result);
+	virtual tcu::TestStatus				checkTestResult				(tcu::ConstPixelBufferAccess result = tcu::ConstPixelBufferAccess());
 
 private:
 	Move<VkImage>						m_source;
@@ -811,7 +826,7 @@ private:
 	Move<VkImage>						m_destination;
 	de::MovePtr<Allocation>				m_destinationImageAlloc;
 
-	virtual void						copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region);
+	virtual void						copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u);
 };
 
 CopyImageToImage::CopyImageToImage (Context& context, TestParams params)
@@ -824,39 +839,13 @@ CopyImageToImage::CopyImageToImage (Context& context, TestParams params)
 	const deUint32				queueFamilyIndex	= context.getUniversalQueueFamilyIndex();
 	Allocator&					memAlloc			= context.getDefaultAllocator();
 
-	if ((m_params.dst.image.imageType == VK_IMAGE_TYPE_3D && m_params.src.image.imageType == VK_IMAGE_TYPE_2D) ||
-		(m_params.dst.image.imageType == VK_IMAGE_TYPE_2D && m_params.src.image.imageType == VK_IMAGE_TYPE_3D))
-	{
-		if (std::find(context.getDeviceExtensions().begin(), context.getDeviceExtensions().end(), "VK_KHR_maintenance1") == context.getDeviceExtensions().end())
-			TCU_THROW(NotSupportedError, "Extension VK_KHR_maintenance1 not supported");
-	}
-
-	VkImageFormatProperties properties;
-	if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.src.image.format,
-																				m_params.src.image.imageType,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-																				0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
-		(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.dst.image.format,
-																				m_params.dst.image.imageType,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-																				0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
-	{
-		TCU_THROW(NotSupportedError, "Format not supported");
-	}
-
 	// Create source image
 	{
 		const VkImageCreateInfo	sourceImageParams		=
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.src.image),		// VkImageCreateFlags	flags;
 			m_params.src.image.imageType,			// VkImageType			imageType;
 			m_params.src.image.format,				// VkFormat				format;
 			getExtent3D(m_params.src.image),		// VkExtent3D			extent;
@@ -883,7 +872,7 @@ CopyImageToImage::CopyImageToImage (Context& context, TestParams params)
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.dst.image),		// VkImageCreateFlags	flags;
 			m_params.dst.image.imageType,			// VkImageType			imageType;
 			m_params.dst.image.format,				// VkFormat				format;
 			getExtent3D(m_params.dst.image),		// VkExtent3D			extent;
@@ -907,8 +896,12 @@ CopyImageToImage::CopyImageToImage (Context& context, TestParams params)
 
 tcu::TestStatus CopyImageToImage::iterate (void)
 {
-	const tcu::TextureFormat	srcTcuFormat		= mapVkFormat(m_params.src.image.format);
-	const tcu::TextureFormat	dstTcuFormat		= mapVkFormat(m_params.dst.image.format);
+	const bool					srcCompressed		= isCompressedFormat(m_params.src.image.format);
+	const bool					dstCompressed		= isCompressedFormat(m_params.dst.image.format);
+
+	const tcu::TextureFormat	srcTcuFormat		= getSizeCompatibleTcuTextureFormat(m_params.src.image.format);
+	const tcu::TextureFormat	dstTcuFormat		= getSizeCompatibleTcuTextureFormat(m_params.dst.image.format);
+
 	m_sourceTextureLevel = de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(srcTcuFormat,
 																				(int)m_params.src.image.extent.width,
 																				(int)m_params.src.image.extent.height,
@@ -930,7 +923,33 @@ tcu::TestStatus CopyImageToImage::iterate (void)
 
 	std::vector<VkImageCopy>	imageCopies;
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
-		imageCopies.push_back(m_params.regions[i].imageCopy);
+	{
+		VkImageCopy imageCopy = m_params.regions[i].imageCopy;
+
+		// When copying between compressed and uncompressed formats the extent
+		// members represent the texel dimensions of the source image.
+		if (srcCompressed)
+		{
+			const deUint32	blockWidth	= getBlockWidth(m_params.src.image.format);
+			const deUint32	blockHeight	= getBlockHeight(m_params.src.image.format);
+
+			imageCopy.srcOffset.x *= blockWidth;
+			imageCopy.srcOffset.y *= blockHeight;
+			imageCopy.extent.width *= blockWidth;
+			imageCopy.extent.height *= blockHeight;
+		}
+
+		if (dstCompressed)
+		{
+			const deUint32	blockWidth	= getBlockWidth(m_params.dst.image.format);
+			const deUint32	blockHeight	= getBlockHeight(m_params.dst.image.format);
+
+			imageCopy.dstOffset.x *= blockWidth;
+			imageCopy.dstOffset.y *= blockHeight;
+		}
+
+		imageCopies.push_back(imageCopy);
+	}
 
 	const VkImageMemoryBarrier	imageBarriers[]		=
 	{
@@ -974,18 +993,10 @@ tcu::TestStatus CopyImageToImage::iterate (void)
 		},
 	};
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, DE_LENGTH_OF_ARRAY(imageBarriers), imageBarriers);
-	vk.cmdCopyImage(*m_cmdBuffer, m_source.get(), m_params.src.image.operationLayout, m_destination.get(), m_params.dst.image.operationLayout, (deUint32)m_params.regions.size(), imageCopies.data());
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	vk.cmdCopyImage(*m_cmdBuffer, m_source.get(), m_params.src.image.operationLayout, m_destination.get(), m_params.dst.image.operationLayout, (deUint32)imageCopies.size(), imageCopies.data());
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait (vk, vkDevice, queue, *m_cmdBuffer);
 
@@ -1005,7 +1016,7 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 		{
 			const tcu::Sampler::DepthStencilMode	mode				= tcu::Sampler::MODE_DEPTH;
 			const tcu::ConstPixelBufferAccess		depthResult			= tcu::getEffectiveDepthStencilAccess(result, mode);
-			const tcu::ConstPixelBufferAccess		expectedResult		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel->getAccess(), mode);
+			const tcu::ConstPixelBufferAccess		expectedResult		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[0]->getAccess(), mode);
 
 			if (isFloatFormat(result.getFormat()))
 			{
@@ -1023,7 +1034,7 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 		{
 			const tcu::Sampler::DepthStencilMode	mode				= tcu::Sampler::MODE_STENCIL;
 			const tcu::ConstPixelBufferAccess		stencilResult		= tcu::getEffectiveDepthStencilAccess(result, mode);
-			const tcu::ConstPixelBufferAccess		expectedResult		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel->getAccess(), mode);
+			const tcu::ConstPixelBufferAccess		expectedResult		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[0]->getAccess(), mode);
 
 			if (isFloatFormat(result.getFormat()))
 			{
@@ -1041,7 +1052,7 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 	{
 		if (isFloatFormat(result.getFormat()))
 		{
-			if (!tcu::floatThresholdCompare(m_context.getTestContext().getLog(), "Compare", "Result comparison", m_expectedTextureLevel->getAccess(), result, fThreshold, tcu::COMPARE_LOG_RESULT))
+			if (!tcu::floatThresholdCompare(m_context.getTestContext().getLog(), "Compare", "Result comparison", m_expectedTextureLevel[0]->getAccess(), result, fThreshold, tcu::COMPARE_LOG_RESULT))
 				return tcu::TestStatus::fail("CopiesAndBlitting test");
 		}
 		else if (isSnormFormat(mapTextureFormat(result.getFormat())))
@@ -1057,12 +1068,12 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 				tcu::copy(resultSnorm, resultFloat.getAccess());
 			}
 
-			tcu::TextureLevel expectedSnorm	(m_expectedTextureLevel->getFormat(), m_expectedTextureLevel->getWidth(), m_expectedTextureLevel->getHeight(), m_expectedTextureLevel->getDepth());
+			tcu::TextureLevel expectedSnorm	(m_expectedTextureLevel[0]->getFormat(), m_expectedTextureLevel[0]->getWidth(), m_expectedTextureLevel[0]->getHeight(), m_expectedTextureLevel[0]->getDepth());
 
 			{
 				tcu::TextureLevel expectedFloat	(tcu::TextureFormat(expectedSnorm.getFormat().order, tcu::TextureFormat::FLOAT), expectedSnorm.getWidth(), expectedSnorm.getHeight(), expectedSnorm.getDepth());
 
-				tcu::copy(expectedFloat.getAccess(), m_expectedTextureLevel->getAccess());
+				tcu::copy(expectedFloat.getAccess(), m_expectedTextureLevel[0]->getAccess());
 				tcu::copy(expectedSnorm, expectedFloat.getAccess());
 			}
 
@@ -1071,7 +1082,7 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 		}
 		else
 		{
-			if (!tcu::intThresholdCompare(m_context.getTestContext().getLog(), "Compare", "Result comparison", m_expectedTextureLevel->getAccess(), result, uThreshold, tcu::COMPARE_LOG_RESULT))
+			if (!tcu::intThresholdCompare(m_context.getTestContext().getLog(), "Compare", "Result comparison", m_expectedTextureLevel[0]->getAccess(), result, uThreshold, tcu::COMPARE_LOG_RESULT))
 				return tcu::TestStatus::fail("CopiesAndBlitting test");
 		}
 	}
@@ -1079,14 +1090,19 @@ tcu::TestStatus CopyImageToImage::checkTestResult (tcu::ConstPixelBufferAccess r
 	return tcu::TestStatus::pass("CopiesAndBlitting test");
 }
 
-void CopyImageToImage::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void CopyImageToImage::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	VkOffset3D	srcOffset	= region.imageCopy.srcOffset;
 	VkOffset3D	dstOffset	= region.imageCopy.dstOffset;
 	VkExtent3D	extent		= region.imageCopy.extent;
 
 	if (m_params.src.image.imageType == VK_IMAGE_TYPE_3D && m_params.dst.image.imageType == VK_IMAGE_TYPE_2D)
+	{
 		dstOffset.z = srcOffset.z;
+		extent.depth = std::max(region.imageCopy.extent.depth, region.imageCopy.dstSubresource.layerCount);
+	}
 	if (m_params.src.image.imageType == VK_IMAGE_TYPE_2D && m_params.dst.image.imageType == VK_IMAGE_TYPE_3D)
 	{
 		srcOffset.z = dstOffset.z;
@@ -1134,12 +1150,48 @@ public:
 														 const TestParams				params)
 								: vkt::TestCase	(testCtx, name, description)
 								, m_params		(params)
-							{}
+	{}
 
 	virtual TestInstance*	createInstance				(Context&						context) const
-							{
-								return new CopyImageToImage(context, m_params);
-							}
+	{
+		return new CopyImageToImage(context, m_params);
+	}
+
+	virtual void			checkSupport				(Context&						context) const
+	{
+		if (m_params.allocationKind == ALLOCATION_KIND_DEDICATED)
+		{
+			if (!isDeviceExtensionSupported(context.getUsedApiVersion(), context.getDeviceExtensions(), "VK_KHR_dedicated_allocation"))
+				TCU_THROW(NotSupportedError, "VK_KHR_dedicated_allocation is not supported");
+		}
+
+		if ((m_params.dst.image.imageType == VK_IMAGE_TYPE_3D && m_params.src.image.imageType == VK_IMAGE_TYPE_2D) ||
+			(m_params.dst.image.imageType == VK_IMAGE_TYPE_2D && m_params.src.image.imageType == VK_IMAGE_TYPE_3D))
+		{
+			if (!isDeviceExtensionSupported(context.getUsedApiVersion(), context.getDeviceExtensions(), "VK_KHR_maintenance1"))
+				TCU_THROW(NotSupportedError, "Extension VK_KHR_maintenance1 not supported");
+		}
+
+		VkImageFormatProperties properties;
+		if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.src.image.format,
+																					m_params.src.image.imageType,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+																					0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
+			(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.dst.image.format,
+																					m_params.dst.image.imageType,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+																					0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
+		{
+			TCU_THROW(NotSupportedError, "Format not supported");
+		}
+	}
+
 private:
 	TestParams				m_params;
 };
@@ -1152,7 +1204,7 @@ public:
 								CopyBufferToBuffer			(Context& context, TestParams params);
 	virtual tcu::TestStatus		iterate						(void);
 private:
-	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess, tcu::PixelBufferAccess, CopyRegion);
+	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess, tcu::PixelBufferAccess, CopyRegion, deUint32 mipLevel = 0u);
 	Move<VkBuffer>				m_source;
 	de::MovePtr<Allocation>		m_sourceBufferAlloc;
 	Move<VkBuffer>				m_destination;
@@ -1257,22 +1309,12 @@ tcu::TestStatus CopyBufferToBuffer::iterate (void)
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
 		bufferCopies.push_back(m_params.regions[i].bufferCopy);
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &srcBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
 	vk.cmdCopyBuffer(*m_cmdBuffer, m_source.get(), m_destination.get(), (deUint32)m_params.regions.size(), &bufferCopies[0]);
-	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &dstBufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
+	endCommandBuffer(vk, *m_cmdBuffer);
 	submitCommandsAndWait(vk, vkDevice, queue, *m_cmdBuffer);
-
-
 
 	// Read buffer data
 	de::MovePtr<tcu::TextureLevel>	resultLevel		(new tcu::TextureLevel(mapVkFormat(VK_FORMAT_R32_UINT), dstLevelWidth, 1));
@@ -1282,8 +1324,10 @@ tcu::TestStatus CopyBufferToBuffer::iterate (void)
 	return checkTestResult(resultLevel->getAccess());
 }
 
-void CopyBufferToBuffer::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void CopyBufferToBuffer::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	deMemcpy((deUint8*) dst.getDataPtr() + region.bufferCopy.dstOffset,
 			 (deUint8*) src.getDataPtr() + region.bufferCopy.srcOffset,
 			 (size_t)region.bufferCopy.size);
@@ -1317,7 +1361,7 @@ public:
 															 TestParams	testParams);
 	virtual tcu::TestStatus		iterate						(void);
 private:
-	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region);
+	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u);
 
 	tcu::TextureFormat			m_textureFormat;
 	VkDeviceSize				m_bufferSize;
@@ -1346,7 +1390,7 @@ CopyImageToBuffer::CopyImageToBuffer (Context& context, TestParams testParams)
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.src.image),		// VkImageCreateFlags	flags;
 			m_params.src.image.imageType,			// VkImageType			imageType;
 			m_params.src.image.format,				// VkFormat				format;
 			getExtent3D(m_params.src.image),		// VkExtent3D			extent;
@@ -1445,19 +1489,11 @@ tcu::TestStatus CopyImageToBuffer::iterate (void)
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
 		bufferImageCopies.push_back(m_params.regions[i].bufferImageCopy);
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &imageBarrier);
 	vk.cmdCopyImageToBuffer(*m_cmdBuffer, m_source.get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_destination.get(), (deUint32)m_params.regions.size(), &bufferImageCopies[0]);
-	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &bufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 1, &bufferBarrier, 0, (const VkImageMemoryBarrier*)DE_NULL);
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait (vk, vkDevice, queue, *m_cmdBuffer);
 
@@ -1488,8 +1524,10 @@ private:
 	TestParams				m_params;
 };
 
-void CopyImageToBuffer::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void CopyImageToBuffer::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	deUint32			rowLength	= region.bufferImageCopy.bufferRowLength;
 	if (!rowLength)
 		rowLength = region.bufferImageCopy.imageExtent.width;
@@ -1525,7 +1563,7 @@ public:
 															 TestParams	testParams);
 	virtual tcu::TestStatus		iterate						(void);
 private:
-	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region);
+	virtual void				copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u);
 
 	tcu::TextureFormat			m_textureFormat;
 	VkDeviceSize				m_bufferSize;
@@ -1573,7 +1611,7 @@ CopyBufferToImage::CopyBufferToImage (Context& context, TestParams testParams)
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.dst.image),		// VkImageCreateFlags	flags;
 			m_params.dst.image.imageType,			// VkImageType			imageType;
 			m_params.dst.image.format,				// VkFormat				format;
 			getExtent3D(m_params.dst.image),		// VkExtent3D			extent;
@@ -1640,18 +1678,10 @@ tcu::TestStatus CopyBufferToImage::iterate (void)
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
 		bufferImageCopies.push_back(m_params.regions[i].bufferImageCopy);
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &imageBarrier);
 	vk.cmdCopyBufferToImage(*m_cmdBuffer, m_source.get(), m_destination.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (deUint32)m_params.regions.size(), bufferImageCopies.data());
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait (vk, vkDevice, queue, *m_cmdBuffer);
 
@@ -1681,8 +1711,10 @@ private:
 	TestParams				m_params;
 };
 
-void CopyBufferToImage::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void CopyBufferToImage::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	deUint32			rowLength	= region.bufferImageCopy.bufferRowLength;
 	if (!rowLength)
 		rowLength = region.bufferImageCopy.imageExtent.width;
@@ -1719,7 +1751,7 @@ public:
 	virtual tcu::TestStatus				iterate							(void);
 protected:
 	virtual tcu::TestStatus				checkTestResult					(tcu::ConstPixelBufferAccess result);
-	virtual void						copyRegionToTextureLevel		(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region);
+	virtual void						copyRegionToTextureLevel		(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u);
 	virtual void						generateExpectedResult			(void);
 private:
 	bool								checkLinearFilteredResult		(const tcu::ConstPixelBufferAccess&	result,
@@ -1747,54 +1779,13 @@ BlittingImages::BlittingImages (Context& context, TestParams params)
 	const deUint32				queueFamilyIndex	= context.getUniversalQueueFamilyIndex();
 	Allocator&					memAlloc			= context.getDefaultAllocator();
 
-	VkImageFormatProperties properties;
-	if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.src.image.format,
-																				VK_IMAGE_TYPE_2D,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-																				0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
-		(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.dst.image.format,
-																				VK_IMAGE_TYPE_2D,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-																				0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
-	{
-		TCU_THROW(NotSupportedError, "Format not supported");
-	}
-
-	VkFormatProperties srcFormatProperties;
-	context.getInstanceInterface().getPhysicalDeviceFormatProperties(context.getPhysicalDevice(), m_params.src.image.format, &srcFormatProperties);
-	if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT))
-	{
-		TCU_THROW(NotSupportedError, "Format feature blit source not supported");
-	}
-
-	VkFormatProperties dstFormatProperties;
-	context.getInstanceInterface().getPhysicalDeviceFormatProperties(context.getPhysicalDevice(), m_params.dst.image.format, &dstFormatProperties);
-	if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT))
-	{
-		TCU_THROW(NotSupportedError, "Format feature blit destination not supported");
-	}
-
-	if (m_params.filter == VK_FILTER_LINEAR)
-	{
-		if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
-			TCU_THROW(NotSupportedError, "Source format feature sampled image filter linear not supported");
-		if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
-			TCU_THROW(NotSupportedError, "Destination format feature sampled image filter linear not supported");
-	}
-
 	// Create source image
 	{
 		const VkImageCreateInfo		sourceImageParams		=
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.src.image),		// VkImageCreateFlags	flags;
 			m_params.src.image.imageType,			// VkImageType			imageType;
 			m_params.src.image.format,				// VkFormat				format;
 			getExtent3D(m_params.src.image),		// VkExtent3D			extent;
@@ -1821,7 +1812,7 @@ BlittingImages::BlittingImages (Context& context, TestParams params)
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.dst.image),		// VkImageCreateFlags	flags;
 			m_params.dst.image.imageType,			// VkImageType			imageType;
 			m_params.dst.image.format,				// VkFormat				format;
 			getExtent3D(m_params.dst.image),		// VkExtent3D			extent;
@@ -1911,19 +1902,11 @@ tcu::TestStatus BlittingImages::iterate (void)
 		}
 	};
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &srcImageBarrier);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &dstImageBarrier);
 	vk.cmdBlitImage(*m_cmdBuffer, m_source.get(), m_params.src.image.operationLayout, m_destination.get(), m_params.dst.image.operationLayout, (deUint32)m_params.regions.size(), &regions[0], m_params.filter);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	endCommandBuffer(vk, *m_cmdBuffer);
 	submitCommandsAndWait(vk, vkDevice, queue, *m_cmdBuffer);
 
 	de::MovePtr<tcu::TextureLevel> resultTextureLevel = readImage(*m_destination, m_params.dst.image);
@@ -1988,11 +1971,25 @@ bool BlittingImages::checkLinearFilteredResult (const tcu::ConstPixelBufferAcces
 												const tcu::ConstPixelBufferAccess&	unclampedExpected,
 												const tcu::TextureFormat&			srcFormat)
 {
-	tcu::TestLog&				log			(m_context.getTestContext().getLog());
-	const tcu::TextureFormat	dstFormat	= result.getFormat();
-	bool						isOk		= false;
+	tcu::TestLog&					log				(m_context.getTestContext().getLog());
+	const tcu::TextureFormat		dstFormat		= result.getFormat();
+	const tcu::TextureChannelClass	dstChannelClass = tcu::getTextureChannelClass(dstFormat.type);
+	const tcu::TextureChannelClass	srcChannelClass = tcu::getTextureChannelClass(srcFormat.type);
+	bool							isOk			= false;
 
 	log << tcu::TestLog::Section("ClampedSourceImage", "Region with clamped edges on source image.");
+
+	// if either of srcImage or dstImage was created with a signed/unsigned integer VkFormat,
+	// the other must also have been created with a signed/unsigned integer VkFormat
+	bool dstImageIsIntClass = dstChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
+							  dstChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER;
+	bool srcImageIsIntClass = srcChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
+							  srcChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER;
+	if (dstImageIsIntClass != srcImageIsIntClass)
+	{
+		log << tcu::TestLog::EndSection;
+		return false;
+	}
 
 	if (isFloatFormat(dstFormat))
 	{
@@ -2037,13 +2034,14 @@ bool BlittingImages::checkLinearFilteredResult (const tcu::ConstPixelBufferAcces
 struct CompareEachPixelInEachRegion
 {
 	virtual		 ~CompareEachPixelInEachRegion  (void) {}
-	virtual bool compare						(const void* pUserData, const int x, const int y, const tcu::Vec2& srcNormCoord) const = 0;
+	virtual bool compare								(const void* pUserData, const int x, const int y, const int z, const tcu::Vec2& srcNormCoord) const = 0;
 
-	bool forEach (const void*						pUserData,
-				  const std::vector<CopyRegion>&	regions,
-				  const int							sourceWidth,
-				  const int							sourceHeight,
-				  const tcu::PixelBufferAccess&		errorMask) const
+	bool forEach (const void*							pUserData,
+				  const std::vector<CopyRegion>&		regions,
+				  const int								sourceWidth,
+				  const int								sourceHeight,
+				  const int								sourceDepth,
+				  const tcu::PixelBufferAccess&			errorMask) const
 	{
 		bool compareOk = true;
 
@@ -2051,15 +2049,18 @@ struct CompareEachPixelInEachRegion
 		{
 			const VkImageBlit& blit = regionIter->imageBlit;
 
-			const int	dx		= deSign32(blit.dstOffsets[1].x - blit.dstOffsets[0].x);
-			const int	dy		= deSign32(blit.dstOffsets[1].y - blit.dstOffsets[0].y);
+			const int	xStart	= deMin32(blit.dstOffsets[0].x, blit.dstOffsets[1].x);
+			const int	yStart	= deMin32(blit.dstOffsets[0].y, blit.dstOffsets[1].y);
+			const int	xEnd	= deMax32(blit.dstOffsets[0].x, blit.dstOffsets[1].x);
+			const int	yEnd	= deMax32(blit.dstOffsets[0].y, blit.dstOffsets[1].y);
 			const float	xScale	= static_cast<float>(blit.srcOffsets[1].x - blit.srcOffsets[0].x) / static_cast<float>(blit.dstOffsets[1].x - blit.dstOffsets[0].x);
 			const float	yScale	= static_cast<float>(blit.srcOffsets[1].y - blit.srcOffsets[0].y) / static_cast<float>(blit.dstOffsets[1].y - blit.dstOffsets[0].y);
 			const float srcInvW	= 1.0f / static_cast<float>(sourceWidth);
 			const float srcInvH	= 1.0f / static_cast<float>(sourceHeight);
 
-			for (int y = blit.dstOffsets[0].y; y < blit.dstOffsets[1].y; y += dy)
-			for (int x = blit.dstOffsets[0].x; x < blit.dstOffsets[1].x; x += dx)
+			for (int z = 0; z < sourceDepth; z++)
+			for (int y = yStart; y < yEnd; y++)
+			for (int x = xStart; x < xEnd; x++)
 			{
 				const tcu::Vec2 srcNormCoord
 				(
@@ -2067,9 +2068,9 @@ struct CompareEachPixelInEachRegion
 					(yScale * (static_cast<float>(y - blit.dstOffsets[0].y) + 0.5f) + static_cast<float>(blit.srcOffsets[0].y)) * srcInvH
 				);
 
-				if (!compare(pUserData, x, y, srcNormCoord))
+				if (!compare(pUserData, x, y, z, srcNormCoord))
 				{
-					errorMask.setPixel(tcu::Vec4(1.0f, 0.0f, 0.0f, 1.0f), x, y);
+					errorMask.setPixel(tcu::Vec4(1.0f, 0.0f, 0.0f, 1.0f), x, y, z);
 					compareOk = false;
 				}
 			}
@@ -2144,21 +2145,21 @@ bool floatNearestBlitCompare (const tcu::ConstPixelBufferAccess&	source,
 	{
 		Loop (void) {}
 
-		bool compare (const void* pUserData, const int x, const int y, const tcu::Vec2& srcNormCoord) const
+		bool compare (const void* pUserData, const int x, const int y, const int z, const tcu::Vec2& srcNormCoord) const
 		{
 			const Capture&					c					= *static_cast<const Capture*>(pUserData);
 			const tcu::TexLookupScaleMode	lookupScaleDontCare	= tcu::TEX_LOOKUP_SCALE_MINIFY;
-			tcu::Vec4						dstColor			= c.result.getPixel(x, y);
+			tcu::Vec4						dstColor			= c.result.getPixel(x, y, z);
 
 			// TexLookupVerifier performs a conversion to linear space, so we have to as well
 			if (c.isSRGB)
 				dstColor = tcu::sRGBToLinear(dstColor);
 
-			return tcu::isLevel2DLookupResultValid(c.source, c.sampler, lookupScaleDontCare, c.precision, srcNormCoord, 0, dstColor);
+			return tcu::isLevel2DLookupResultValid(c.source, c.sampler, lookupScaleDontCare, c.precision, srcNormCoord, z, dstColor);
 		}
 	} loop;
 
-	return loop.forEach(&capture, regions, source.getWidth(), source.getHeight(), errorMask);
+	return loop.forEach(&capture, regions, source.getWidth(), source.getHeight(), source.getDepth(), errorMask);
 }
 
 bool intNearestBlitCompare (const tcu::ConstPixelBufferAccess&	source,
@@ -2181,12 +2182,13 @@ bool intNearestBlitCompare (const tcu::ConstPixelBufferAccess&	source,
 
 	// Prepare a source image with a matching (converted) pixel format. Ideally, we would've used a wrapper that
 	// does the conversion on the fly without wasting memory, but this approach is more straightforward.
-	tcu::TextureLevel				convertedSourceTexture	(result.getFormat(), source.getWidth(), source.getHeight());
+	tcu::TextureLevel				convertedSourceTexture	(result.getFormat(), source.getWidth(), source.getHeight(), source.getDepth());
 	const tcu::PixelBufferAccess	convertedSource			= convertedSourceTexture.getAccess();
 
+	for (int z = 0; z < source.getDepth();	++z)
 	for (int y = 0; y < source.getHeight(); ++y)
 	for (int x = 0; x < source.getWidth();  ++x)
-		convertedSource.setPixel(source.getPixelInt(x, y), x, y);	// will be clamped to max. representable value
+		convertedSource.setPixel(source.getPixelInt(x, y, z), x, y, z);	// will be clamped to max. representable value
 
 	const struct Capture
 	{
@@ -2203,17 +2205,17 @@ bool intNearestBlitCompare (const tcu::ConstPixelBufferAccess&	source,
 	{
 		Loop (void) {}
 
-		bool compare (const void* pUserData, const int x, const int y, const tcu::Vec2& srcNormCoord) const
+		bool compare (const void* pUserData, const int x, const int y, const int z, const tcu::Vec2& srcNormCoord) const
 		{
 			const Capture&					c					= *static_cast<const Capture*>(pUserData);
 			const tcu::TexLookupScaleMode	lookupScaleDontCare	= tcu::TEX_LOOKUP_SCALE_MINIFY;
-			const tcu::IVec4				dstColor			= c.result.getPixelInt(x, y);
+			const tcu::IVec4				dstColor			= c.result.getPixelInt(x, y, z);
 
-			return tcu::isLevel2DLookupResultValid(c.source, c.sampler, lookupScaleDontCare, c.precision, srcNormCoord, 0, dstColor);
+			return tcu::isLevel2DLookupResultValid(c.source, c.sampler, lookupScaleDontCare, c.precision, srcNormCoord, z, dstColor);
 		}
 	} loop;
 
-	return loop.forEach(&capture, regions, source.getWidth(), source.getHeight(), errorMask);
+	return loop.forEach(&capture, regions, source.getWidth(), source.getHeight(), source.getDepth(), errorMask);
 }
 
 bool BlittingImages::checkNearestFilteredResult (const tcu::ConstPixelBufferAccess&	result,
@@ -2221,7 +2223,9 @@ bool BlittingImages::checkNearestFilteredResult (const tcu::ConstPixelBufferAcce
 {
 	tcu::TestLog&					log				(m_context.getTestContext().getLog());
 	const tcu::TextureFormat		dstFormat		= result.getFormat();
+	const tcu::TextureFormat		srcFormat		= source.getFormat();
 	const tcu::TextureChannelClass	dstChannelClass = tcu::getTextureChannelClass(dstFormat.type);
+	const tcu::TextureChannelClass	srcChannelClass = tcu::getTextureChannelClass(srcFormat.type);
 
 	tcu::TextureLevel		errorMaskStorage	(tcu::TextureFormat(tcu::TextureFormat::RGB, tcu::TextureFormat::UNORM_INT8), result.getWidth(), result.getHeight());
 	tcu::PixelBufferAccess	errorMask			= errorMaskStorage.getAccess();
@@ -2231,8 +2235,16 @@ bool BlittingImages::checkNearestFilteredResult (const tcu::ConstPixelBufferAcce
 
 	tcu::clear(errorMask, tcu::Vec4(0.0f, 1.0f, 0.0f, 1.0));
 
-	if (dstChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
-		dstChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER)
+	// if either of srcImage or dstImage was created with a signed/unsigned integer VkFormat,
+	// the other must also have been created with a signed/unsigned integer VkFormat
+	bool dstImageIsIntClass = dstChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
+							  dstChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER;
+	bool srcImageIsIntClass = srcChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
+							  srcChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER;
+	if (dstImageIsIntClass != srcImageIsIntClass)
+		return false;
+
+	if (dstImageIsIntClass)
 	{
 		ok = intNearestBlitCompare(source, result, errorMask, m_params.regions);
 	}
@@ -2272,7 +2284,7 @@ tcu::TestStatus BlittingImages::checkTestResult (tcu::ConstPixelBufferAccess res
 			{
 				const tcu::Sampler::DepthStencilMode	mode				= tcu::Sampler::MODE_DEPTH;
 				const tcu::ConstPixelBufferAccess		depthResult			= tcu::getEffectiveDepthStencilAccess(result, mode);
-				const tcu::ConstPixelBufferAccess		clampedExpected		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel->getAccess(), mode);
+				const tcu::ConstPixelBufferAccess		clampedExpected		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[0]->getAccess(), mode);
 				const tcu::ConstPixelBufferAccess		unclampedExpected	= tcu::getEffectiveDepthStencilAccess(m_unclampedExpectedTextureLevel->getAccess(), mode);
 				const tcu::TextureFormat				sourceFormat		= tcu::getEffectiveDepthStencilTextureFormat(mapVkFormat(m_params.src.image.format), mode);
 
@@ -2284,7 +2296,7 @@ tcu::TestStatus BlittingImages::checkTestResult (tcu::ConstPixelBufferAccess res
 			{
 				const tcu::Sampler::DepthStencilMode	mode				= tcu::Sampler::MODE_STENCIL;
 				const tcu::ConstPixelBufferAccess		stencilResult		= tcu::getEffectiveDepthStencilAccess(result, mode);
-				const tcu::ConstPixelBufferAccess		clampedExpected		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel->getAccess(), mode);
+				const tcu::ConstPixelBufferAccess		clampedExpected		= tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[0]->getAccess(), mode);
 				const tcu::ConstPixelBufferAccess		unclampedExpected	= tcu::getEffectiveDepthStencilAccess(m_unclampedExpectedTextureLevel->getAccess(), mode);
 				const tcu::TextureFormat				sourceFormat		= tcu::getEffectiveDepthStencilTextureFormat(mapVkFormat(m_params.src.image.format), mode);
 
@@ -2296,7 +2308,7 @@ tcu::TestStatus BlittingImages::checkTestResult (tcu::ConstPixelBufferAccess res
 		{
 			const tcu::TextureFormat	sourceFormat	= mapVkFormat(m_params.src.image.format);
 
-			if (!checkLinearFilteredResult(result, m_expectedTextureLevel->getAccess(), m_unclampedExpectedTextureLevel->getAccess(), sourceFormat))
+			if (!checkLinearFilteredResult(result, m_expectedTextureLevel[0]->getAccess(), m_unclampedExpectedTextureLevel->getAccess(), sourceFormat))
 				return tcu::TestStatus::fail(failMessage);
 		}
 	}
@@ -2339,7 +2351,7 @@ tcu::Vec4 linearToSRGBIfNeeded (const tcu::TextureFormat& format, const tcu::Vec
 	return isSRGB(format) ? linearToSRGB(color) : color;
 }
 
-void scaleFromWholeSrcBuffer (const tcu::PixelBufferAccess& dst, const tcu::ConstPixelBufferAccess& src, const VkOffset3D regionOffset, const VkOffset3D regionExtent, tcu::Sampler::FilterMode filter)
+void scaleFromWholeSrcBuffer (const tcu::PixelBufferAccess& dst, const tcu::ConstPixelBufferAccess& src, const VkOffset3D regionOffset, const VkOffset3D regionExtent, tcu::Sampler::FilterMode filter, const MirrorMode mirrorMode = MIRROR_MODE_NONE)
 {
 	DE_ASSERT(filter == tcu::Sampler::LINEAR);
 	DE_ASSERT(dst.getDepth() == 1 && src.getDepth() == 1);
@@ -2352,7 +2364,11 @@ void scaleFromWholeSrcBuffer (const tcu::PixelBufferAccess& dst, const tcu::Cons
 
 	for (int y = 0; y < dst.getHeight(); y++)
 	for (int x = 0; x < dst.getWidth(); x++)
-		dst.setPixel(linearToSRGBIfNeeded(dst.getFormat(), src.sample2D(sampler, filter, (float)regionOffset.x + ((float)x+0.5f)*sX, (float)regionOffset.y + ((float)y+0.5f)*sY, 0)), x, y);
+	{
+		float srcX = (mirrorMode == MIRROR_MODE_X || mirrorMode == MIRROR_MODE_XY) ? (float)regionExtent.x + (float)regionOffset.x - ((float)x+0.5f)*sX : (float)regionOffset.x + ((float)x+0.5f)*sX;
+		float srcY = (mirrorMode == MIRROR_MODE_Y || mirrorMode == MIRROR_MODE_XY) ? (float)regionExtent.y + (float)regionOffset.y - ((float)y+0.5f)*sY : (float)regionOffset.y + ((float)y+0.5f)*sY;
+		dst.setPixel(linearToSRGBIfNeeded(dst.getFormat(), src.sample2D(sampler, filter, srcX, srcY, 0)), x, y);
+	}
 }
 
 void blit (const tcu::PixelBufferAccess& dst, const tcu::ConstPixelBufferAccess& src, const tcu::Sampler::FilterMode filter, const MirrorMode mirrorMode)
@@ -2468,8 +2484,10 @@ MirrorMode getMirrorMode(const VkOffset3D s1, const VkOffset3D s2, const VkOffse
 	return MIRROR_MODE_LAST;
 }
 
-void BlittingImages::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void BlittingImages::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	const MirrorMode mirrorMode = getMirrorMode(region.imageBlit.srcOffsets[0],
 												region.imageBlit.srcOffsets[1],
 												region.imageBlit.dstOffsets[0],
@@ -2507,7 +2525,7 @@ void BlittingImages::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, 
 			{
 				const tcu::ConstPixelBufferAccess	depthSrc			= getEffectiveDepthStencilAccess(src, tcu::Sampler::MODE_DEPTH);
 				const tcu::PixelBufferAccess		unclampedSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(m_unclampedExpectedTextureLevel->getAccess(), dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_DEPTH);
-				scaleFromWholeSrcBuffer(unclampedSubRegion, depthSrc, srcOffset, srcExtent, filter);
+				scaleFromWholeSrcBuffer(unclampedSubRegion, depthSrc, srcOffset, srcExtent, filter, mirrorMode);
 			}
 		}
 
@@ -2522,7 +2540,7 @@ void BlittingImages::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, 
 			{
 				const tcu::ConstPixelBufferAccess	stencilSrc			= getEffectiveDepthStencilAccess(src, tcu::Sampler::MODE_STENCIL);
 				const tcu::PixelBufferAccess		unclampedSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(m_unclampedExpectedTextureLevel->getAccess(), dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_STENCIL);
-				scaleFromWholeSrcBuffer(unclampedSubRegion, stencilSrc, srcOffset, srcExtent, filter);
+				scaleFromWholeSrcBuffer(unclampedSubRegion, stencilSrc, srcOffset, srcExtent, filter, mirrorMode);
 			}
 		}
 	}
@@ -2535,7 +2553,7 @@ void BlittingImages::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, 
 		if (filter == tcu::Sampler::LINEAR)
 		{
 			const tcu::PixelBufferAccess	unclampedSubRegion	= tcu::getSubregion(m_unclampedExpectedTextureLevel->getAccess(), dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y);
-			scaleFromWholeSrcBuffer(unclampedSubRegion, src, srcOffset, srcExtent, filter);
+			scaleFromWholeSrcBuffer(unclampedSubRegion, src, srcOffset, srcExtent, filter, mirrorMode);
 		}
 	}
 }
@@ -2545,8 +2563,8 @@ void BlittingImages::generateExpectedResult (void)
 	const tcu::ConstPixelBufferAccess	src	= m_sourceTextureLevel->getAccess();
 	const tcu::ConstPixelBufferAccess	dst	= m_destinationTextureLevel->getAccess();
 
-	m_expectedTextureLevel			= de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth(), dst.getHeight(), dst.getDepth()));
-	tcu::copy(m_expectedTextureLevel->getAccess(), dst);
+	m_expectedTextureLevel[0]		= de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth(), dst.getHeight(), dst.getDepth()));
+	tcu::copy(m_expectedTextureLevel[0]->getAccess(), dst);
 
 	if (m_params.filter == VK_FILTER_LINEAR)
 	{
@@ -2557,25 +2575,750 @@ void BlittingImages::generateExpectedResult (void)
 	for (deUint32 i = 0; i < m_params.regions.size(); i++)
 	{
 		CopyRegion region = m_params.regions[i];
-		copyRegionToTextureLevel(src, m_expectedTextureLevel->getAccess(), region);
+		copyRegionToTextureLevel(src, m_expectedTextureLevel[0]->getAccess(), region);
 	}
 }
 
-class BlittingTestCase : public vkt::TestCase
+class BlitImageTestCase : public vkt::TestCase
 {
 public:
-							BlittingTestCase		(tcu::TestContext&				testCtx,
+							BlitImageTestCase		(tcu::TestContext&				testCtx,
 													 const std::string&				name,
 													 const std::string&				description,
 													 const TestParams				params)
 								: vkt::TestCase	(testCtx, name, description)
 								, m_params		(params)
-							{}
+	{}
 
 	virtual TestInstance*	createInstance			(Context&						context) const
-							{
-								return new BlittingImages(context, m_params);
-							}
+	{
+		return new BlittingImages(context, m_params);
+	}
+
+	virtual void			checkSupport			(Context&						context) const
+	{
+		VkImageFormatProperties properties;
+		if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.src.image.format,
+																					VK_IMAGE_TYPE_2D,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+																					0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
+			(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.dst.image.format,
+																					VK_IMAGE_TYPE_2D,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+																					0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
+		{
+			TCU_THROW(NotSupportedError, "Format not supported");
+		}
+
+		VkFormatProperties srcFormatProperties;
+		context.getInstanceInterface().getPhysicalDeviceFormatProperties(context.getPhysicalDevice(), m_params.src.image.format, &srcFormatProperties);
+		if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT))
+		{
+			TCU_THROW(NotSupportedError, "Format feature blit source not supported");
+		}
+
+		VkFormatProperties dstFormatProperties;
+		context.getInstanceInterface().getPhysicalDeviceFormatProperties(context.getPhysicalDevice(), m_params.dst.image.format, &dstFormatProperties);
+		if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT))
+		{
+			TCU_THROW(NotSupportedError, "Format feature blit destination not supported");
+		}
+
+		if (m_params.filter == VK_FILTER_LINEAR)
+		{
+			if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
+				TCU_THROW(NotSupportedError, "Source format feature sampled image filter linear not supported");
+			if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
+				TCU_THROW(NotSupportedError, "Destination format feature sampled image filter linear not supported");
+		}
+	}
+
+private:
+	TestParams				m_params;
+};
+
+class BlittingMipmaps : public CopiesAndBlittingTestInstance
+{
+public:
+										BlittingMipmaps					(Context&   context,
+																		 TestParams params);
+	virtual tcu::TestStatus				iterate							(void);
+protected:
+	virtual tcu::TestStatus				checkTestResult					(tcu::ConstPixelBufferAccess result = tcu::ConstPixelBufferAccess());
+	virtual void						copyRegionToTextureLevel		(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel = 0u);
+	virtual void						generateExpectedResult			(void);
+private:
+	bool								checkLinearFilteredResult		(void);
+	bool								checkNearestFilteredResult		(void);
+
+	Move<VkImage>						m_source;
+	de::MovePtr<Allocation>				m_sourceImageAlloc;
+	Move<VkImage>						m_destination;
+	de::MovePtr<Allocation>				m_destinationImageAlloc;
+
+	de::MovePtr<tcu::TextureLevel>		m_unclampedExpectedTextureLevel[16];
+};
+
+BlittingMipmaps::BlittingMipmaps (Context& context, TestParams params)
+	: CopiesAndBlittingTestInstance (context, params)
+{
+	const InstanceInterface&	vki					= context.getInstanceInterface();
+	const DeviceInterface&		vk					= context.getDeviceInterface();
+	const VkPhysicalDevice		vkPhysDevice		= context.getPhysicalDevice();
+	const VkDevice				vkDevice			= context.getDevice();
+	const deUint32				queueFamilyIndex	= context.getUniversalQueueFamilyIndex();
+	Allocator&					memAlloc			= context.getDefaultAllocator();
+
+	// Create source image
+	{
+		const VkImageCreateInfo		sourceImageParams		=
+		{
+			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
+			DE_NULL,								// const void*			pNext;
+			getCreateFlags(m_params.src.image),		// VkImageCreateFlags	flags;
+			m_params.src.image.imageType,			// VkImageType			imageType;
+			m_params.src.image.format,				// VkFormat				format;
+			getExtent3D(m_params.src.image),		// VkExtent3D			extent;
+			1u,										// deUint32				mipLevels;
+			getArraySize(m_params.src.image),		// deUint32				arraySize;
+			VK_SAMPLE_COUNT_1_BIT,					// deUint32				samples;
+			VK_IMAGE_TILING_OPTIMAL,				// VkImageTiling		tiling;
+			VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+				VK_IMAGE_USAGE_TRANSFER_DST_BIT,	// VkImageUsageFlags	usage;
+			VK_SHARING_MODE_EXCLUSIVE,				// VkSharingMode		sharingMode;
+			1u,										// deUint32				queueFamilyCount;
+			&queueFamilyIndex,						// const deUint32*		pQueueFamilyIndices;
+			VK_IMAGE_LAYOUT_UNDEFINED,				// VkImageLayout		initialLayout;
+		};
+
+		m_source = createImage(vk, vkDevice, &sourceImageParams);
+		m_sourceImageAlloc = allocateImage(vki, vk, vkPhysDevice, vkDevice, *m_source, MemoryRequirement::Any, memAlloc, m_params.allocationKind);
+		VK_CHECK(vk.bindImageMemory(vkDevice, *m_source, m_sourceImageAlloc->getMemory(), m_sourceImageAlloc->getOffset()));
+	}
+
+	// Create destination image
+	{
+		const VkImageCreateInfo		destinationImageParams  =
+		{
+			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
+			DE_NULL,								// const void*			pNext;
+			getCreateFlags(m_params.dst.image),		// VkImageCreateFlags	flags;
+			m_params.dst.image.imageType,			// VkImageType			imageType;
+			m_params.dst.image.format,				// VkFormat				format;
+			getExtent3D(m_params.dst.image),		// VkExtent3D			extent;
+			m_params.mipLevels,						// deUint32				mipLevels;
+			getArraySize(m_params.dst.image),		// deUint32				arraySize;
+			VK_SAMPLE_COUNT_1_BIT,					// deUint32				samples;
+			VK_IMAGE_TILING_OPTIMAL,				// VkImageTiling		tiling;
+			VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+				VK_IMAGE_USAGE_TRANSFER_DST_BIT,	// VkImageUsageFlags	usage;
+			VK_SHARING_MODE_EXCLUSIVE,				// VkSharingMode		sharingMode;
+			1u,										// deUint32				queueFamilyCount;
+			&queueFamilyIndex,						// const deUint32*		pQueueFamilyIndices;
+			VK_IMAGE_LAYOUT_UNDEFINED,				// VkImageLayout		initialLayout;
+		};
+
+		m_destination = createImage(vk, vkDevice, &destinationImageParams);
+		m_destinationImageAlloc = allocateImage(vki, vk, vkPhysDevice, vkDevice, *m_destination, MemoryRequirement::Any, memAlloc, m_params.allocationKind);
+		VK_CHECK(vk.bindImageMemory(vkDevice, *m_destination, m_destinationImageAlloc->getMemory(), m_destinationImageAlloc->getOffset()));
+	}
+}
+
+tcu::TestStatus BlittingMipmaps::iterate (void)
+{
+	const tcu::TextureFormat	srcTcuFormat		= mapVkFormat(m_params.src.image.format);
+	const tcu::TextureFormat	dstTcuFormat		= mapVkFormat(m_params.dst.image.format);
+	m_sourceTextureLevel = de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(srcTcuFormat,
+																				m_params.src.image.extent.width,
+																				m_params.src.image.extent.height,
+																				m_params.src.image.extent.depth));
+	generateBuffer(m_sourceTextureLevel->getAccess(), m_params.src.image.extent.width, m_params.src.image.extent.height, m_params.src.image.extent.depth, FILL_MODE_GRADIENT);
+	m_destinationTextureLevel = de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dstTcuFormat,
+																						(int)m_params.dst.image.extent.width,
+																						(int)m_params.dst.image.extent.height,
+																						(int)m_params.dst.image.extent.depth));
+	generateBuffer(m_destinationTextureLevel->getAccess(), m_params.dst.image.extent.width, m_params.dst.image.extent.height, m_params.dst.image.extent.depth, FILL_MODE_WHITE);
+	generateExpectedResult();
+
+	uploadImage(m_sourceTextureLevel->getAccess(), m_source.get(), m_params.src.image);
+
+	uploadImage(m_destinationTextureLevel->getAccess(), m_destination.get(), m_params.dst.image, m_params.mipLevels);
+
+	const DeviceInterface&		vk					= m_context.getDeviceInterface();
+	const VkDevice				vkDevice			= m_context.getDevice();
+	const VkQueue				queue				= m_context.getUniversalQueue();
+
+	std::vector<VkImageBlit>	regions;
+	for (deUint32 i = 0; i < m_params.regions.size(); i++)
+		regions.push_back(m_params.regions[i].imageBlit);
+
+	// Copy source image to mip level 0 when generating mipmaps with multiple blit commands
+	if (!m_params.singleCommand)
+		uploadImage(m_sourceTextureLevel->getAccess(), m_destination.get(), m_params.dst.image, 1u);
+
+	beginCommandBuffer(vk, *m_cmdBuffer);
+
+	// Blit all mip levels with a single blit command
+	if (m_params.singleCommand)
+	{
+		{
+			// Source image layout
+			const VkImageMemoryBarrier		srcImageBarrier		=
+			{
+				VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
+				DE_NULL,									// const void*				pNext;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			srcAccessMask;
+				VK_ACCESS_TRANSFER_READ_BIT,				// VkAccessFlags			dstAccessMask;
+				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,		// VkImageLayout			oldLayout;
+				m_params.src.image.operationLayout,			// VkImageLayout			newLayout;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
+				m_source.get(),								// VkImage					image;
+				{											// VkImageSubresourceRange	subresourceRange;
+					getAspectFlags(srcTcuFormat),		// VkImageAspectFlags   aspectMask;
+					0u,									// deUint32				baseMipLevel;
+					1u,									// deUint32				mipLevels;
+					0u,									// deUint32				baseArraySlice;
+					getArraySize(m_params.src.image)	// deUint32				arraySize;
+				}
+			};
+
+			// Destination image layout
+			const VkImageMemoryBarrier		dstImageBarrier		=
+			{
+				VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
+				DE_NULL,									// const void*				pNext;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			srcAccessMask;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			dstAccessMask;
+				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,		// VkImageLayout			oldLayout;
+				m_params.dst.image.operationLayout,			// VkImageLayout			newLayout;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
+				m_destination.get(),						// VkImage					image;
+				{											// VkImageSubresourceRange	subresourceRange;
+					getAspectFlags(dstTcuFormat),		// VkImageAspectFlags   aspectMask;
+					0u,									// deUint32				baseMipLevel;
+					m_params.mipLevels,					// deUint32				mipLevels;
+					0u,									// deUint32				baseArraySlice;
+					getArraySize(m_params.dst.image)	// deUint32				arraySize;
+				}
+			};
+
+			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &srcImageBarrier);
+			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &dstImageBarrier);
+			vk.cmdBlitImage(*m_cmdBuffer, m_source.get(), m_params.src.image.operationLayout, m_destination.get(), m_params.dst.image.operationLayout, (deUint32)regions.size(), &regions[0], m_params.filter);
+		}
+	}
+	// Blit mip levels with multiple blit commands
+	else
+	{
+		// Prepare all mip levels for reading
+		{
+			for (deUint32 barrierno = 0; barrierno < m_params.barrierCount; barrierno++)
+			{
+				VkImageMemoryBarrier preImageBarrier =
+				{
+					VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,									// VkStructureType	sType;
+					DE_NULL,																// const void*		pNext;
+					VK_ACCESS_TRANSFER_WRITE_BIT,											// VkAccessFlags	srcAccessMask;
+					VK_ACCESS_TRANSFER_READ_BIT,											// VkAccessFlags	dstAccessMask;
+					VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,									// VkImageLayout	oldLayout;
+					m_params.src.image.operationLayout,										// VkImageLayout	newLayout;
+					VK_QUEUE_FAMILY_IGNORED,												// deUint32			srcQueueFamilyIndex;
+					VK_QUEUE_FAMILY_IGNORED,												// deUint32			dstQueueFamilyIndex;
+					m_destination.get(),													// VkImage			image;
+					{																		// VkImageSubresourceRange	subresourceRange;
+						getAspectFlags(dstTcuFormat),										// VkImageAspectFlags	aspectMask;
+							0u,																// deUint32				baseMipLevel;
+							VK_REMAINING_MIP_LEVELS,										// deUint32				mipLevels;
+							0u,																// deUint32				baseArraySlice;
+							getArraySize(m_params.src.image)								// deUint32				arraySize;
+					}
+				};
+
+				if (getArraySize(m_params.src.image) == 1)
+				{
+					DE_ASSERT(barrierno < m_params.mipLevels);
+					preImageBarrier.subresourceRange.baseMipLevel	= barrierno;
+					preImageBarrier.subresourceRange.levelCount		= (barrierno + 1 < m_params.barrierCount) ? 1 : VK_REMAINING_MIP_LEVELS;
+				}
+				else
+				{
+					preImageBarrier.subresourceRange.baseArrayLayer	= barrierno;
+					preImageBarrier.subresourceRange.layerCount		= (barrierno + 1 < m_params.barrierCount) ? 1 : VK_REMAINING_ARRAY_LAYERS;
+				}
+				vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &preImageBarrier);
+			}
+		}
+
+		for (deUint32 regionNdx = 0u; regionNdx < (deUint32)regions.size(); regionNdx++)
+		{
+			const deUint32					mipLevel			= regions[regionNdx].dstSubresource.mipLevel;
+
+			// Prepare single mip level for writing
+			const VkImageMemoryBarrier		preImageBarrier		=
+			{
+				VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
+				DE_NULL,									// const void*					pNext;
+				VK_ACCESS_TRANSFER_READ_BIT,				// VkAccessFlags			srcAccessMask;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			dstAccessMask;
+				m_params.src.image.operationLayout,			// VkImageLayout			oldLayout;
+				m_params.dst.image.operationLayout,			// VkImageLayout			newLayout;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
+				m_destination.get(),						// VkImage					image;
+				{											// VkImageSubresourceRange	subresourceRange;
+					getAspectFlags(dstTcuFormat),		// VkImageAspectFlags	aspectMask;
+					mipLevel,							// deUint32				baseMipLevel;
+					1u,									// deUint32				mipLevels;
+					0u,									// deUint32				baseArraySlice;
+					getArraySize(m_params.dst.image)	// deUint32				arraySize;
+				}
+			};
+
+			// Prepare single mip level for reading
+			const VkImageMemoryBarrier		postImageBarrier	=
+			{
+				VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
+				DE_NULL,									// const void*				pNext;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			srcAccessMask;
+				VK_ACCESS_TRANSFER_READ_BIT,				// VkAccessFlags			dstAccessMask;
+				m_params.dst.image.operationLayout,			// VkImageLayout			oldLayout;
+				m_params.src.image.operationLayout,			// VkImageLayout			newLayout;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
+				m_destination.get(),						// VkImage					image;
+				{											// VkImageSubresourceRange	subresourceRange;
+					getAspectFlags(dstTcuFormat),		// VkImageAspectFlags	aspectMask;
+					mipLevel,							// deUint32				baseMipLevel;
+					1u,									// deUint32				mipLevels;
+					0u,									// deUint32				baseArraySlice;
+					getArraySize(m_params.src.image)	// deUint32				arraySize;
+				}
+			};
+
+			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &preImageBarrier);
+			vk.cmdBlitImage(*m_cmdBuffer, m_destination.get(), m_params.src.image.operationLayout, m_destination.get(), m_params.dst.image.operationLayout, 1u, &regions[regionNdx], m_params.filter);
+			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &postImageBarrier);
+		}
+
+		// Prepare all mip levels for writing
+		{
+			const VkImageMemoryBarrier		postImageBarrier		=
+			{
+				VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
+				DE_NULL,									// const void*				pNext;
+				VK_ACCESS_TRANSFER_READ_BIT,				// VkAccessFlags			srcAccessMask;
+				VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags			dstAccessMask;
+				m_params.src.image.operationLayout,			// VkImageLayout			oldLayout;
+				m_params.dst.image.operationLayout,			// VkImageLayout			newLayout;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
+				m_destination.get(),						// VkImage					image;
+				{											// VkImageSubresourceRange	subresourceRange;
+					getAspectFlags(dstTcuFormat),		// VkImageAspectFlags	aspectMask;
+					0u,									// deUint32				baseMipLevel;
+					VK_REMAINING_MIP_LEVELS,			// deUint32				mipLevels;
+					0u,									// deUint32				baseArraySlice;
+					getArraySize(m_params.dst.image)	// deUint32				arraySize;
+				}
+			};
+
+			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &postImageBarrier);
+		}
+	}
+
+	endCommandBuffer(vk, *m_cmdBuffer);
+	submitCommandsAndWait(vk, vkDevice, queue, *m_cmdBuffer);
+
+	return checkTestResult();
+}
+
+bool BlittingMipmaps::checkLinearFilteredResult (void)
+{
+	tcu::TestLog&				log				(m_context.getTestContext().getLog());
+	bool						allLevelsOk		= true;
+
+	for (deUint32 mipLevelNdx = 0u; mipLevelNdx < m_params.mipLevels; mipLevelNdx++)
+	{
+		// Update reference results with previous results that have been verified.
+		// This needs to be done such that accumulated errors don't exceed the fixed threshold.
+		for (deUint32 i = 0; i < m_params.regions.size(); i++)
+		{
+			const CopyRegion region = m_params.regions[i];
+			const deUint32 srcMipLevel = m_params.regions[i].imageBlit.srcSubresource.mipLevel;
+			const deUint32 dstMipLevel = m_params.regions[i].imageBlit.dstSubresource.mipLevel;
+			de::MovePtr<tcu::TextureLevel>	prevResultLevel;
+			tcu::ConstPixelBufferAccess src;
+			if (srcMipLevel < mipLevelNdx)
+			{
+				// Generate expected result from rendered result that was previously verified
+				prevResultLevel	= readImage(*m_destination, m_params.dst.image, srcMipLevel);
+				src = prevResultLevel->getAccess();
+			}
+			else
+			{
+				// Previous reference mipmaps might have changed, so recompute expected result
+				src = m_expectedTextureLevel[srcMipLevel]->getAccess();
+			}
+			copyRegionToTextureLevel(src, m_expectedTextureLevel[dstMipLevel]->getAccess(), region, dstMipLevel);
+		}
+
+		de::MovePtr<tcu::TextureLevel>			resultLevel			= readImage(*m_destination, m_params.dst.image, mipLevelNdx);
+		const tcu::ConstPixelBufferAccess&		resultAccess		= resultLevel->getAccess();
+
+		const tcu::Sampler::DepthStencilMode	mode				= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   tcu::Sampler::MODE_DEPTH :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   tcu::Sampler::MODE_STENCIL :
+																																	tcu::Sampler::MODE_LAST;
+		const tcu::ConstPixelBufferAccess		result				= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   getEffectiveDepthStencilAccess(resultAccess, mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   getEffectiveDepthStencilAccess(resultAccess, mode) :
+																																	resultAccess;
+		const tcu::ConstPixelBufferAccess		clampedLevel		= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   getEffectiveDepthStencilAccess(m_expectedTextureLevel[mipLevelNdx]->getAccess(), mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   getEffectiveDepthStencilAccess(m_expectedTextureLevel[mipLevelNdx]->getAccess(), mode) :
+																																	m_expectedTextureLevel[mipLevelNdx]->getAccess();
+		const tcu::ConstPixelBufferAccess		unclampedLevel		= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   getEffectiveDepthStencilAccess(m_unclampedExpectedTextureLevel[mipLevelNdx]->getAccess(), mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   getEffectiveDepthStencilAccess(m_unclampedExpectedTextureLevel[mipLevelNdx]->getAccess(), mode) :
+																																	m_unclampedExpectedTextureLevel[mipLevelNdx]->getAccess();
+		const tcu::TextureFormat				srcFormat			= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   tcu::getEffectiveDepthStencilTextureFormat(mapVkFormat(m_params.src.image.format), mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   tcu::getEffectiveDepthStencilTextureFormat(mapVkFormat(m_params.src.image.format), mode) :
+																																	mapVkFormat(m_params.src.image.format);
+
+		const tcu::TextureFormat				dstFormat			= result.getFormat();
+		bool									singleLevelOk		= false;
+		std::vector <CopyRegion>				mipLevelRegions;
+
+		for (size_t regionNdx = 0u; regionNdx < m_params.regions.size(); regionNdx++)
+			if (m_params.regions.at(regionNdx).imageBlit.dstSubresource.mipLevel == mipLevelNdx)
+				mipLevelRegions.push_back(m_params.regions.at(regionNdx));
+
+		log << tcu::TestLog::Section("ClampedSourceImage", "Region with clamped edges on source image.");
+
+		if (isFloatFormat(dstFormat))
+		{
+			const bool		srcIsSRGB   = tcu::isSRGB(srcFormat);
+			const tcu::Vec4 srcMaxDiff  = getFormatThreshold(srcFormat) * tcu::Vec4(srcIsSRGB ? 2.0f : 1.0f);
+			const tcu::Vec4 dstMaxDiff  = getFormatThreshold(dstFormat);
+			const tcu::Vec4 threshold   = tcu::max(srcMaxDiff, dstMaxDiff);
+
+			singleLevelOk = tcu::floatThresholdCompare(log, "Compare", "Result comparsion", clampedLevel, result, threshold, tcu::COMPARE_LOG_RESULT);
+			log << tcu::TestLog::EndSection;
+
+			if (!singleLevelOk)
+			{
+				log << tcu::TestLog::Section("NonClampedSourceImage", "Region with non-clamped edges on source image.");
+				singleLevelOk = tcu::floatThresholdCompare(log, "Compare", "Result comparsion", unclampedLevel, result, threshold, tcu::COMPARE_LOG_RESULT);
+				log << tcu::TestLog::EndSection;
+			}
+		}
+		else
+		{
+			tcu::UVec4  threshold;
+			// Calculate threshold depending on channel width of destination format.
+			const tcu::IVec4	bitDepth	= tcu::getTextureFormatBitDepth(dstFormat);
+			for (deUint32 i = 0; i < 4; ++i)
+				threshold[i] = de::max((0x1 << bitDepth[i]) / 256, 2);
+
+			singleLevelOk = tcu::intThresholdCompare(log, "Compare", "Result comparsion", clampedLevel, result, threshold, tcu::COMPARE_LOG_RESULT);
+			log << tcu::TestLog::EndSection;
+
+			if (!singleLevelOk)
+			{
+				log << tcu::TestLog::Section("NonClampedSourceImage", "Region with non-clamped edges on source image.");
+				singleLevelOk = tcu::intThresholdCompare(log, "Compare", "Result comparsion", unclampedLevel, result, threshold, tcu::COMPARE_LOG_RESULT);
+				log << tcu::TestLog::EndSection;
+			}
+		}
+		allLevelsOk &= singleLevelOk;
+	}
+
+	return allLevelsOk;
+}
+
+bool BlittingMipmaps::checkNearestFilteredResult (void)
+{
+	bool						allLevelsOk		= true;
+	tcu::TestLog&				log				(m_context.getTestContext().getLog());
+
+	for (deUint32 mipLevelNdx = 0u; mipLevelNdx < m_params.mipLevels; mipLevelNdx++)
+	{
+		de::MovePtr<tcu::TextureLevel>			resultLevel			= readImage(*m_destination, m_params.dst.image, mipLevelNdx);
+		const tcu::ConstPixelBufferAccess&		resultAccess		= resultLevel->getAccess();
+
+		const tcu::Sampler::DepthStencilMode	mode				= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   tcu::Sampler::MODE_DEPTH :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   tcu::Sampler::MODE_STENCIL :
+																																	tcu::Sampler::MODE_LAST;
+		const tcu::ConstPixelBufferAccess		result				= tcu::hasDepthComponent(resultAccess.getFormat().order)	?   getEffectiveDepthStencilAccess(resultAccess, mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   getEffectiveDepthStencilAccess(resultAccess, mode) :
+																																	resultAccess;
+		const tcu::ConstPixelBufferAccess		source				= (m_params.singleCommand || mipLevelNdx == 0) ?			//  Read from source image
+																	  tcu::hasDepthComponent(resultAccess.getFormat().order)	?   tcu::getEffectiveDepthStencilAccess(m_sourceTextureLevel->getAccess(), mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   tcu::getEffectiveDepthStencilAccess(m_sourceTextureLevel->getAccess(), mode) :
+																																	m_sourceTextureLevel->getAccess()
+																																//  Read from destination image
+																	: tcu::hasDepthComponent(resultAccess.getFormat().order)	?   tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[mipLevelNdx - 1u]->getAccess(), mode) :
+																	  tcu::hasStencilComponent(resultAccess.getFormat().order)  ?   tcu::getEffectiveDepthStencilAccess(m_expectedTextureLevel[mipLevelNdx - 1u]->getAccess(), mode) :
+																																	m_expectedTextureLevel[mipLevelNdx - 1u]->getAccess();
+		const tcu::TextureFormat				dstFormat			= result.getFormat();
+		const tcu::TextureChannelClass			dstChannelClass		= tcu::getTextureChannelClass(dstFormat.type);
+		bool									singleLevelOk		= false;
+		std::vector <CopyRegion>				mipLevelRegions;
+
+		for (size_t regionNdx = 0u; regionNdx < m_params.regions.size(); regionNdx++)
+			if (m_params.regions.at(regionNdx).imageBlit.dstSubresource.mipLevel == mipLevelNdx)
+				mipLevelRegions.push_back(m_params.regions.at(regionNdx));
+
+		tcu::TextureLevel				errorMaskStorage	(tcu::TextureFormat(tcu::TextureFormat::RGB, tcu::TextureFormat::UNORM_INT8), result.getWidth(), result.getHeight(), result.getDepth());
+		tcu::PixelBufferAccess			errorMask			= errorMaskStorage.getAccess();
+		tcu::Vec4						pixelBias			(0.0f, 0.0f, 0.0f, 0.0f);
+		tcu::Vec4						pixelScale			(1.0f, 1.0f, 1.0f, 1.0f);
+
+		tcu::clear(errorMask, tcu::Vec4(0.0f, 1.0f, 0.0f, 1.0));
+
+		if (dstChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER ||
+			dstChannelClass == tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER)
+		{
+			singleLevelOk = intNearestBlitCompare(source, result, errorMask, mipLevelRegions);
+		}
+		else
+			singleLevelOk = floatNearestBlitCompare(source, result, errorMask, mipLevelRegions);
+
+		if (dstFormat != tcu::TextureFormat(tcu::TextureFormat::RGBA, tcu::TextureFormat::UNORM_INT8))
+			tcu::computePixelScaleBias(result, pixelScale, pixelBias);
+
+		if (!singleLevelOk)
+		{
+			log << tcu::TestLog::ImageSet("Compare", "Result comparsion, level " + de::toString(mipLevelNdx))
+				<< tcu::TestLog::Image("Result", "Result", result, pixelScale, pixelBias)
+				<< tcu::TestLog::Image("Reference", "Reference", source, pixelScale, pixelBias)
+				<< tcu::TestLog::Image("ErrorMask", "Error mask", errorMask)
+				<< tcu::TestLog::EndImageSet;
+		}
+		else
+		{
+			log << tcu::TestLog::ImageSet("Compare", "Result comparsion, level " + de::toString(mipLevelNdx))
+				<< tcu::TestLog::Image("Result", "Result", result, pixelScale, pixelBias)
+				<< tcu::TestLog::EndImageSet;
+		}
+
+		allLevelsOk &= singleLevelOk;
+	}
+
+	return allLevelsOk;
+}
+
+tcu::TestStatus BlittingMipmaps::checkTestResult (tcu::ConstPixelBufferAccess result)
+{
+	DE_UNREF(result);
+	DE_ASSERT(m_params.filter == VK_FILTER_NEAREST || m_params.filter == VK_FILTER_LINEAR);
+	const std::string failMessage("Result image is incorrect");
+
+	if (m_params.filter == VK_FILTER_LINEAR)
+	{
+		if (!checkLinearFilteredResult())
+			return tcu::TestStatus::fail(failMessage);
+	}
+	else // NEAREST filtering
+	{
+		if (!checkNearestFilteredResult())
+			return tcu::TestStatus::fail(failMessage);
+	}
+
+	return tcu::TestStatus::pass("Pass");
+}
+
+void BlittingMipmaps::copyRegionToTextureLevel (tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
+{
+	DE_ASSERT(src.getDepth() == dst.getDepth());
+
+	const MirrorMode mirrorMode = getMirrorMode(region.imageBlit.srcOffsets[0],
+												region.imageBlit.srcOffsets[1],
+												region.imageBlit.dstOffsets[0],
+												region.imageBlit.dstOffsets[1]);
+
+	flipCoordinates(region, mirrorMode);
+
+	const VkOffset3D					srcOffset		= region.imageBlit.srcOffsets[0];
+	const VkOffset3D					srcExtent		=
+	{
+		region.imageBlit.srcOffsets[1].x - srcOffset.x,
+		region.imageBlit.srcOffsets[1].y - srcOffset.y,
+		region.imageBlit.srcOffsets[1].z - srcOffset.z
+	};
+	const VkOffset3D					dstOffset		= region.imageBlit.dstOffsets[0];
+	const VkOffset3D					dstExtent		=
+	{
+		region.imageBlit.dstOffsets[1].x - dstOffset.x,
+		region.imageBlit.dstOffsets[1].y - dstOffset.y,
+		region.imageBlit.dstOffsets[1].z - dstOffset.z
+	};
+	const tcu::Sampler::FilterMode		filter			= (m_params.filter == VK_FILTER_LINEAR) ? tcu::Sampler::LINEAR : tcu::Sampler::NEAREST;
+
+	if (tcu::isCombinedDepthStencilType(src.getFormat().type))
+	{
+		DE_ASSERT(src.getFormat() == dst.getFormat());
+		// Scale depth.
+		if (tcu::hasDepthComponent(src.getFormat().order))
+		{
+			const tcu::ConstPixelBufferAccess	srcSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(src, srcOffset.x, srcOffset.y, srcExtent.x, srcExtent.y), tcu::Sampler::MODE_DEPTH);
+			const tcu::PixelBufferAccess		dstSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(dst, dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_DEPTH);
+			tcu::scale(dstSubRegion, srcSubRegion, filter);
+
+			if (filter == tcu::Sampler::LINEAR)
+			{
+				const tcu::ConstPixelBufferAccess	depthSrc			= getEffectiveDepthStencilAccess(src, tcu::Sampler::MODE_DEPTH);
+				const tcu::PixelBufferAccess		unclampedSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(m_unclampedExpectedTextureLevel[0]->getAccess(), dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_DEPTH);
+				scaleFromWholeSrcBuffer(unclampedSubRegion, depthSrc, srcOffset, srcExtent, filter);
+			}
+		}
+
+		// Scale stencil.
+		if (tcu::hasStencilComponent(src.getFormat().order))
+		{
+			const tcu::ConstPixelBufferAccess	srcSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(src, srcOffset.x, srcOffset.y, srcExtent.x, srcExtent.y), tcu::Sampler::MODE_STENCIL);
+			const tcu::PixelBufferAccess		dstSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(dst, dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_STENCIL);
+			blit(dstSubRegion, srcSubRegion, filter, mirrorMode);
+
+			if (filter == tcu::Sampler::LINEAR)
+			{
+				const tcu::ConstPixelBufferAccess	stencilSrc			= getEffectiveDepthStencilAccess(src, tcu::Sampler::MODE_STENCIL);
+				const tcu::PixelBufferAccess		unclampedSubRegion	= getEffectiveDepthStencilAccess(tcu::getSubregion(m_unclampedExpectedTextureLevel[0]->getAccess(), dstOffset.x, dstOffset.y, dstExtent.x, dstExtent.y), tcu::Sampler::MODE_STENCIL);
+				scaleFromWholeSrcBuffer(unclampedSubRegion, stencilSrc, srcOffset, srcExtent, filter);
+			}
+		}
+	}
+	else
+	{
+		for (int layerNdx = 0u; layerNdx < src.getDepth(); layerNdx++)
+		{
+			const tcu::ConstPixelBufferAccess	srcSubRegion	= tcu::getSubregion(src, srcOffset.x, srcOffset.y, layerNdx, srcExtent.x, srcExtent.y, 1);
+			const tcu::PixelBufferAccess		dstSubRegion	= tcu::getSubregion(dst, dstOffset.x, dstOffset.y, layerNdx, dstExtent.x, dstExtent.y, 1);
+			blit(dstSubRegion, srcSubRegion, filter, mirrorMode);
+
+			if (filter == tcu::Sampler::LINEAR)
+			{
+				const tcu::PixelBufferAccess	unclampedSubRegion	= tcu::getSubregion(m_unclampedExpectedTextureLevel[mipLevel]->getAccess(), dstOffset.x, dstOffset.y, layerNdx, dstExtent.x, dstExtent.y, 1);
+				scaleFromWholeSrcBuffer(unclampedSubRegion, srcSubRegion, srcOffset, srcExtent, filter);
+			}
+		}
+	}
+}
+
+void BlittingMipmaps::generateExpectedResult (void)
+{
+	const tcu::ConstPixelBufferAccess	src	= m_sourceTextureLevel->getAccess();
+	const tcu::ConstPixelBufferAccess	dst	= m_destinationTextureLevel->getAccess();
+
+	for (deUint32 mipLevelNdx = 0u; mipLevelNdx < m_params.mipLevels; mipLevelNdx++)
+		m_expectedTextureLevel[mipLevelNdx] = de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth() >> mipLevelNdx, dst.getHeight() >> mipLevelNdx, dst.getDepth()));
+
+	tcu::copy(m_expectedTextureLevel[0]->getAccess(), src);
+
+	if (m_params.filter == VK_FILTER_LINEAR)
+	{
+		for (deUint32 mipLevelNdx = 0u; mipLevelNdx < m_params.mipLevels; mipLevelNdx++)
+			m_unclampedExpectedTextureLevel[mipLevelNdx] = de::MovePtr<tcu::TextureLevel>(new tcu::TextureLevel(dst.getFormat(), dst.getWidth() >> mipLevelNdx, dst.getHeight() >> mipLevelNdx, dst.getDepth()));
+
+		tcu::copy(m_unclampedExpectedTextureLevel[0]->getAccess(), src);
+	}
+
+	for (deUint32 i = 0; i < m_params.regions.size(); i++)
+	{
+		CopyRegion region = m_params.regions[i];
+		copyRegionToTextureLevel(m_expectedTextureLevel[m_params.regions[i].imageBlit.srcSubresource.mipLevel]->getAccess(), m_expectedTextureLevel[m_params.regions[i].imageBlit.dstSubresource.mipLevel]->getAccess(), region, m_params.regions[i].imageBlit.dstSubresource.mipLevel);
+	}
+}
+
+class BlitMipmapTestCase : public vkt::TestCase
+{
+public:
+							BlitMipmapTestCase		(tcu::TestContext&				testCtx,
+													 const std::string&				name,
+													 const std::string&				description,
+													 const TestParams				params)
+								: vkt::TestCase	(testCtx, name, description)
+								, m_params		(params)
+	{}
+
+	virtual TestInstance*	createInstance			(Context&						context) const
+	{
+		return new BlittingMipmaps(context, m_params);
+	}
+
+	virtual void			checkSupport			(Context&						context) const
+	{
+		const InstanceInterface&	vki					= context.getInstanceInterface();
+		const VkPhysicalDevice		vkPhysDevice		= context.getPhysicalDevice();
+		{
+			VkImageFormatProperties	properties;
+			if (context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																						m_params.src.image.format,
+																						VK_IMAGE_TYPE_2D,
+																						VK_IMAGE_TILING_OPTIMAL,
+																						VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+																						0,
+																						&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED)
+			{
+				TCU_THROW(NotSupportedError, "Format not supported");
+			}
+			else if ((m_params.src.image.extent.width	> properties.maxExtent.width)	||
+						(m_params.src.image.extent.height	> properties.maxExtent.height)	||
+						(m_params.src.image.extent.depth	> properties.maxArrayLayers))
+			{
+				TCU_THROW(NotSupportedError, "Image size not supported");
+			}
+		}
+
+		{
+			VkImageFormatProperties	properties;
+			if (context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																						m_params.dst.image.format,
+																						VK_IMAGE_TYPE_2D,
+																						VK_IMAGE_TILING_OPTIMAL,
+																						VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+																						0,
+																						&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED)
+			{
+				TCU_THROW(NotSupportedError, "Format not supported");
+			}
+			else if ((m_params.dst.image.extent.width	> properties.maxExtent.width)	||
+						(m_params.dst.image.extent.height	> properties.maxExtent.height)	||
+						(m_params.dst.image.extent.depth	> properties.maxArrayLayers))
+			{
+				TCU_THROW(NotSupportedError, "Image size not supported");
+			}
+			else if (m_params.mipLevels > properties.maxMipLevels)
+			{
+				TCU_THROW(NotSupportedError, "Number of mip levels not supported");
+			}
+		}
+
+		const VkFormatProperties	srcFormatProperties	= getPhysicalDeviceFormatProperties (vki, vkPhysDevice, m_params.src.image.format);
+		if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT))
+		{
+			TCU_THROW(NotSupportedError, "Format feature blit source not supported");
+		}
+
+		const VkFormatProperties	dstFormatProperties	= getPhysicalDeviceFormatProperties (vki, vkPhysDevice, m_params.dst.image.format);
+		if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT))
+		{
+			TCU_THROW(NotSupportedError, "Format feature blit destination not supported");
+		}
+
+		if (m_params.filter == VK_FILTER_LINEAR)
+		{
+			if (!(srcFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
+				TCU_THROW(NotSupportedError, "Source format feature sampled image filter linear not supported");
+			if (!(dstFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT))
+				TCU_THROW(NotSupportedError, "Destination format feature sampled image filter linear not supported");
+		}
+	}
+
 private:
 	TestParams				m_params;
 };
@@ -2591,8 +3334,8 @@ public:
 																			 const ResolveImageToImageOptions	options);
 	virtual tcu::TestStatus						iterate						(void);
 protected:
-	virtual tcu::TestStatus						checkTestResult				(tcu::ConstPixelBufferAccess result);
-	void										copyMSImageToMSImage		(void);
+	virtual tcu::TestStatus						checkTestResult				(tcu::ConstPixelBufferAccess result = tcu::ConstPixelBufferAccess());
+	void										copyMSImageToMSImage		(deUint32 copyArraySize);
 private:
 	Move<VkImage>								m_multisampledImage;
 	de::MovePtr<Allocation>						m_multisampledImageAlloc;
@@ -2607,18 +3350,14 @@ private:
 
 	virtual void								copyRegionToTextureLevel	(tcu::ConstPixelBufferAccess	src,
 																			 tcu::PixelBufferAccess			dst,
-																			 CopyRegion						region);
+																			 CopyRegion						region,
+																			 deUint32						mipLevel = 0u);
 };
 
 ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, const ResolveImageToImageOptions options)
 	: CopiesAndBlittingTestInstance	(context, params)
 	, m_options						(options)
 {
-	const VkSampleCountFlagBits	rasterizationSamples	= m_params.samples;
-
-	if (!(context.getDeviceProperties().limits.framebufferColorSampleCounts & rasterizationSamples))
-		throw tcu::NotSupportedError("Unsupported number of rasterization samples");
-
 	const InstanceInterface&	vki						= context.getInstanceInterface();
 	const DeviceInterface&		vk						= context.getDeviceInterface();
 	const VkPhysicalDevice		vkPhysDevice			= context.getPhysicalDevice();
@@ -2639,22 +3378,7 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 	Move<VkPipelineLayout>		pipelineLayout;
 	Move<VkPipeline>			graphicsPipeline;
 
-	VkImageFormatProperties properties;
-	if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.src.image.format,
-																				m_params.src.image.imageType,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
-		(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
-																				m_params.dst.image.format,
-																				m_params.dst.image.imageType,
-																				VK_IMAGE_TILING_OPTIMAL,
-																				VK_IMAGE_USAGE_TRANSFER_DST_BIT, 0,
-																				&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
-	{
-		TCU_THROW(NotSupportedError, "Format not supported");
-	}
+	const VkSampleCountFlagBits	rasterizationSamples	= m_params.samples;
 
 	// Create color image.
 	{
@@ -2662,7 +3386,7 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,									// VkStructureType			sType;
 			DE_NULL,																// const void*				pNext;
-			0u,																		// VkImageCreateFlags		flags;
+			getCreateFlags(m_params.src.image),										// VkImageCreateFlags		flags;
 			m_params.src.image.imageType,											// VkImageType				imageType;
 			m_params.src.image.format,												// VkFormat					format;
 			getExtent3D(m_params.src.image),										// VkExtent3D				extent;
@@ -2717,7 +3441,7 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 		{
 			VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,	// VkStructureType		sType;
 			DE_NULL,								// const void*			pNext;
-			0u,										// VkImageCreateFlags	flags;
+			getCreateFlags(m_params.dst.image),		// VkImageCreateFlags	flags;
 			m_params.dst.image.imageType,			// VkImageType			imageType;
 			m_params.dst.image.format,				// VkFormat				format;
 			getExtent3D(m_params.dst.image),		// VkExtent3D			extent;
@@ -2908,108 +3632,8 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 
 		// Create pipeline
 		{
-			const VkPipelineShaderStageCreateInfo			shaderStageParams[2]				=
-			{
-				{
-					VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,		// VkStructureType						sType;
-					DE_NULL,													// const void*							pNext;
-					0u,															// VkPipelineShaderStageCreateFlags		flags;
-					VK_SHADER_STAGE_VERTEX_BIT,									// VkShaderStageFlagBits				stage;
-					*vertexShaderModule,										// VkShaderModule						module;
-					"main",														// const char*							pName;
-					DE_NULL														// const VkSpecializationInfo*			pSpecializationInfo;
-				},
-				{
-					VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,		// VkStructureType						sType;
-					DE_NULL,													// const void*							pNext;
-					0u,															// VkPipelineShaderStageCreateFlags		flags;
-					VK_SHADER_STAGE_FRAGMENT_BIT,								// VkShaderStageFlagBits				stage;
-					*fragmentShaderModule,										// VkShaderModule						module;
-					"main",														// const char*							pName;
-					DE_NULL														// const VkSpecializationInfo*			pSpecializationInfo;
-				}
-			};
-
-			const VkVertexInputBindingDescription			vertexInputBindingDescription		=
-			{
-					0u,									// deUint32				binding;
-					sizeof(tcu::Vec4),					// deUint32				stride;
-					VK_VERTEX_INPUT_RATE_VERTEX			// VkVertexInputRate	inputRate;
-			};
-
-			const VkVertexInputAttributeDescription			vertexInputAttributeDescriptions[1]	=
-			{
-				{
-					0u,									// deUint32	location;
-					0u,									// deUint32	binding;
-					VK_FORMAT_R32G32B32A32_SFLOAT,		// VkFormat	format;
-					0u									// deUint32	offset;
-				}
-			};
-
-			const VkPipelineVertexInputStateCreateInfo		vertexInputStateParams				=
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,	// VkStructureType							sType;
-				DE_NULL,													// const void*								pNext;
-				0u,															// VkPipelineVertexInputStateCreateFlags	flags;
-				1u,															// deUint32									vertexBindingDescriptionCount;
-				&vertexInputBindingDescription,								// const VkVertexInputBindingDescription*	pVertexBindingDescriptions;
-				1u,															// deUint32									vertexAttributeDescriptionCount;
-				vertexInputAttributeDescriptions							// const VkVertexInputAttributeDescription*	pVertexAttributeDescriptions;
-			};
-
-			const VkPipelineInputAssemblyStateCreateInfo	inputAssemblyStateParams			=
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,	// VkStructureType							sType;
-				DE_NULL,														// const void*								pNext;
-				0u,																// VkPipelineInputAssemblyStateCreateFlags	flags;
-				VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,							// VkPrimitiveTopology						topology;
-				false															// VkBool32									primitiveRestartEnable;
-			};
-
-			const VkViewport	viewport	=
-			{
-				0.0f,									// float	x;
-				0.0f,									// float	y;
-				(float)m_params.src.image.extent.width,	// float	width;
-				(float)m_params.src.image.extent.height,// float	height;
-				0.0f,									// float	minDepth;
-				1.0f									// float	maxDepth;
-			};
-
-			const VkRect2D		scissor		=
-			{
-				{ 0, 0 },																// VkOffset2D	offset;
-				{ m_params.src.image.extent.width, m_params.src.image.extent.height }	// VkExtent2D	extent;
-			};
-
-			const VkPipelineViewportStateCreateInfo			viewportStateParams		=
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,	// VkStructureType						sType;
-				DE_NULL,												// const void*							pNext;
-				0u,														// VkPipelineViewportStateCreateFlags	flags;
-				1u,														// deUint32								viewportCount;
-				&viewport,												// const VkViewport*					pViewports;
-				1u,														// deUint32								scissorCount;
-				&scissor												// const VkRect2D*						pScissors;
-			};
-
-			const VkPipelineRasterizationStateCreateInfo	rasterStateParams		=
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,	// VkStructureType							sType;
-				DE_NULL,													// const void*								pNext;
-				0u,															// VkPipelineRasterizationStateCreateFlags	flags;
-				false,														// VkBool32									depthClampEnable;
-				false,														// VkBool32									rasterizerDiscardEnable;
-				VK_POLYGON_MODE_FILL,										// VkPolygonMode							polygonMode;
-				VK_CULL_MODE_NONE,											// VkCullModeFlags							cullMode;
-				VK_FRONT_FACE_COUNTER_CLOCKWISE,							// VkFrontFace								frontFace;
-				VK_FALSE,													// VkBool32									depthBiasEnable;
-				0.0f,														// float									depthBiasConstantFactor;
-				0.0f,														// float									depthBiasClamp;
-				0.0f,														// float									depthBiasSlopeFactor;
-				1.0f														// float									lineWidth;
-			};
+			const std::vector<VkViewport>	viewports	(1, makeViewport(m_params.src.image.extent));
+			const std::vector<VkRect2D>		scissors	(1, makeRect2D(m_params.src.image.extent));
 
 			const VkPipelineMultisampleStateCreateInfo	multisampleStateParams		=
 			{
@@ -3024,91 +3648,30 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 				VK_FALSE													// VkBool32									alphaToOneEnable;
 			};
 
-			const VkPipelineColorBlendAttachmentState	colorBlendAttachmentState	=
-			{
-				false,							// VkBool32			blendEnable;
-				VK_BLEND_FACTOR_ONE,			// VkBlend			srcBlendColor;
-				VK_BLEND_FACTOR_ZERO,			// VkBlend			destBlendColor;
-				VK_BLEND_OP_ADD,				// VkBlendOp		blendOpColor;
-				VK_BLEND_FACTOR_ONE,			// VkBlend			srcBlendAlpha;
-				VK_BLEND_FACTOR_ZERO,			// VkBlend			destBlendAlpha;
-				VK_BLEND_OP_ADD,				// VkBlendOp		blendOpAlpha;
-				(VK_COLOR_COMPONENT_R_BIT |
-				VK_COLOR_COMPONENT_G_BIT |
-				VK_COLOR_COMPONENT_B_BIT |
-				VK_COLOR_COMPONENT_A_BIT)		// VkChannelFlags	channelWriteMask;
-			};
-
-			const VkPipelineColorBlendStateCreateInfo	colorBlendStateParams	=
-			{
-				VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,	// VkStructureType								sType;
-				DE_NULL,													// const void*									pNext;
-				0u,															// VkPipelineColorBlendStateCreateFlags			flags;
-				false,														// VkBool32										logicOpEnable;
-				VK_LOGIC_OP_COPY,											// VkLogicOp									logicOp;
-				1u,															// deUint32										attachmentCount;
-				&colorBlendAttachmentState,									// const VkPipelineColorBlendAttachmentState*	pAttachments;
-				{ 0.0f, 0.0f, 0.0f, 0.0f }									// float										blendConstants[4];
-			};
-
-			const VkGraphicsPipelineCreateInfo			graphicsPipelineParams	=
-			{
-				VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,	// VkStructureType									sType;
-				DE_NULL,											// const void*										pNext;
-				0u,													// VkPipelineCreateFlags							flags;
-				2u,													// deUint32											stageCount;
-				shaderStageParams,									// const VkPipelineShaderStageCreateInfo*			pStages;
-				&vertexInputStateParams,							// const VkPipelineVertexInputStateCreateInfo*		pVertexInputState;
-				&inputAssemblyStateParams,							// const VkPipelineInputAssemblyStateCreateInfo*	pInputAssemblyState;
-				DE_NULL,											// const VkPipelineTessellationStateCreateInfo*		pTessellationState;
-				&viewportStateParams,								// const VkPipelineViewportStateCreateInfo*			pViewportState;
-				&rasterStateParams,									// const VkPipelineRasterizationStateCreateInfo*	pRasterizationState;
-				&multisampleStateParams,							// const VkPipelineMultisampleStateCreateInfo*		pMultisampleState;
-				DE_NULL,											// const VkPipelineDepthStencilStateCreateInfo*		pDepthStencilState;
-				&colorBlendStateParams,								// const VkPipelineColorBlendStateCreateInfo*		pColorBlendState;
-				DE_NULL,											// const VkPipelineDynamicStateCreateInfo*			pDynamicState;
-				*pipelineLayout,									// VkPipelineLayout									layout;
-				*renderPass,										// VkRenderPass										renderPass;
-				0u,													// deUint32											subpass;
-				0u,													// VkPipeline										basePipelineHandle;
-				0u													// deInt32											basePipelineIndex;
-			};
-
-			graphicsPipeline	= createGraphicsPipeline(vk, vkDevice, DE_NULL, &graphicsPipelineParams);
+			graphicsPipeline = makeGraphicsPipeline(vk,										// const DeviceInterface&                        vk
+													vkDevice,								// const VkDevice                                device
+													*pipelineLayout,						// const VkPipelineLayout                        pipelineLayout
+													*vertexShaderModule,					// const VkShaderModule                          vertexShaderModule
+													DE_NULL,								// const VkShaderModule                          tessellationControlModule
+													DE_NULL,								// const VkShaderModule                          tessellationEvalModule
+													DE_NULL,								// const VkShaderModule                          geometryShaderModule
+													*fragmentShaderModule,					// const VkShaderModule                          fragmentShaderModule
+													*renderPass,							// const VkRenderPass                            renderPass
+													viewports,								// const std::vector<VkViewport>&                viewports
+													scissors,								// const std::vector<VkRect2D>&                  scissors
+													VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,	// const VkPrimitiveTopology                     topology
+													0u,										// const deUint32                                subpass
+													0u,										// const deUint32                                patchControlPoints
+													DE_NULL,								// const VkPipelineVertexInputStateCreateInfo*   vertexInputStateCreateInfo
+													DE_NULL,								// const VkPipelineRasterizationStateCreateInfo* rasterizationStateCreateInfo
+													&multisampleStateParams);				// const VkPipelineMultisampleStateCreateInfo*   multisampleStateCreateInfo
 		}
 
 		// Create command buffer
 		{
-			const VkCommandBufferBeginInfo cmdBufferBeginInfo =
-			{
-				VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,	// VkStructureType					sType;
-				DE_NULL,										// const void*						pNext;
-				0u,												// VkCommandBufferUsageFlags		flags;
-				(const VkCommandBufferInheritanceInfo*)DE_NULL,
-			};
-
-			const VkClearValue clearValues[1] =
-			{
-				makeClearValueColorF32(0.0f, 0.0f, 1.0f, 1.0f),
-			};
-
-			const VkRenderPassBeginInfo renderPassBeginInfo =
-			{
-				VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,				// VkStructureType		sType;
-				DE_NULL,												// const void*			pNext;
-				*renderPass,											// VkRenderPass			renderPass;
-				*framebuffer,											// VkFramebuffer		framebuffer;
-				{
-					{ 0, 0 },
-					{ m_params.src.image.extent.width, m_params.src.image.extent.height }
-				},														// VkRect2D				renderArea;
-				1u,														// deUint32				clearValueCount;
-				clearValues												// const VkClearValue*	pClearValues;
-			};
-
-			VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+			beginCommandBuffer(vk, *m_cmdBuffer, 0u);
 			vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &srcImageBarrier);
-			vk.cmdBeginRenderPass(*m_cmdBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+			beginRenderPass(vk, *m_cmdBuffer, *renderPass, *framebuffer, makeRect2D(0, 0, m_params.src.image.extent.width, m_params.src.image.extent.height), tcu::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
 
 			const VkDeviceSize	vertexBufferOffset	= 0u;
 
@@ -3116,8 +3679,8 @@ ResolveImageToImage::ResolveImageToImage (Context& context, TestParams params, c
 			vk.cmdBindVertexBuffers(*m_cmdBuffer, 0, 1, &vertexBuffer.get(), &vertexBufferOffset);
 			vk.cmdDraw(*m_cmdBuffer, (deUint32)vertices.size(), 1, 0, 0);
 
-			vk.cmdEndRenderPass(*m_cmdBuffer);
-			VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+			endRenderPass(vk, *m_cmdBuffer);
+			endCommandBuffer(vk, *m_cmdBuffer);
 		}
 
 		// Queue submit.
@@ -3149,11 +3712,17 @@ tcu::TestStatus ResolveImageToImage::iterate (void)
 	generateBuffer(m_sourceTextureLevel->getAccess(), m_params.src.image.extent.width, m_params.src.image.extent.height, m_params.dst.image.extent.depth, FILL_MODE_MULTISAMPLE);
 	generateExpectedResult();
 
+	VkImage		sourceImage		= m_multisampledImage.get();
+	deUint32	sourceArraySize	= getArraySize(m_params.src.image);
+
 	switch (m_options)
 	{
-		case COPY_MS_IMAGE_TO_MS_IMAGE:
 		case COPY_MS_IMAGE_TO_ARRAY_MS_IMAGE:
-			copyMSImageToMSImage();
+			// Duplicate the multisampled image to a multisampled image array
+			sourceArraySize	= getArraySize(m_params.dst.image); // fall through
+		case COPY_MS_IMAGE_TO_MS_IMAGE:
+			copyMSImageToMSImage(sourceArraySize);
+			sourceImage	= m_multisampledCopyImage.get();
 			break;
 		default:
 			break;
@@ -3179,13 +3748,13 @@ tcu::TestStatus ResolveImageToImage::iterate (void)
 			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,		// VkImageLayout			newLayout;
 			VK_QUEUE_FAMILY_IGNORED,					// deUint32					srcQueueFamilyIndex;
 			VK_QUEUE_FAMILY_IGNORED,					// deUint32					dstQueueFamilyIndex;
-			m_multisampledImage.get(),					// VkImage					image;
+			sourceImage,								// VkImage					image;
 			{											// VkImageSubresourceRange	subresourceRange;
 				getAspectFlags(srcTcuFormat),		// VkImageAspectFlags	aspectMask;
 				0u,									// deUint32				baseMipLevel;
 				1u,									// deUint32				mipLevels;
 				0u,									// deUint32				baseArraySlice;
-				getArraySize(m_params.src.image)	// deUint32				arraySize;
+				sourceArraySize						// deUint32				arraySize;
 			}
 		},
 		// destination image
@@ -3229,19 +3798,11 @@ tcu::TestStatus ResolveImageToImage::iterate (void)
 		}
 	};
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, DE_LENGTH_OF_ARRAY(imageBarriers), imageBarriers);
-	vk.cmdResolveImage(*m_cmdBuffer, m_multisampledImage.get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_destination.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (deUint32)m_params.regions.size(), imageResolves.data());
+	vk.cmdResolveImage(*m_cmdBuffer, sourceImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_destination.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (deUint32)m_params.regions.size(), imageResolves.data());
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1, &postImageBarrier);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	endCommandBuffer(vk, *m_cmdBuffer);
 	submitCommandsAndWait(vk, vkDevice, queue, *m_cmdBuffer);
 
 	de::MovePtr<tcu::TextureLevel>	resultTextureLevel	= readImage(*m_destination, m_params.dst.image);
@@ -3251,7 +3812,7 @@ tcu::TestStatus ResolveImageToImage::iterate (void)
 
 tcu::TestStatus ResolveImageToImage::checkTestResult (tcu::ConstPixelBufferAccess result)
 {
-	const tcu::ConstPixelBufferAccess	expected		= m_expectedTextureLevel->getAccess();
+	const tcu::ConstPixelBufferAccess	expected		= m_expectedTextureLevel[0]->getAccess();
 	const float							fuzzyThreshold	= 0.01f;
 
 	for (int arrayLayerNdx = 0; arrayLayerNdx < (int)getArraySize(m_params.dst.image); ++arrayLayerNdx)
@@ -3265,8 +3826,10 @@ tcu::TestStatus ResolveImageToImage::checkTestResult (tcu::ConstPixelBufferAcces
 	return tcu::TestStatus::pass("CopiesAndBlitting test");
 }
 
-void ResolveImageToImage::copyRegionToTextureLevel(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region)
+void ResolveImageToImage::copyRegionToTextureLevel(tcu::ConstPixelBufferAccess src, tcu::PixelBufferAccess dst, CopyRegion region, deUint32 mipLevel)
 {
+	DE_UNREF(mipLevel);
+
 	VkOffset3D srcOffset	= region.imageResolve.srcOffset;
 			srcOffset.z		= region.imageResolve.srcSubresource.baseArrayLayer;
 	VkOffset3D dstOffset	= region.imageResolve.dstOffset;
@@ -3281,7 +3844,7 @@ void ResolveImageToImage::copyRegionToTextureLevel(tcu::ConstPixelBufferAccess s
 	tcu::copy(dstSubRegion, srcSubRegion);
 }
 
-void ResolveImageToImage::copyMSImageToMSImage (void)
+void ResolveImageToImage::copyMSImageToMSImage (deUint32 copyArraySize)
 {
 	const DeviceInterface&			vk					= m_context.getDeviceInterface();
 	const VkDevice					vkDevice			= m_context.getDevice();
@@ -3289,22 +3852,22 @@ void ResolveImageToImage::copyMSImageToMSImage (void)
 	const tcu::TextureFormat		srcTcuFormat		= mapVkFormat(m_params.src.image.format);
 	std::vector<VkImageCopy>		imageCopies;
 
-	for (deUint32 layerNdx = 0; layerNdx < getArraySize(m_params.dst.image); ++layerNdx)
+	for (deUint32 layerNdx = 0; layerNdx < copyArraySize; ++layerNdx)
 	{
 		const VkImageSubresourceLayers	sourceSubresourceLayers	=
 		{
 			getAspectFlags(srcTcuFormat),	// VkImageAspectFlags	aspectMask;
-			0u,								// uint32_t				mipLevel;
-			0u,								// uint32_t				baseArrayLayer;
-			1u								// uint32_t				layerCount;
+			0u,								// deUint32				mipLevel;
+			0u,								// deUint32				baseArrayLayer;
+			1u								// deUint32				layerCount;
 		};
 
 		const VkImageSubresourceLayers	destinationSubresourceLayers	=
 		{
 			getAspectFlags(srcTcuFormat),	// VkImageAspectFlags	aspectMask;//getAspectFlags(dstTcuFormat)
-			0u,								// uint32_t				mipLevel;
-			layerNdx,						// uint32_t				baseArrayLayer;
-			1u								// uint32_t				layerCount;
+			0u,								// deUint32				mipLevel;
+			layerNdx,						// deUint32				baseArrayLayer;
+			1u								// deUint32				layerCount;
 		};
 
 		const VkImageCopy				imageCopy	=
@@ -3355,13 +3918,13 @@ void ResolveImageToImage::copyMSImageToMSImage (void)
 				0u,									// deUint32				baseMipLevel;
 				1u,									// deUint32				mipLevels;
 				0u,									// deUint32				baseArraySlice;
-				getArraySize(m_params.dst.image)	// deUint32				arraySize;
+				copyArraySize						// deUint32				arraySize;
 			}
 		},
 	};
 
 	const VkImageMemoryBarrier	postImageBarriers		=
-	// source image
+	// destination image
 	{
 		VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,		// VkStructureType			sType;
 		DE_NULL,									// const void*				pNext;
@@ -3377,27 +3940,17 @@ void ResolveImageToImage::copyMSImageToMSImage (void)
 			0u,									// deUint32				baseMipLevel;
 			1u,									// deUint32				mipLevels;
 			0u,									// deUint32				baseArraySlice;
-			getArraySize(m_params.dst.image)	// deUint32				arraySize;
+			copyArraySize						// deUint32				arraySize;
 		}
 	};
 
-	const VkCommandBufferBeginInfo	cmdBufferBeginInfo	=
-	{
-		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,			// VkCommandBufferUsageFlags		flags;
-		(const VkCommandBufferInheritanceInfo*)DE_NULL,
-	};
-
-	VK_CHECK(vk.beginCommandBuffer(*m_cmdBuffer, &cmdBufferBeginInfo));
+	beginCommandBuffer(vk, *m_cmdBuffer);
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, DE_LENGTH_OF_ARRAY(imageBarriers), imageBarriers);
 	vk.cmdCopyImage(*m_cmdBuffer, m_multisampledImage.get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, m_multisampledCopyImage.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (deUint32)imageCopies.size(), imageCopies.data());
 	vk.cmdPipelineBarrier(*m_cmdBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, (VkDependencyFlags)0, 0, (const VkMemoryBarrier*)DE_NULL, 0, (const VkBufferMemoryBarrier*)DE_NULL, 1u, &postImageBarriers);
-	VK_CHECK(vk.endCommandBuffer(*m_cmdBuffer));
+	endCommandBuffer(vk, *m_cmdBuffer);
 
 	submitCommandsAndWait (vk, vkDevice, queue, *m_cmdBuffer);
-
-	m_multisampledImage = m_multisampledCopyImage;
 }
 
 class ResolveImageToImageTestCase : public vkt::TestCase
@@ -3411,13 +3964,40 @@ public:
 								: vkt::TestCase	(testCtx, name, description)
 								, m_params		(params)
 								, m_options		(options)
-							{}
-	virtual	void			initPrograms				(SourceCollections&		programCollection) const;
+	{}
+
+							virtual	void			initPrograms				(SourceCollections&		programCollection) const;
 
 	virtual TestInstance*	createInstance				(Context&				context) const
-							{
-								return new ResolveImageToImage(context, m_params, m_options);
-							}
+	{
+		return new ResolveImageToImage(context, m_params, m_options);
+	}
+
+	virtual void			checkSupport				(Context&				context) const
+	{
+		const VkSampleCountFlagBits	rasterizationSamples = m_params.samples;
+
+		if (!(context.getDeviceProperties().limits.framebufferColorSampleCounts & rasterizationSamples))
+			throw tcu::NotSupportedError("Unsupported number of rasterization samples");
+
+		VkImageFormatProperties properties;
+		if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.src.image.format,
+																					m_params.src.image.imageType,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED) ||
+			(context.getInstanceInterface().getPhysicalDeviceImageFormatProperties (context.getPhysicalDevice(),
+																					m_params.dst.image.format,
+																					m_params.dst.image.imageType,
+																					VK_IMAGE_TILING_OPTIMAL,
+																					VK_IMAGE_USAGE_TRANSFER_DST_BIT, 0,
+																					&properties) == VK_ERROR_FORMAT_NOT_SUPPORTED))
+		{
+			TCU_THROW(NotSupportedError, "Format not supported");
+		}
+	}
+
 private:
 	TestParams							m_params;
 	const ResolveImageToImageOptions	m_options;
@@ -3477,9 +4057,9 @@ const VkExtent3D				defaultHalfExtent		= {defaultHalfSize, defaultHalfSize, 1};
 const VkImageSubresourceLayers	defaultSourceLayer		=
 {
 	VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-	0u,							// uint32_t				mipLevel;
-	0u,							// uint32_t				baseArrayLayer;
-	1u,							// uint32_t				layerCount;
+	0u,							// deUint32				mipLevel;
+	0u,							// deUint32				baseArrayLayer;
+	1u,							// deUint32				layerCount;
 };
 
 void addImageToImageSimpleTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
@@ -3595,9 +4175,9 @@ void addImageToImageSimpleTests (tcu::TestCaseGroup* group, AllocationKind alloc
 			const VkImageSubresourceLayers  sourceLayer =
 			{
 				VK_IMAGE_ASPECT_DEPTH_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 			const VkImageCopy				testCopy	=
 			{
@@ -3633,9 +4213,9 @@ void addImageToImageSimpleTests (tcu::TestCaseGroup* group, AllocationKind alloc
 			const VkImageSubresourceLayers  sourceLayer =
 			{
 				VK_IMAGE_ASPECT_STENCIL_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,								// uint32_t				mipLevel;
-				0u,								// uint32_t				baseArrayLayer;
-				1u								// uint32_t				layerCount;
+				0u,								// deUint32				mipLevel;
+				0u,								// deUint32				baseArrayLayer;
+				1u								// deUint32				layerCount;
 			};
 			const VkImageCopy				testCopy	=
 			{
@@ -3713,14 +4293,22 @@ void addImageToImageAllFormatsColorSrcFormatTests (tcu::TestCaseGroup* group, Co
 	for (int dstFormatIndex = 0; testParams.compatibleFormats[dstFormatIndex] != VK_FORMAT_UNDEFINED; ++dstFormatIndex)
 	{
 		testParams.params.dst.image.format = testParams.compatibleFormats[dstFormatIndex];
-		if (!isSupportedByFramework(testParams.params.dst.image.format))
+
+		const VkFormat		srcFormat	= testParams.params.src.image.format;
+		const VkFormat		dstFormat	= testParams.params.dst.image.format;
+
+		if (!isSupportedByFramework(dstFormat) && !isCompressedFormat(dstFormat))
 			continue;
 
 		if (!isAllowedImageToImageAllFormatsColorSrcFormatTests(testParams))
 			continue;
 
-		const std::string description	= "Copy to destination format " + getFormatCaseName(testParams.params.dst.image.format);
-		addTestGroup(group, getFormatCaseName(testParams.params.dst.image.format), description, addImageToImageAllFormatsColorSrcFormatDstFormatTests, testParams.params);
+		if (isCompressedFormat(srcFormat) && isCompressedFormat(dstFormat))
+			if ((getBlockWidth(srcFormat) != getBlockWidth(dstFormat)) || (getBlockHeight(srcFormat) != getBlockHeight(dstFormat)))
+				continue;
+
+		const std::string	description	= "Copy to destination format " + getFormatCaseName(dstFormat);
+		addTestGroup(group, getFormatCaseName(dstFormat), description, addImageToImageAllFormatsColorSrcFormatDstFormatTests, testParams.params);
 	}
 }
 
@@ -3858,6 +4446,21 @@ const VkFormat	compatibleFormats64Bit[]	=
 	VK_FORMAT_R64_SINT,
 	VK_FORMAT_R64_SFLOAT,
 
+	VK_FORMAT_BC1_RGB_UNORM_BLOCK,
+	VK_FORMAT_BC1_RGB_SRGB_BLOCK,
+	VK_FORMAT_BC1_RGBA_UNORM_BLOCK,
+	VK_FORMAT_BC1_RGBA_SRGB_BLOCK,
+	VK_FORMAT_BC4_UNORM_BLOCK,
+	VK_FORMAT_BC4_SNORM_BLOCK,
+
+	VK_FORMAT_ETC2_R8G8B8_UNORM_BLOCK,
+	VK_FORMAT_ETC2_R8G8B8_SRGB_BLOCK,
+	VK_FORMAT_ETC2_R8G8B8A1_UNORM_BLOCK,
+	VK_FORMAT_ETC2_R8G8B8A1_SRGB_BLOCK,
+
+	VK_FORMAT_EAC_R11_UNORM_BLOCK,
+	VK_FORMAT_EAC_R11_SNORM_BLOCK,
+
 	VK_FORMAT_UNDEFINED
 };
 const VkFormat	compatibleFormats96Bit[]	=
@@ -3876,6 +4479,52 @@ const VkFormat	compatibleFormats128Bit[]	=
 	VK_FORMAT_R64G64_UINT,
 	VK_FORMAT_R64G64_SINT,
 	VK_FORMAT_R64G64_SFLOAT,
+
+	VK_FORMAT_BC2_UNORM_BLOCK,
+	VK_FORMAT_BC2_SRGB_BLOCK,
+	VK_FORMAT_BC3_UNORM_BLOCK,
+	VK_FORMAT_BC3_SRGB_BLOCK,
+	VK_FORMAT_BC5_UNORM_BLOCK,
+	VK_FORMAT_BC5_SNORM_BLOCK,
+	VK_FORMAT_BC6H_UFLOAT_BLOCK,
+	VK_FORMAT_BC6H_SFLOAT_BLOCK,
+	VK_FORMAT_BC7_UNORM_BLOCK,
+	VK_FORMAT_BC7_SRGB_BLOCK,
+
+	VK_FORMAT_ETC2_R8G8B8A8_UNORM_BLOCK,
+	VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK,
+
+	VK_FORMAT_EAC_R11G11_UNORM_BLOCK,
+	VK_FORMAT_EAC_R11G11_SNORM_BLOCK,
+
+	VK_FORMAT_ASTC_4x4_UNORM_BLOCK,
+	VK_FORMAT_ASTC_4x4_SRGB_BLOCK,
+	VK_FORMAT_ASTC_5x4_UNORM_BLOCK,
+	VK_FORMAT_ASTC_5x4_SRGB_BLOCK,
+	VK_FORMAT_ASTC_5x5_UNORM_BLOCK,
+	VK_FORMAT_ASTC_5x5_SRGB_BLOCK,
+	VK_FORMAT_ASTC_6x5_UNORM_BLOCK,
+	VK_FORMAT_ASTC_6x5_SRGB_BLOCK,
+	VK_FORMAT_ASTC_6x6_UNORM_BLOCK,
+	VK_FORMAT_ASTC_6x6_SRGB_BLOCK,
+	VK_FORMAT_ASTC_8x5_UNORM_BLOCK,
+	VK_FORMAT_ASTC_8x5_SRGB_BLOCK,
+	VK_FORMAT_ASTC_8x6_UNORM_BLOCK,
+	VK_FORMAT_ASTC_8x6_SRGB_BLOCK,
+	VK_FORMAT_ASTC_8x8_UNORM_BLOCK,
+	VK_FORMAT_ASTC_8x8_SRGB_BLOCK,
+	VK_FORMAT_ASTC_10x5_UNORM_BLOCK,
+	VK_FORMAT_ASTC_10x5_SRGB_BLOCK,
+	VK_FORMAT_ASTC_10x6_UNORM_BLOCK,
+	VK_FORMAT_ASTC_10x6_SRGB_BLOCK,
+	VK_FORMAT_ASTC_10x8_UNORM_BLOCK,
+	VK_FORMAT_ASTC_10x8_SRGB_BLOCK,
+	VK_FORMAT_ASTC_10x10_UNORM_BLOCK,
+	VK_FORMAT_ASTC_10x10_SRGB_BLOCK,
+	VK_FORMAT_ASTC_12x10_UNORM_BLOCK,
+	VK_FORMAT_ASTC_12x10_SRGB_BLOCK,
+	VK_FORMAT_ASTC_12x12_UNORM_BLOCK,
+	VK_FORMAT_ASTC_12x12_SRGB_BLOCK,
 
 	VK_FORMAT_UNDEFINED
 };
@@ -3907,7 +4556,7 @@ const VkFormat*	colorImageFormatsToTest[]	=
 	compatibleFormats96Bit,
 	compatibleFormats128Bit,
 	compatibleFormats192Bit,
-	compatibleFormats256Bit,
+	compatibleFormats256Bit
 };
 
 const VkFormat	dedicatedAllocationImageToImageFormatsToTest[]	=
@@ -3993,7 +4642,7 @@ void addImageToImageAllFormatsColorTests (tcu::TestCaseGroup* group, AllocationK
 		for (int srcFormatIndex = 0; compatibleFormats[srcFormatIndex] != VK_FORMAT_UNDEFINED; ++srcFormatIndex)
 		{
 			params.src.image.format = compatibleFormats[srcFormatIndex];
-			if (!isSupportedByFramework(params.src.image.format))
+			if (!isSupportedByFramework(params.src.image.format) && !isCompressedFormat(params.src.image.format))
 				continue;
 
 			CopyColorTestParams	testParams;
@@ -4135,17 +4784,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				slicesLayersNdx,			// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				slicesLayersNdx,			// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageCopy				testCopy	=
@@ -4185,17 +4834,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				slicesLayersNdx,			// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				slicesLayersNdx,			// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageCopy				testCopy	=
@@ -4235,17 +4884,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0,							// uint32_t				baseArrayLayer;
-				slicesLayers				// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0,							// deUint32				baseArrayLayer;
+				slicesLayers				// deUint32				layerCount;
 			};
 
 			const VkImageCopy				testCopy	=
@@ -4284,17 +4933,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				slicesLayers				// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				slicesLayers				// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageCopy				testCopy	=
@@ -4303,7 +4952,7 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 				{0, 0, 0},						// VkOffset3D				srcOffset;
 				destinationLayer,				// VkImageSubresourceLayers	dstSubresource;
 				{0, 0, 0},						// VkOffset3D				dstOffset;
-				params2DTo3D.dst.image.extent,	// VkExtent3D				extent;
+				params2DTo3D.src.image.extent,	// VkExtent3D				extent;
 			};
 
 			CopyRegion	imageCopy;
@@ -4338,17 +4987,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 					VK_IMAGE_ASPECT_COLOR_BIT,		// VkImageAspectFlags	aspectMask;
-					0u,								// uint32_t				mipLevel;
-					slicesLayersNdx,				// uint32_t				baseArrayLayer;
-					1u								// uint32_t				layerCount;
+					0u,								// deUint32				mipLevel;
+					slicesLayersNdx,				// deUint32				baseArrayLayer;
+					1u								// deUint32				layerCount;
 			};
 
 
@@ -4395,17 +5044,17 @@ void addImageToImage3dImagesTests (tcu::TestCaseGroup* group, AllocationKind all
 			const VkImageSubresourceLayers	sourceLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				slicesLayersNdx,			// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				slicesLayersNdx,			// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageSubresourceLayers	destinationLayer	=
 			{
 				VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-				0u,							// uint32_t				mipLevel;
-				0u,							// uint32_t				baseArrayLayer;
-				1u							// uint32_t				layerCount;
+				0u,							// deUint32				mipLevel;
+				0u,							// deUint32				baseArrayLayer;
+				1u							// deUint32				layerCount;
 			};
 
 			const VkImageCopy				testCopy	=
@@ -4454,8 +5103,8 @@ void addImageToBufferTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		const VkBufferImageCopy	bufferImageCopy	=
 		{
 			0u,											// VkDeviceSize				bufferOffset;
-			0u,											// uint32_t					bufferRowLength;
-			0u,											// uint32_t					bufferImageHeight;
+			0u,											// deUint32					bufferRowLength;
+			0u,											// deUint32					bufferImageHeight;
 			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
 			{0, 0, 0},									// VkOffset3D				imageOffset;
 			defaultExtent								// VkExtent3D				imageExtent;
@@ -4480,8 +5129,8 @@ void addImageToBufferTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		const VkBufferImageCopy	bufferImageCopy	=
 		{
 			defaultSize * defaultHalfSize,				// VkDeviceSize				bufferOffset;
-			0u,											// uint32_t					bufferRowLength;
-			0u,											// uint32_t					bufferImageHeight;
+			0u,											// deUint32					bufferRowLength;
+			0u,											// deUint32					bufferImageHeight;
 			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
 			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
 			defaultHalfExtent							// VkExtent3D				imageExtent;
@@ -4520,8 +5169,8 @@ void addImageToBufferTests (tcu::TestCaseGroup* group, AllocationKind allocation
 			const VkBufferImageCopy	bufferImageCopy		=
 			{
 				offset,						// VkDeviceSize				bufferOffset;
-				bufferRowLength,			// uint32_t					bufferRowLength;
-				bufferImageHeight,			// uint32_t					bufferImageHeight;
+				bufferRowLength,			// deUint32					bufferRowLength;
+				bufferImageHeight,			// deUint32					bufferImageHeight;
 				defaultSourceLayer,			// VkImageSubresourceLayers	imageSubresource;
 				{0, 0, 0},					// VkOffset3D				imageOffset;
 				imageExtent					// VkExtent3D				imageExtent;
@@ -4531,6 +5180,58 @@ void addImageToBufferTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		}
 
 		group->addChild(new CopyImageToBufferTestCase(testCtx, "regions", "Copy from image to buffer with multiple regions", params));
+	}
+
+	{
+		TestParams				params;
+		params.src.image.imageType			= VK_IMAGE_TYPE_2D;
+		params.src.image.format				= VK_FORMAT_R8G8B8A8_UNORM;
+		params.src.image.extent				= defaultExtent;
+		params.src.image.operationLayout	= VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		params.dst.buffer.size				= (defaultHalfSize - 1u) * defaultSize + defaultHalfSize;
+		params.allocationKind				= allocationKind;
+
+		const VkBufferImageCopy	bufferImageCopy	=
+		{
+			0u,											// VkDeviceSize				bufferOffset;
+			defaultSize,								// deUint32					bufferRowLength;
+			defaultSize,								// deUint32					bufferImageHeight;
+			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
+			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
+			defaultHalfExtent							// VkExtent3D				imageExtent;
+		};
+		CopyRegion				copyRegion;
+		copyRegion.bufferImageCopy	= bufferImageCopy;
+
+		params.regions.push_back(copyRegion);
+
+		group->addChild(new CopyImageToBufferTestCase(testCtx, "tightly_sized_buffer", "Copy from image to a buffer that is just large enough to contain the data", params));
+	}
+
+	{
+		TestParams				params;
+		params.src.image.imageType			= VK_IMAGE_TYPE_2D;
+		params.src.image.format				= VK_FORMAT_R8G8B8A8_UNORM;
+		params.src.image.extent				= defaultExtent;
+		params.src.image.operationLayout	= VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		params.dst.buffer.size				= (defaultHalfSize - 1u) * defaultSize + defaultHalfSize + defaultFourthSize;
+		params.allocationKind				= allocationKind;
+
+		const VkBufferImageCopy	bufferImageCopy	=
+		{
+			defaultFourthSize,							// VkDeviceSize				bufferOffset;
+			defaultSize,								// deUint32					bufferRowLength;
+			defaultSize,								// deUint32					bufferImageHeight;
+			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
+			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
+			defaultHalfExtent							// VkExtent3D				imageExtent;
+		};
+		CopyRegion				copyRegion;
+		copyRegion.bufferImageCopy	= bufferImageCopy;
+
+		params.regions.push_back(copyRegion);
+
+		group->addChild(new CopyImageToBufferTestCase(testCtx, "tightly_sized_buffer_offset", "Copy from image to a buffer that is just large enough to contain the data", params));
 	}
 }
 
@@ -4550,8 +5251,8 @@ void addBufferToImageTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		const VkBufferImageCopy	bufferImageCopy	=
 		{
 			0u,											// VkDeviceSize				bufferOffset;
-			0u,											// uint32_t					bufferRowLength;
-			0u,											// uint32_t					bufferImageHeight;
+			0u,											// deUint32					bufferRowLength;
+			0u,											// deUint32					bufferImageHeight;
 			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
 			{0, 0, 0},									// VkOffset3D				imageOffset;
 			defaultExtent								// VkExtent3D				imageExtent;
@@ -4580,8 +5281,8 @@ void addBufferToImageTests (tcu::TestCaseGroup* group, AllocationKind allocation
 			const VkBufferImageCopy	bufferImageCopy	=
 			{
 				0u,																// VkDeviceSize				bufferOffset;
-				0u,																// uint32_t					bufferRowLength;
-				0u,																// uint32_t					bufferImageHeight;
+				0u,																// deUint32					bufferRowLength;
+				0u,																// deUint32					bufferImageHeight;
 				defaultSourceLayer,												// VkImageSubresourceLayers	imageSubresource;
 				{offset, defaultHalfSize, 0},									// VkOffset3D				imageOffset;
 				{defaultFourthSize / divisor, defaultFourthSize / divisor, 1}	// VkExtent3D				imageExtent;
@@ -4605,8 +5306,8 @@ void addBufferToImageTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		const VkBufferImageCopy	bufferImageCopy	=
 		{
 			defaultFourthSize,							// VkDeviceSize				bufferOffset;
-			defaultHalfSize + defaultFourthSize,		// uint32_t					bufferRowLength;
-			defaultHalfSize + defaultFourthSize,		// uint32_t					bufferImageHeight;
+			defaultHalfSize + defaultFourthSize,		// deUint32					bufferRowLength;
+			defaultHalfSize + defaultFourthSize,		// deUint32					bufferImageHeight;
 			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
 			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
 			defaultHalfExtent							// VkExtent3D				imageExtent;
@@ -4617,6 +5318,58 @@ void addBufferToImageTests (tcu::TestCaseGroup* group, AllocationKind allocation
 		params.regions.push_back(copyRegion);
 
 		group->addChild(new CopyBufferToImageTestCase(testCtx, "buffer_offset", "Copy from buffer to image with buffer offset", params));
+	}
+
+	{
+		TestParams				params;
+		params.src.buffer.size				= (defaultHalfSize - 1u) * defaultSize + defaultHalfSize;
+		params.dst.image.imageType			= VK_IMAGE_TYPE_2D;
+		params.dst.image.format				= VK_FORMAT_R8G8B8A8_UNORM;
+		params.dst.image.extent				= defaultExtent;
+		params.dst.image.operationLayout	= VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+		params.allocationKind				= allocationKind;
+
+		const VkBufferImageCopy	bufferImageCopy	=
+		{
+			0u,											// VkDeviceSize				bufferOffset;
+			defaultSize,								// deUint32					bufferRowLength;
+			defaultSize,								// deUint32					bufferImageHeight;
+			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
+			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
+			defaultHalfExtent							// VkExtent3D				imageExtent;
+		};
+		CopyRegion				copyRegion;
+		copyRegion.bufferImageCopy	= bufferImageCopy;
+
+		params.regions.push_back(copyRegion);
+
+		group->addChild(new CopyBufferToImageTestCase(testCtx, "tightly_sized_buffer", "Copy from buffer that is just large enough to contain the accessed elements", params));
+	}
+
+	{
+		TestParams				params;
+		params.src.buffer.size				= (defaultHalfSize - 1u) * defaultSize + defaultHalfSize + defaultFourthSize;
+		params.dst.image.imageType			= VK_IMAGE_TYPE_2D;
+		params.dst.image.format				= VK_FORMAT_R8G8B8A8_UNORM;
+		params.dst.image.extent				= defaultExtent;
+		params.dst.image.operationLayout	= VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+		params.allocationKind				= allocationKind;
+
+		const VkBufferImageCopy	bufferImageCopy	=
+		{
+			defaultFourthSize,							// VkDeviceSize				bufferOffset;
+			defaultSize,								// deUint32					bufferRowLength;
+			defaultSize,								// deUint32					bufferImageHeight;
+			defaultSourceLayer,							// VkImageSubresourceLayers	imageSubresource;
+			{defaultFourthSize, defaultFourthSize, 0},	// VkOffset3D				imageOffset;
+			defaultHalfExtent							// VkExtent3D				imageExtent;
+		};
+		CopyRegion				copyRegion;
+		copyRegion.bufferImageCopy	= bufferImageCopy;
+
+		params.regions.push_back(copyRegion);
+
+		group->addChild(new CopyBufferToImageTestCase(testCtx, "tightly_sized_buffer_offset", "Copy from buffer that is just large enough to contain the accessed elements", params));
 	}
 }
 
@@ -4644,6 +5397,7 @@ void addBufferToBufferTests (tcu::TestCaseGroup* group, AllocationKind allocatio
 		group->addChild(new BufferToBufferTestCase(testCtx, "whole", "Whole buffer", params));
 	}
 
+	// Filter is VK_FILTER_NEAREST.
 	{
 		TestParams			params;
 		params.src.buffer.size	= defaultFourthSize;
@@ -4730,15 +5484,15 @@ void addBlittingImageSimpleWholeTests (tcu::TestCaseGroup* group, AllocationKind
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format = VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format = VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format = VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -4747,15 +5501,15 @@ void addBlittingImageSimpleWholeTests (tcu::TestCaseGroup* group, AllocationKind
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format = VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format = VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format = VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -4799,15 +5553,15 @@ void addBlittingImageSimpleMirrorXYTests (tcu::TestCaseGroup* group, AllocationK
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -4816,15 +5570,15 @@ void addBlittingImageSimpleMirrorXYTests (tcu::TestCaseGroup* group, AllocationK
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -4868,15 +5622,15 @@ void addBlittingImageSimpleMirrorXTests (tcu::TestCaseGroup* group, AllocationKi
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -4885,15 +5639,15 @@ void addBlittingImageSimpleMirrorXTests (tcu::TestCaseGroup* group, AllocationKi
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -4937,15 +5691,15 @@ void addBlittingImageSimpleMirrorYTests (tcu::TestCaseGroup* group, AllocationKi
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -4954,15 +5708,15 @@ void addBlittingImageSimpleMirrorYTests (tcu::TestCaseGroup* group, AllocationKi
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5017,7 +5771,6 @@ void addBlittingImageSimpleMirrorSubregionsTests (tcu::TestCaseGroup* group, All
 				{defaultSize, 0, 1}
 			}					// VkOffset3D				dstOffset[2];
 		};
-
 		CopyRegion	region;
 		region.imageBlit = imageBlit;
 		params.regions.push_back(region);
@@ -5073,15 +5826,15 @@ void addBlittingImageSimpleMirrorSubregionsTests (tcu::TestCaseGroup* group, All
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -5090,15 +5843,15 @@ void addBlittingImageSimpleMirrorSubregionsTests (tcu::TestCaseGroup* group, All
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5142,15 +5895,15 @@ void addBlittingImageSimpleScalingWhole1Tests (tcu::TestCaseGroup* group, Alloca
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -5159,15 +5912,15 @@ void addBlittingImageSimpleScalingWhole1Tests (tcu::TestCaseGroup* group, Alloca
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)" );
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5211,15 +5964,15 @@ void addBlittingImageSimpleScalingWhole2Tests (tcu::TestCaseGroup* group, Alloca
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -5228,15 +5981,15 @@ void addBlittingImageSimpleScalingWhole2Tests (tcu::TestCaseGroup* group, Alloca
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5280,15 +6033,15 @@ void addBlittingImageSimpleScalingAndOffsetTests (tcu::TestCaseGroup* group, All
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -5297,15 +6050,15 @@ void addBlittingImageSimpleScalingAndOffsetTests (tcu::TestCaseGroup* group, All
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5351,16 +6104,16 @@ void addBlittingImageSimpleWithoutScalingPartialTests (tcu::TestCaseGroup* group
 		const std::string description	= "Nearest filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "nearest", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "nearest", description, params));
 
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_nearest", descriptionOfRGBAToBGRA, params));
 	}
 
 	// Filter is VK_FILTER_LINEAR.
@@ -5369,15 +6122,15 @@ void addBlittingImageSimpleWithoutScalingPartialTests (tcu::TestCaseGroup* group
 		const std::string description	= "Linear filter";
 
 		params.dst.image.format	= VK_FORMAT_R8G8B8A8_UNORM;
-		group->addChild(new BlittingTestCase(testCtx, "linear", description, params));
+		group->addChild(new BlitImageTestCase(testCtx, "linear", description, params));
 
 		params.dst.image.format	= VK_FORMAT_R32_SFLOAT;
 		const std::string	descriptionOfRGBAToR32	(description + " and different formats (R8G8B8A8 -> R32)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToR32, params));
 
 		params.dst.image.format	= VK_FORMAT_B8G8R8A8_UNORM;
 		const std::string	descriptionOfRGBAToBGRA	(description + " and different formats (R8G8B8A8 -> B8G8R8A8)");
-		group->addChild(new BlittingTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
+		group->addChild(new BlitImageTestCase(testCtx, getFormatCaseName(params.dst.image.format) + "_linear", descriptionOfRGBAToBGRA, params));
 	}
 }
 
@@ -5445,12 +6198,12 @@ void addBlittingImageAllFormatsColorSrcFormatDstFormatTests (tcu::TestCaseGroup*
 												  getImageLayoutCaseName(testParams.params.dst.image.operationLayout);
 			const std::string description		= "Blit from layout " + getImageLayoutCaseName(testParams.params.src.image.operationLayout) +
 												  " to " + getImageLayoutCaseName(testParams.params.dst.image.operationLayout);
-			group->addChild(new BlittingTestCase(testCtx, testName + "_nearest", description, testParams.params));
+			group->addChild(new BlitImageTestCase(testCtx, testName + "_nearest", description, testParams.params));
 
 			if (!testParams.onlyNearest)
 			{
 				testParams.params.filter		= VK_FILTER_LINEAR;
-				group->addChild(new BlittingTestCase(testCtx, testName + "_linear", description, testParams.params));
+				group->addChild(new BlitImageTestCase(testCtx, testName + "_linear", description, testParams.params));
 			}
 		}
 	}
@@ -5598,8 +6351,8 @@ const VkFormat	compatibleFormatsFloats[]	=
 	VK_FORMAT_R64G64_SFLOAT,
 	VK_FORMAT_R64G64B64_SFLOAT,
 	VK_FORMAT_R64G64B64A64_SFLOAT,
-//	VK_FORMAT_B10G11R11_UFLOAT_PACK32,
-//	VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
+	VK_FORMAT_B10G11R11_UFLOAT_PACK32,
+	VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
 //	VK_FORMAT_BC1_RGB_UNORM_BLOCK,
 //	VK_FORMAT_BC1_RGBA_UNORM_BLOCK,
 //	VK_FORMAT_BC2_UNORM_BLOCK,
@@ -5806,7 +6559,7 @@ void addBlittingImageAllFormatsDepthStencilFormatsTests (tcu::TestCaseGroup* gro
 			const std::string description	= "Blit from " + getImageLayoutCaseName(params.src.image.operationLayout) +
 											  " to " + getImageLayoutCaseName(params.dst.image.operationLayout);
 
-			group->addChild(new BlittingTestCase(group->getTestContext(), testName + "_nearest", description, params));
+			group->addChild(new BlitImageTestCase(group->getTestContext(), testName + "_nearest", description, params));
 		}
 	}
 }
@@ -5912,10 +6665,317 @@ void addBlittingImageAllFormatsDepthStencilTests (tcu::TestCaseGroup* group, All
 	}
 }
 
+void addBlittingImageAllFormatsMipmapFormatTests (tcu::TestCaseGroup* group, BlitColorTestParams testParams)
+{
+	tcu::TestContext& testCtx				= group->getTestContext();
+
+	const VkImageLayout blitSrcLayouts[]	=
+	{
+		VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+		VK_IMAGE_LAYOUT_GENERAL
+	};
+	const VkImageLayout blitDstLayouts[]	=
+	{
+		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+		VK_IMAGE_LAYOUT_GENERAL
+	};
+
+	for (int srcLayoutNdx = 0u; srcLayoutNdx < DE_LENGTH_OF_ARRAY(blitSrcLayouts); ++srcLayoutNdx)
+	{
+		testParams.params.src.image.operationLayout = blitSrcLayouts[srcLayoutNdx];
+		for (int dstLayoutNdx = 0u; dstLayoutNdx < DE_LENGTH_OF_ARRAY(blitDstLayouts); ++dstLayoutNdx)
+		{
+			testParams.params.dst.image.operationLayout = blitDstLayouts[dstLayoutNdx];
+
+			testParams.params.filter			= VK_FILTER_NEAREST;
+			const std::string testName			= getImageLayoutCaseName(testParams.params.src.image.operationLayout) + "_" +
+												  getImageLayoutCaseName(testParams.params.dst.image.operationLayout);
+			const std::string description		= "Blit from layout " + getImageLayoutCaseName(testParams.params.src.image.operationLayout) +
+												  " to " + getImageLayoutCaseName(testParams.params.dst.image.operationLayout);
+			group->addChild(new BlitMipmapTestCase(testCtx, testName + "_nearest", description, testParams.params));
+
+			if (!testParams.onlyNearest)
+			{
+				testParams.params.filter		= VK_FILTER_LINEAR;
+				group->addChild(new BlitMipmapTestCase(testCtx, testName + "_linear", description, testParams.params));
+			}
+		}
+	}
+}
+
+void addBlittingImageAllFormatsBaseLevelMipmapTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
+{
+	const struct
+	{
+		const VkFormat* const	compatibleFormats;
+		const bool				onlyNearest;
+	}	colorImageFormatsToTestBlit[]			=
+	{
+		{ compatibleFormatsUInts,	true	},
+		{ compatibleFormatsSInts,	true	},
+		{ compatibleFormatsFloats,	false	},
+		{ compatibleFormatsSrgb,	false	},
+	};
+
+	const int	numOfColorImageFormatsToTest	= DE_LENGTH_OF_ARRAY(colorImageFormatsToTestBlit);
+
+	const int	layerCountsToTest[]				=
+	{
+		1,
+		6
+	};
+
+	TestParams	params;
+	params.src.image.imageType	= VK_IMAGE_TYPE_2D;
+	params.src.image.extent		= defaultExtent;
+	params.dst.image.imageType	= VK_IMAGE_TYPE_2D;
+	params.dst.image.extent		= defaultExtent;
+	params.allocationKind		= allocationKind;
+	params.mipLevels			= deLog2Floor32(deMinu32(defaultExtent.width, defaultExtent.height)) + 1u;
+	params.singleCommand		= DE_TRUE;
+
+	CopyRegion	region;
+	for (deUint32 mipLevelNdx = 0u; mipLevelNdx < params.mipLevels; mipLevelNdx++)
+	{
+		VkImageSubresourceLayers	destLayer	= defaultSourceLayer;
+		destLayer.mipLevel = mipLevelNdx;
+
+		const VkImageBlit			imageBlit	=
+		{
+			defaultSourceLayer,	// VkImageSubresourceLayers	srcSubresource;
+			{
+				{0, 0, 0},
+				{defaultSize, defaultSize, 1}
+			},					// VkOffset3D					srcOffsets[2];
+
+			destLayer,			// VkImageSubresourceLayers	dstSubresource;
+			{
+				{0, 0, 0},
+				{defaultSize >> mipLevelNdx, defaultSize >> mipLevelNdx, 1}
+			}					// VkOffset3D					dstOffset[2];
+		};
+		region.imageBlit	= imageBlit;
+		params.regions.push_back(region);
+	}
+
+	if (allocationKind == ALLOCATION_KIND_DEDICATED)
+	{
+		const int numOfColorImageFormatsToTestFilter = DE_LENGTH_OF_ARRAY(dedicatedAllocationBlittingFormatsToTest);
+		for (int compatibleFormatsIndex = 0; compatibleFormatsIndex < numOfColorImageFormatsToTestFilter; ++compatibleFormatsIndex)
+			dedicatedAllocationBlittingFormatsToTestSet.insert(dedicatedAllocationBlittingFormatsToTest[compatibleFormatsIndex]);
+	}
+
+	for (int layerCountIndex = 0; layerCountIndex < DE_LENGTH_OF_ARRAY(layerCountsToTest); layerCountIndex++)
+	{
+		const int						layerCount		= layerCountsToTest[layerCountIndex];
+		const std::string				layerGroupName	= "layercount_" + de::toString(layerCount);
+		const std::string				layerGroupDesc	= "Blit mipmaps with layerCount = " + de::toString(layerCount);
+
+		de::MovePtr<tcu::TestCaseGroup>	layerCountGroup	(new tcu::TestCaseGroup(group->getTestContext(), layerGroupName.c_str(), layerGroupDesc.c_str()));
+
+		for (int compatibleFormatsIndex = 0; compatibleFormatsIndex < numOfColorImageFormatsToTest; ++compatibleFormatsIndex)
+		{
+			const VkFormat*	compatibleFormats	= colorImageFormatsToTestBlit[compatibleFormatsIndex].compatibleFormats;
+			const bool		onlyNearest			= colorImageFormatsToTestBlit[compatibleFormatsIndex].onlyNearest;
+
+			for (int srcFormatIndex = 0; compatibleFormats[srcFormatIndex] != VK_FORMAT_UNDEFINED; ++srcFormatIndex)
+			{
+				params.src.image.format	= compatibleFormats[srcFormatIndex];
+				params.dst.image.format	= compatibleFormats[srcFormatIndex];
+
+				if (!isSupportedByFramework(params.src.image.format))
+					continue;
+
+				const std::string description	= "Blit source format " + getFormatCaseName(params.src.image.format);
+
+				BlitColorTestParams testParams;
+				testParams.params				= params;
+				testParams.compatibleFormats	= compatibleFormats;
+				testParams.onlyNearest			= onlyNearest;
+
+				testParams.params.src.image.extent.depth = layerCount;
+				testParams.params.dst.image.extent.depth = layerCount;
+
+				for (size_t regionNdx = 0; regionNdx < testParams.params.regions.size(); regionNdx++)
+				{
+					testParams.params.regions[regionNdx].imageBlit.srcSubresource.layerCount = layerCount;
+					testParams.params.regions[regionNdx].imageBlit.dstSubresource.layerCount = layerCount;
+				}
+
+				addTestGroup(layerCountGroup.get(), getFormatCaseName(params.src.image.format), description, addBlittingImageAllFormatsMipmapFormatTests, testParams);
+			}
+		}
+		group->addChild(layerCountGroup.release());
+	}
+}
+
+void addBlittingImageAllFormatsPreviousLevelMipmapTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
+{
+	const struct
+	{
+		const VkFormat* const	compatibleFormats;
+		const bool				onlyNearest;
+	}	colorImageFormatsToTestBlit[]			=
+	{
+		{ compatibleFormatsUInts,	true	},
+		{ compatibleFormatsSInts,	true	},
+		{ compatibleFormatsFloats,	false	},
+		{ compatibleFormatsSrgb,	false	},
+	};
+
+	const int	numOfColorImageFormatsToTest	= DE_LENGTH_OF_ARRAY(colorImageFormatsToTestBlit);
+
+	const int	layerCountsToTest[]				=
+	{
+		1,
+		6
+	};
+
+	TestParams	params;
+	params.src.image.imageType	= VK_IMAGE_TYPE_2D;
+	params.src.image.extent		= defaultExtent;
+	params.dst.image.imageType	= VK_IMAGE_TYPE_2D;
+	params.dst.image.extent		= defaultExtent;
+	params.allocationKind		= allocationKind;
+	params.mipLevels			= deLog2Floor32(deMinu32(defaultExtent.width, defaultExtent.height)) + 1u;
+	params.singleCommand		= DE_FALSE;
+
+	CopyRegion	region;
+	for (deUint32 mipLevelNdx = 1u; mipLevelNdx < params.mipLevels; mipLevelNdx++)
+	{
+		VkImageSubresourceLayers	srcLayer	= defaultSourceLayer;
+		VkImageSubresourceLayers	destLayer	= defaultSourceLayer;
+
+		srcLayer.mipLevel	= mipLevelNdx - 1u;
+		destLayer.mipLevel	= mipLevelNdx;
+
+		const VkImageBlit			imageBlit	=
+		{
+			srcLayer,			// VkImageSubresourceLayers	srcSubresource;
+			{
+				{0, 0, 0},
+				{defaultSize >> (mipLevelNdx - 1u), defaultSize >> (mipLevelNdx - 1u), 1}
+			},					// VkOffset3D					srcOffsets[2];
+
+			destLayer,			// VkImageSubresourceLayers	dstSubresource;
+			{
+				{0, 0, 0},
+				{defaultSize >> mipLevelNdx, defaultSize >> mipLevelNdx, 1}
+			}					// VkOffset3D					dstOffset[2];
+		};
+		region.imageBlit	= imageBlit;
+		params.regions.push_back(region);
+	}
+
+	if (allocationKind == ALLOCATION_KIND_DEDICATED)
+	{
+		const int numOfColorImageFormatsToTestFilter = DE_LENGTH_OF_ARRAY(dedicatedAllocationBlittingFormatsToTest);
+		for (int compatibleFormatsIndex = 0; compatibleFormatsIndex < numOfColorImageFormatsToTestFilter; ++compatibleFormatsIndex)
+			dedicatedAllocationBlittingFormatsToTestSet.insert(dedicatedAllocationBlittingFormatsToTest[compatibleFormatsIndex]);
+	}
+
+	for (int layerCountIndex = 0; layerCountIndex < DE_LENGTH_OF_ARRAY(layerCountsToTest); layerCountIndex++)
+	{
+		const int						layerCount		= layerCountsToTest[layerCountIndex];
+		const std::string				layerGroupName	= "layercount_" + de::toString(layerCount);
+		const std::string				layerGroupDesc	= "Blit mipmaps with layerCount = " + de::toString(layerCount);
+
+		de::MovePtr<tcu::TestCaseGroup>	layerCountGroup	(new tcu::TestCaseGroup(group->getTestContext(), layerGroupName.c_str(), layerGroupDesc.c_str()));
+
+		for (int compatibleFormatsIndex = 0; compatibleFormatsIndex < numOfColorImageFormatsToTest; ++compatibleFormatsIndex)
+		{
+			const VkFormat*	compatibleFormats	= colorImageFormatsToTestBlit[compatibleFormatsIndex].compatibleFormats;
+			const bool		onlyNearest			= colorImageFormatsToTestBlit[compatibleFormatsIndex].onlyNearest;
+
+			for (int srcFormatIndex = 0; compatibleFormats[srcFormatIndex] != VK_FORMAT_UNDEFINED; ++srcFormatIndex)
+			{
+				params.src.image.format						= compatibleFormats[srcFormatIndex];
+				params.dst.image.format						= compatibleFormats[srcFormatIndex];
+
+				if (!isSupportedByFramework(params.src.image.format))
+					continue;
+
+				const std::string	description				= "Blit source format " + getFormatCaseName(params.src.image.format);
+
+				BlitColorTestParams	testParams;
+				testParams.params							= params;
+				testParams.compatibleFormats				= compatibleFormats;
+				testParams.onlyNearest						= onlyNearest;
+
+				testParams.params.src.image.extent.depth	= layerCount;
+				testParams.params.dst.image.extent.depth	= layerCount;
+
+				for (size_t regionNdx = 0; regionNdx < testParams.params.regions.size(); regionNdx++)
+				{
+					testParams.params.regions[regionNdx].imageBlit.srcSubresource.layerCount = layerCount;
+					testParams.params.regions[regionNdx].imageBlit.dstSubresource.layerCount = layerCount;
+				}
+
+				addTestGroup(layerCountGroup.get(), getFormatCaseName(params.src.image.format), description, addBlittingImageAllFormatsMipmapFormatTests, testParams);
+			}
+		}
+		group->addChild(layerCountGroup.release());
+	}
+
+	for (int multiLayer = 0; multiLayer < 2; multiLayer++)
+	{
+		const int layerCount = multiLayer ? 6 : 1;
+
+		for (int barrierCount = 1; barrierCount < 4; barrierCount++)
+		{
+			if (layerCount != 1 || barrierCount != 1)
+			{
+				const std::string				barrierGroupName = (multiLayer ? "layerbarriercount_" : "mipbarriercount_") + de::toString(barrierCount);
+				const std::string				barrierGroupDesc = "Use " + de::toString(barrierCount) + " image barriers";
+
+				de::MovePtr<tcu::TestCaseGroup>	barrierCountGroup(new tcu::TestCaseGroup(group->getTestContext(), barrierGroupName.c_str(), barrierGroupDesc.c_str()));
+
+				params.barrierCount = barrierCount;
+
+				// Only go through a few common formats
+				for (int srcFormatIndex = 2; srcFormatIndex < 6; ++srcFormatIndex)
+				{
+					params.src.image.format						= compatibleFormatsUInts[srcFormatIndex];
+					params.dst.image.format						= compatibleFormatsUInts[srcFormatIndex];
+
+					if (!isSupportedByFramework(params.src.image.format))
+						continue;
+
+					const std::string description				= "Blit source format " + getFormatCaseName(params.src.image.format);
+
+					BlitColorTestParams testParams;
+					testParams.params							= params;
+					testParams.compatibleFormats				= compatibleFormatsUInts;
+					testParams.onlyNearest						= true;
+
+					testParams.params.src.image.extent.depth	= layerCount;
+					testParams.params.dst.image.extent.depth	= layerCount;
+
+					for (size_t regionNdx = 0; regionNdx < testParams.params.regions.size(); regionNdx++)
+					{
+						testParams.params.regions[regionNdx].imageBlit.srcSubresource.layerCount = layerCount;
+						testParams.params.regions[regionNdx].imageBlit.dstSubresource.layerCount = layerCount;
+					}
+
+					addTestGroup(barrierCountGroup.get(), getFormatCaseName(params.src.image.format), description, addBlittingImageAllFormatsMipmapFormatTests, testParams);
+				}
+				group->addChild(barrierCountGroup.release());
+			}
+		}
+	}
+}
+
+void addBlittingImageAllFormatsMipmapTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
+{
+	addTestGroup(group, "from_base_level", "Generate all mipmap levels from base level", addBlittingImageAllFormatsBaseLevelMipmapTests, allocationKind);
+	addTestGroup(group, "from_previous_level", "Generate next mipmap level from previous level", addBlittingImageAllFormatsPreviousLevelMipmapTests, allocationKind);
+}
+
 void addBlittingImageAllFormatsTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
 {
 	addTestGroup(group, "color", "Blitting image with color formats", addBlittingImageAllFormatsColorTests, allocationKind);
 	addTestGroup(group, "depth_stencil", "Blitting image with depth/stencil formats", addBlittingImageAllFormatsDepthStencilTests, allocationKind);
+	addTestGroup(group, "generate_mipmaps", "Generating mipmaps with vkCmdBlitImage()", addBlittingImageAllFormatsMipmapTests, allocationKind);
 }
 
 void addBlittingImageTests (tcu::TestCaseGroup* group, AllocationKind allocationKind)
@@ -5952,9 +7012,9 @@ void addResolveImageWholeTests (tcu::TestCaseGroup* group, AllocationKind alloca
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-			0u,							// uint32_t				mipLevel;
-			0u,							// uint32_t				baseArrayLayer;
-			1u							// uint32_t				layerCount;
+			0u,							// deUint32				mipLevel;
+			0u,							// deUint32				baseArrayLayer;
+			1u							// deUint32				layerCount;
 		};
 		const VkImageResolve			testResolve	=
 		{
@@ -5995,9 +7055,9 @@ void addResolveImagePartialTests (tcu::TestCaseGroup* group, AllocationKind allo
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-			0u,							// uint32_t				mipLevel;
-			0u,							// uint32_t				baseArrayLayer;
-			1u							// uint32_t				layerCount;
+			0u,							// deUint32				mipLevel;
+			0u,							// deUint32				baseArrayLayer;
+			1u							// deUint32				layerCount;
 		};
 		const VkImageResolve			testResolve	=
 		{
@@ -6038,9 +7098,9 @@ void addResolveImageWithRegionsTests (tcu::TestCaseGroup* group, AllocationKind 
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-			0u,							// uint32_t				mipLevel;
-			0u,							// uint32_t				baseArrayLayer;
-			1u							// uint32_t				layerCount;
+			0u,							// deUint32				mipLevel;
+			0u,							// deUint32				baseArrayLayer;
+			1u							// deUint32				layerCount;
 		};
 
 		for (int i = 0; i < 256; i += 64)
@@ -6085,9 +7145,9 @@ void addResolveImageWholeCopyBeforeResolvingTests (tcu::TestCaseGroup* group, Al
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-			0u,							// uint32_t				mipLevel;
-			0u,							// uint32_t				baseArrayLayer;
-			1u							// uint32_t				layerCount;
+			0u,							// deUint32				mipLevel;
+			0u,							// deUint32				baseArrayLayer;
+			1u							// deUint32				layerCount;
 		};
 
 		const VkImageResolve			testResolve	=
@@ -6131,9 +7191,9 @@ void addResolveImageWholeArrayImageTests (tcu::TestCaseGroup* group, AllocationK
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,		// VkImageAspectFlags	aspectMask;
-			0u,								// uint32_t				mipLevel;
-			layerNdx,						// uint32_t				baseArrayLayer;
-			1u								// uint32_t				layerCount;
+			0u,								// deUint32				mipLevel;
+			layerNdx,						// deUint32				baseArrayLayer;
+			1u								// deUint32				layerCount;
 		};
 
 		const VkImageResolve			testResolve	=
@@ -6174,9 +7234,9 @@ void addResolveImageDiffImageSizeTests (tcu::TestCaseGroup* group, AllocationKin
 		const VkImageSubresourceLayers	sourceLayer	=
 		{
 			VK_IMAGE_ASPECT_COLOR_BIT,	// VkImageAspectFlags	aspectMask;
-			0u,							// uint32_t				mipLevel;
-			0u,							// uint32_t				baseArrayLayer;
-			1u							// uint32_t				layerCount;
+			0u,							// deUint32				mipLevel;
+			0u,							// deUint32				baseArrayLayer;
+			1u							// deUint32				layerCount;
 		};
 		const VkImageResolve			testResolve	=
 		{

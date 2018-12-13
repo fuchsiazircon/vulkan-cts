@@ -11,6 +11,10 @@ set(DEQP_VK_PIPELINE_SRCS
 	vktPipelineCombinationsIterator.hpp
 	vktPipelineDepthTests.cpp
 	vktPipelineDepthTests.hpp
+	vktPipelineDerivativeTests.cpp
+	vktPipelineDerivativeTests.hpp
+	vktPipelineEarlyDestroyTests.cpp
+	vktPipelineEarlyDestroyTests.hpp
 	vktPipelineImageSamplingInstance.cpp
 	vktPipelineImageSamplingInstance.hpp
 	vktPipelineImageTests.cpp
@@ -25,22 +29,38 @@ set(DEQP_VK_PIPELINE_SRCS
 	vktPipelineImageUtil.hpp
 	vktPipelineImageViewTests.cpp
 	vktPipelineImageViewTests.hpp
+	vktPipelineMatchedAttachmentsTests.cpp
+	vktPipelineMatchedAttachmentsTests.hpp
 	vktPipelineMultisampleTestsUtil.cpp
 	vktPipelineMultisampleTestsUtil.hpp
 	vktPipelineMultisampleTests.cpp
 	vktPipelineMultisampleTests.hpp
+	vktPipelineMultisampleBase.cpp
+	vktPipelineMultisampleBase.hpp
+	vktPipelineMultisampleBaseResolve.cpp
+	vktPipelineMultisampleBaseResolve.hpp
+	vktPipelineMultisampleBaseResolveAndPerSampleFetch.cpp
+	vktPipelineMultisampleBaseResolveAndPerSampleFetch.hpp
 	vktPipelineMultisampleInterpolationTests.cpp
 	vktPipelineMultisampleInterpolationTests.hpp
+	vktPipelineMultisampleShaderBuiltInTests.cpp
+	vktPipelineMultisampleShaderBuiltInTests.hpp
 	vktPipelineMultisampleImageTests.cpp
 	vktPipelineMultisampleImageTests.hpp
+	vktPipelineMultisampleSampleLocationsExtTests.cpp
+	vktPipelineMultisampleSampleLocationsExtTests.hpp
 	vktPipelineInputAssemblyTests.cpp
 	vktPipelineInputAssemblyTests.hpp
 	vktPipelineReferenceRenderer.cpp
 	vktPipelineReferenceRenderer.hpp
 	vktPipelineRenderToImageTests.cpp
 	vktPipelineRenderToImageTests.hpp
+	vktPipelineFramebufferAttachmentTests.cpp
+	vktPipelineFramebufferAttachmentTests.hpp
 	vktPipelineSamplerTests.cpp
 	vktPipelineSamplerTests.hpp
+	vktPipelineStencilExportTests.cpp
+	vktPipelineStencilExportTests.hpp
 	vktPipelineStencilTests.cpp
 	vktPipelineStencilTests.hpp
 	vktPipelineTests.cpp
@@ -59,7 +79,6 @@ set(DEQP_VK_PIPELINE_SRCS
 	)
 
 set(DEQP_VK_PIPELINE_LIBS
-	deqp-vk-common
 	tcutil
 	vkutil
 	referencerenderer

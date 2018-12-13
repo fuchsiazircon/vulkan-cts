@@ -29,17 +29,10 @@ set(DEBASE_SRCS
 add_library(debase STATIC ${DEBASE_SRCS})
 
 # link debase to libm on unix systems
-if (DE_OS_IS_UNIX)
+if (DE_OS_IS_UNIX OR DE_OS_IS_QNX)
 	target_link_libraries(debase m)
 
 	add_definitions(-D_XOPEN_SOURCE=600)
-endif ()
-
-if (DE_OS_IS_ANDROID)
-	find_library(C_LIBRARY NAMES c PATHS /usr/lib /lib)
-	find_library(M_LIBRARY NAMES m PATHS /usr/lib /lib)
-	find_library(LOG_LIBRARY NAMES log PATHS /usr/lib)
-	target_link_libraries(debase ${C_LIBRARY} ${M_LIBRARY} ${LOG_LIBRARY} gcc)
 endif ()
 
 if (DE_OS_IS_SYMBIAN)

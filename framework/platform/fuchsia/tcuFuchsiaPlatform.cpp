@@ -14,6 +14,10 @@ public:
     const vk::PlatformInterface& getPlatformInterface() const {
         return driver_;
     }
+    const tcu::FunctionLibrary&             getFunctionLibrary              (void) const
+    {
+            return library_;
+    }
 
 private:
     const tcu::DynamicFunctionLibrary library_;

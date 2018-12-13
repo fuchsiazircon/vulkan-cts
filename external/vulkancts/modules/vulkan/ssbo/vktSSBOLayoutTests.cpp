@@ -32,6 +32,16 @@
 #include "deRandom.hpp"
 #include "deStringUtil.hpp"
 #include "deString.h"
+#include "vktTestCaseUtil.hpp"
+#include "vktTestGroupUtil.hpp"
+#include "vkRef.hpp"
+#include "vkRefUtil.hpp"
+#include "vkBuilderUtil.hpp"
+#include "vkPrograms.hpp"
+#include "vkQueryUtil.hpp"
+#include "vkMemUtil.hpp"
+#include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
 
 namespace vkt
 {
@@ -44,6 +54,7 @@ using std::string;
 using std::vector;
 using glu::VarType;
 using glu::StructType;
+using namespace vk;
 
 enum FeatureBits
 {
@@ -60,7 +71,10 @@ enum FeatureBits
 	FEATURE_MATRIX_LAYOUT		= (1<<10),	//!< Matrix layout flags.
 	FEATURE_UNSIZED_ARRAYS		= (1<<11),
 	FEATURE_ARRAYS_OF_ARRAYS	= (1<<12),
-	FEATURE_RELAXED_LAYOUT		= (1<<13)
+	FEATURE_RELAXED_LAYOUT		= (1<<13),
+	FEATURE_16BIT_STORAGE		= (1<<14),
+	FEATURE_8BIT_STORAGE		= (1<<15),
+	FEATURE_SCALAR_LAYOUT		= (1<<16),
 };
 
 class RandomSSBOLayoutCase : public SSBOLayoutCase
@@ -138,6 +152,15 @@ void RandomSSBOLayoutCase::generateBlock (de::Random& rnd, deUint32 layoutFlags)
 
 	if (m_features & FEATURE_RELAXED_LAYOUT)
 		layoutFlagCandidates.push_back(LAYOUT_RELAXED);
+
+	if (m_features & FEATURE_16BIT_STORAGE)
+		layoutFlags |= LAYOUT_16BIT_STORAGE;
+
+	if (m_features & FEATURE_8BIT_STORAGE)
+		layoutFlags |= LAYOUT_8BIT_STORAGE;
+
+	if (m_features & FEATURE_SCALAR_LAYOUT)
+		layoutFlagCandidates.push_back(LAYOUT_SCALAR);
 
 	DE_ASSERT(!layoutFlagCandidates.empty());
 
@@ -258,6 +281,19 @@ glu::VarType RandomSSBOLayoutCase::generateType (de::Random& rnd, int typeDepth,
 		typeCandidates.push_back(glu::TYPE_UINT);
 		typeCandidates.push_back(glu::TYPE_BOOL);
 
+		if (m_features & FEATURE_16BIT_STORAGE)
+		{
+			typeCandidates.push_back(glu::TYPE_UINT16);
+			typeCandidates.push_back(glu::TYPE_INT16);
+			typeCandidates.push_back(glu::TYPE_FLOAT16);
+		}
+
+		if (m_features & FEATURE_8BIT_STORAGE)
+		{
+			typeCandidates.push_back(glu::TYPE_UINT8);
+			typeCandidates.push_back(glu::TYPE_INT8);
+		}
+
 		if (m_features & FEATURE_VECTORS)
 		{
 			typeCandidates.push_back(glu::TYPE_FLOAT_VEC2);
@@ -272,6 +308,27 @@ glu::VarType RandomSSBOLayoutCase::generateType (de::Random& rnd, int typeDepth,
 			typeCandidates.push_back(glu::TYPE_BOOL_VEC2);
 			typeCandidates.push_back(glu::TYPE_BOOL_VEC3);
 			typeCandidates.push_back(glu::TYPE_BOOL_VEC4);
+			if (m_features & FEATURE_16BIT_STORAGE)
+			{
+				typeCandidates.push_back(glu::TYPE_FLOAT16_VEC2);
+				typeCandidates.push_back(glu::TYPE_FLOAT16_VEC3);
+				typeCandidates.push_back(glu::TYPE_FLOAT16_VEC4);
+				typeCandidates.push_back(glu::TYPE_INT16_VEC2);
+				typeCandidates.push_back(glu::TYPE_INT16_VEC3);
+				typeCandidates.push_back(glu::TYPE_INT16_VEC4);
+				typeCandidates.push_back(glu::TYPE_UINT16_VEC2);
+				typeCandidates.push_back(glu::TYPE_UINT16_VEC3);
+				typeCandidates.push_back(glu::TYPE_UINT16_VEC4);
+			}
+			if (m_features & FEATURE_8BIT_STORAGE)
+			{
+				typeCandidates.push_back(glu::TYPE_INT8_VEC2);
+				typeCandidates.push_back(glu::TYPE_INT8_VEC3);
+				typeCandidates.push_back(glu::TYPE_INT8_VEC4);
+				typeCandidates.push_back(glu::TYPE_UINT8_VEC2);
+				typeCandidates.push_back(glu::TYPE_UINT8_VEC3);
+				typeCandidates.push_back(glu::TYPE_UINT8_VEC4);
+			}
 		}
 
 		if (m_features & FEATURE_MATRICES)
@@ -289,7 +346,7 @@ glu::VarType RandomSSBOLayoutCase::generateType (de::Random& rnd, int typeDepth,
 		glu::DataType	type		= rnd.choose<glu::DataType>(typeCandidates.begin(), typeCandidates.end());
 		glu::Precision	precision;
 
-		if (!glu::isDataTypeBoolOrBVec(type))
+		if (glu::dataTypeSupportsPrecisionModifier(type))
 		{
 			// Precision.
 			static const glu::Precision precisionCandidates[] = { glu::PRECISION_LOWP, glu::PRECISION_MEDIUMP, glu::PRECISION_HIGHP };
@@ -308,8 +365,31 @@ public:
 	BlockBasicTypeCase (tcu::TestContext& testCtx, const char* name, const char* description, const VarType& type, deUint32 layoutFlags, int numInstances, MatrixLoadFlags matrixLoadFlag)
 		: SSBOLayoutCase(testCtx, name, description, BUFFERMODE_PER_BLOCK, matrixLoadFlag)
 	{
+		VarType tempType = type;
+		while (tempType.isArrayType())
+		{
+			tempType = tempType.getElementType();
+		}
+		if (getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_UINT16 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_INT16 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_FLOAT16)
+		{
+			layoutFlags |= LAYOUT_16BIT_STORAGE;
+		}
+		if (getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_UINT8 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_INT8)
+		{
+			layoutFlags |= LAYOUT_8BIT_STORAGE;
+		}
+
 		BufferBlock& block = m_interface.allocBlock("Block");
+		// For scalar layout tests with non-scalar types, add a scalar padding variable
+		// before "var", to make var only be scalar aligned.
+		if ((layoutFlags & LAYOUT_SCALAR) && !(type.isBasicType() && isDataTypeScalar(type.getBasicType()))) {
+			block.addMember(BufferVar("padding", VarType(getDataTypeScalarType(tempType.getBasicType()), glu::PRECISION_LAST), ACCESS_READ|ACCESS_WRITE));
+		}
 		block.addMember(BufferVar("var", type, ACCESS_READ|ACCESS_WRITE));
+
 		block.setFlags(layoutFlags);
 
 		if (numInstances > 0)
@@ -330,6 +410,24 @@ public:
 	{
 		BufferBlock& block = m_interface.allocBlock("Block");
 		block.addMember(BufferVar("var", VarType(elementType, VarType::UNSIZED_ARRAY), ACCESS_READ|ACCESS_WRITE));
+
+		VarType tempType = elementType;
+		while (tempType.isArrayType())
+		{
+			tempType = tempType.getElementType();
+		}
+		if (getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_UINT16 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_INT16 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_FLOAT16)
+		{
+			layoutFlags |= LAYOUT_16BIT_STORAGE;
+		}
+		if (getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_UINT8 ||
+			getDataTypeScalarType(tempType.getBasicType()) == glu::TYPE_INT8)
+		{
+			layoutFlags |= LAYOUT_8BIT_STORAGE;
+		}
+
 		block.setFlags(layoutFlags);
 
 		block.setLastUnsizedArraySize(0, arraySize);
@@ -708,6 +806,222 @@ private:
 	int			m_numInstances;
 };
 
+// unsized_array_length
+
+struct UnsizedArrayCaseParams
+{
+	int					elementSize;
+	vk::VkDeviceSize	bufferSize;
+	vk::VkDeviceSize	bufferBindOffset;
+	vk::VkDeviceSize	bufferBindLength;
+	const char*			name;
+};
+
+void createUnsizedArrayLengthProgs (SourceCollections& dst, UnsizedArrayCaseParams)
+{
+	dst.glslSources.add("comp") << glu::ComputeSource(
+		"#version 310 es\n"
+		"layout(set=0, binding=0, std430) readonly buffer x {\n"
+		"   int xs[];\n"
+		"};\n"
+		"layout(set=0, binding=1, std430) writeonly buffer y {\n"
+		"   int observed_size;\n"
+		"};\n"
+		"layout(local_size_x=1) in;\n"
+		"void main (void) {\n"
+		"   observed_size = xs.length();\n"
+		"}\n");
+}
+
+tcu::TestStatus ssboUnsizedArrayLengthTest (Context& context, UnsizedArrayCaseParams params)
+{
+	const DeviceInterface&					vk						= context.getDeviceInterface();
+	const VkDevice							device					= context.getDevice();
+	const VkQueue							queue					= context.getUniversalQueue();
+	Allocator&								allocator				= context.getDefaultAllocator();
+
+	DescriptorSetLayoutBuilder				builder;
+	builder.addSingleBinding(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT);	// input buffer
+	builder.addSingleBinding(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT);	// result buffer
+
+	const Unique<VkDescriptorSetLayout>		descriptorSetLayout		(builder.build(vk, device));
+	const Unique<VkDescriptorPool>			descriptorPool			(vk::DescriptorPoolBuilder()
+																	.addType(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2u)
+																	.build(vk, device, VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT, 1));
+
+	const VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo		=
+	{
+		VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+		DE_NULL,
+		(VkPipelineLayoutCreateFlags)0,
+		1,															// setLayoutCount,
+		&descriptorSetLayout.get(),									// pSetLayouts
+		0,															// pushConstantRangeCount
+		DE_NULL,													// pPushConstantRanges
+	};
+	const Unique<VkPipelineLayout>			pipelineLayout			(createPipelineLayout(vk, device, &pipelineLayoutCreateInfo));
+
+	const Unique<VkShaderModule>			computeModule			(createShaderModule(vk, device, context.getBinaryCollection().get("comp"), (VkShaderModuleCreateFlags)0u));
+
+	const VkPipelineShaderStageCreateInfo	shaderCreateInfo		=
+	{
+		VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+		DE_NULL,
+		(VkPipelineShaderStageCreateFlags)0,
+		VK_SHADER_STAGE_COMPUTE_BIT,								// stage
+		*computeModule,												// shader
+		"main",
+		DE_NULL,													// pSpecializationInfo
+	};
+
+	const VkComputePipelineCreateInfo		pipelineCreateInfo		=
+	{
+		VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
+		DE_NULL,
+		0u,															// flags
+		shaderCreateInfo,											// cs
+		*pipelineLayout,											// layout
+		(vk::VkPipeline)0,											// basePipelineHandle
+		0u,															// basePipelineIndex
+	};
+
+	const Unique<VkPipeline>				pipeline				(createComputePipeline(vk, device, (VkPipelineCache)0u, &pipelineCreateInfo));
+
+	// Input buffer
+	const VkBufferCreateInfo inputBufferCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+		DE_NULL,
+		0,															// flags
+		(VkDeviceSize) params.bufferSize,							// size
+		VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,							// usage TODO: also test _DYNAMIC case.
+		VK_SHARING_MODE_EXCLUSIVE,
+		0u,															// queueFamilyCount
+		DE_NULL,													// pQueueFamilyIndices
+	};
+	const Unique<VkBuffer>					inputBuffer				(createBuffer(vk, device, &inputBufferCreateInfo));
+	const VkMemoryRequirements				inputBufferRequirements	= getBufferMemoryRequirements(vk, device, *inputBuffer);
+	const de::MovePtr<Allocation>			inputBufferMemory		= allocator.allocate(inputBufferRequirements, MemoryRequirement::HostVisible);
+
+	VK_CHECK(vk.bindBufferMemory(device, *inputBuffer, inputBufferMemory->getMemory(), inputBufferMemory->getOffset()));
+	// Note: don't care about the contents of the input buffer -- we only determine a size.
+
+	// Output buffer
+	const VkBufferCreateInfo outputBufferCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+		DE_NULL,
+		0,
+		(VkDeviceSize) 4,
+		VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+		VK_SHARING_MODE_EXCLUSIVE,
+		0u,
+		DE_NULL,
+	};
+	const Unique<VkBuffer>					outputBuffer			(createBuffer(vk, device, &outputBufferCreateInfo));
+	const VkMemoryRequirements				outputBufferRequirements= getBufferMemoryRequirements(vk, device, *outputBuffer);
+	const de::MovePtr<Allocation>			outputBufferMemory		= allocator.allocate(outputBufferRequirements, MemoryRequirement::HostVisible);
+
+	VK_CHECK(vk.bindBufferMemory(device, *outputBuffer, outputBufferMemory->getMemory(), outputBufferMemory->getOffset()));
+
+	// Initialize output buffer contents
+	const VkMappedMemoryRange	range			=
+	{
+		VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,	// sType
+		DE_NULL,								// pNext
+		outputBufferMemory->getMemory(),		// memory
+		0,										// offset
+		VK_WHOLE_SIZE,							// size
+	};
+	int *							outputBufferPtr			= (int *)outputBufferMemory->getHostPtr();
+	*outputBufferPtr = -1;
+	VK_CHECK(vk.flushMappedMemoryRanges(device, 1u, &range));
+
+	// Build descriptor set
+	const VkDescriptorBufferInfo			inputBufferDesc			= makeDescriptorBufferInfo(*inputBuffer, params.bufferBindOffset, params.bufferBindLength);
+	const VkDescriptorBufferInfo			outputBufferDesc		= makeDescriptorBufferInfo(*outputBuffer, 0u, VK_WHOLE_SIZE);
+
+	const VkDescriptorSetAllocateInfo		descAllocInfo			=
+	{
+		VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+		DE_NULL,
+		*descriptorPool,											// pool
+		1u,															// setLayoutCount
+		&descriptorSetLayout.get(),									// pSetLayouts
+	};
+	const Unique<VkDescriptorSet>			descSet					(allocateDescriptorSet(vk, device, &descAllocInfo));
+
+	DescriptorSetUpdateBuilder()
+		.writeSingle(*descSet, DescriptorSetUpdateBuilder::Location::binding(0u), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &inputBufferDesc)
+		.writeSingle(*descSet, DescriptorSetUpdateBuilder::Location::binding(1u), VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &outputBufferDesc)
+		.update(vk, device);
+
+	const VkCommandPoolCreateInfo			cmdPoolParams			=
+	{
+		VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,					// sType
+		DE_NULL,													// pNext
+		VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,			// flags
+		context.getUniversalQueueFamilyIndex(),						// queueFamilyIndex
+	};
+	const Unique<VkCommandPool>				cmdPool					(createCommandPool(vk, device, &cmdPoolParams));
+
+	// Command buffer
+	const VkCommandBufferAllocateInfo		cmdBufParams			=
+	{
+		VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,			// sType
+		DE_NULL,												// pNext
+		*cmdPool,												// pool
+		VK_COMMAND_BUFFER_LEVEL_PRIMARY,						// level
+		1u,														// bufferCount
+	};
+	const Unique<VkCommandBuffer>			cmdBuf					(allocateCommandBuffer(vk, device, &cmdBufParams));
+
+	// Record commands
+	beginCommandBuffer(vk, *cmdBuf);
+
+	vk.cmdBindPipeline(*cmdBuf, VK_PIPELINE_BIND_POINT_COMPUTE, *pipeline);
+	vk.cmdBindDescriptorSets(*cmdBuf, VK_PIPELINE_BIND_POINT_COMPUTE, *pipelineLayout, 0u, 1u, &descSet.get(), 0u, DE_NULL);
+	vk.cmdDispatch(*cmdBuf, 1, 1, 1);
+
+	const VkMemoryBarrier					barrier					=
+	{
+		VK_STRUCTURE_TYPE_MEMORY_BARRIER,	// sType
+		DE_NULL,							// pNext
+		VK_ACCESS_SHADER_WRITE_BIT,			// srcAccessMask
+		VK_ACCESS_HOST_READ_BIT,			// dstAccessMask
+	};
+	vk.cmdPipelineBarrier(*cmdBuf, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0, 1, &barrier, 0, DE_NULL, 0, DE_NULL);
+
+	endCommandBuffer(vk, *cmdBuf);
+
+	submitCommandsAndWait(vk, device, queue, cmdBuf.get());
+
+	// Read back output buffer contents
+	VK_CHECK(vk.invalidateMappedMemoryRanges(device, 1, &range));
+
+	// Expected number of elements in array at end of storage buffer
+	const VkDeviceSize						boundLength				= params.bufferBindLength == VK_WHOLE_SIZE
+																	? params.bufferSize - params.bufferBindOffset
+																	: params.bufferBindLength;
+	const int								expectedResult			= (int)(boundLength / params.elementSize);
+	const int								actualResult			= *outputBufferPtr;
+
+	context.getTestContext().getLog()
+	<< tcu::TestLog::Message
+	<< "Buffer size " << params.bufferSize
+	<< " offset " << params.bufferBindOffset
+	<< " length " << params.bufferBindLength
+	<< " element size " << params.elementSize
+	<< " expected array size: " << expectedResult
+	<< " actual array size: " << actualResult
+	<< tcu::TestLog::EndMessage;
+
+	if (expectedResult == actualResult)
+		return tcu::TestStatus::pass("Got expected array size");
+	else
+		return tcu::TestStatus::fail("Mismatch array size");
+}
+
 class SSBOLayoutTests : public tcu::TestCaseGroup
 {
 public:
@@ -759,7 +1073,27 @@ void SSBOLayoutTests::init (void)
 		glu::TYPE_FLOAT_MAT3X2,
 		glu::TYPE_FLOAT_MAT3X4,
 		glu::TYPE_FLOAT_MAT4X2,
-		glu::TYPE_FLOAT_MAT4X3
+		glu::TYPE_FLOAT_MAT4X3,
+		glu::TYPE_UINT8,
+		glu::TYPE_UINT8_VEC2,
+		glu::TYPE_UINT8_VEC3,
+		glu::TYPE_UINT8_VEC4,
+		glu::TYPE_INT8,
+		glu::TYPE_INT8_VEC2,
+		glu::TYPE_INT8_VEC3,
+		glu::TYPE_INT8_VEC4,
+		glu::TYPE_UINT16,
+		glu::TYPE_UINT16_VEC2,
+		glu::TYPE_UINT16_VEC3,
+		glu::TYPE_UINT16_VEC4,
+		glu::TYPE_INT16,
+		glu::TYPE_INT16_VEC2,
+		glu::TYPE_INT16_VEC3,
+		glu::TYPE_INT16_VEC4,
+		glu::TYPE_FLOAT16,
+		glu::TYPE_FLOAT16_VEC2,
+		glu::TYPE_FLOAT16_VEC3,
+		glu::TYPE_FLOAT16_VEC4,
 	};
 
 	static const struct
@@ -770,6 +1104,7 @@ void SSBOLayoutTests::init (void)
 	{
 		{ "std140",	LAYOUT_STD140 },
 		{ "std430",	LAYOUT_STD430 },
+		{ "scalar",	LAYOUT_SCALAR },
 	};
 
 	static const struct
@@ -807,7 +1142,7 @@ void SSBOLayoutTests::init (void)
 				glu::DataType	type		= basicTypes[basicTypeNdx];
 				const char*		typeName	= glu::getDataTypeName(type);
 
-				if (glu::isDataTypeBoolOrBVec(type))
+				if (!glu::dataTypeSupportsPrecisionModifier(type))
 					layoutGroup->addChild(new BlockBasicTypeCase(m_testCtx, typeName, "", VarType(type, glu::PRECISION_LAST), layoutFlags[layoutFlagNdx].flags, 0, LOAD_FULL_MATRIX));
 				else
 				{
@@ -855,7 +1190,7 @@ void SSBOLayoutTests::init (void)
 				const int		arraySize	= 3;
 
 				layoutGroup->addChild(new BlockBasicTypeCase(m_testCtx, typeName, "",
-															 VarType(VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), arraySize),
+															 VarType(VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), arraySize),
 															 layoutFlags[layoutFlagNdx].flags, 0, LOAD_FULL_MATRIX));
 
 				if (glu::isDataTypeMatrix(type))
@@ -891,7 +1226,7 @@ void SSBOLayoutTests::init (void)
 				const int		arraySize	= 19;
 
 				layoutGroup->addChild(new BlockBasicUnsizedArrayCase(m_testCtx, typeName, "",
-																	 VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP),
+																	 VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP),
 																	 arraySize, layoutFlags[layoutFlagNdx].flags, LOAD_FULL_MATRIX));
 
 				if (glu::isDataTypeMatrix(type))
@@ -926,7 +1261,7 @@ void SSBOLayoutTests::init (void)
 				const char*		typeName	= glu::getDataTypeName(type);
 				const int		childSize	= 3;
 				const int		parentSize	= 4;
-				const VarType	childType	(VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize);
+				const VarType	childType	(VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize);
 				const VarType	fullType	(childType, parentSize);
 
 				layoutGroup->addChild(new BlockBasicTypeCase(m_testCtx, typeName, "", fullType, layoutFlags[layoutFlagNdx].flags, 0, LOAD_FULL_MATRIX));
@@ -964,7 +1299,7 @@ void SSBOLayoutTests::init (void)
 				const int		childSize0	= 3;
 				const int		childSize1	= 2;
 				const int		parentSize	= 4;
-				const VarType	childType0	(VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize0);
+				const VarType	childType0	(VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize0);
 				const VarType	childType1	(childType0, childSize1);
 				const VarType	fullType	(childType1, parentSize);
 
@@ -1003,7 +1338,7 @@ void SSBOLayoutTests::init (void)
 				const int		childSize0	= 2;
 				const int		childSize1	= 4;
 				const int		parentSize	= 3;
-				const VarType	childType0	(VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize0);
+				const VarType	childType0	(VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP), childSize0);
 				const VarType	childType1	(childType0, childSize1);
 
 				layoutGroup->addChild(new BlockBasicUnsizedArrayCase(m_testCtx, typeName, "", childType1, parentSize, layoutFlags[layoutFlagNdx].flags, LOAD_FULL_MATRIX));
@@ -1251,7 +1586,7 @@ void SSBOLayoutTests::init (void)
 				const int		numInstances	= 3;
 
 				layoutGroup->addChild(new BlockBasicTypeCase(m_testCtx, typeName, "",
-															 VarType(type, glu::isDataTypeBoolOrBVec(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP),
+															 VarType(type, !glu::dataTypeSupportsPrecisionModifier(type) ? glu::PRECISION_LAST : glu::PRECISION_HIGHP),
 															 layoutFlags[layoutFlagNdx].flags, numInstances, LOAD_FULL_MATRIX));
 
 				if (glu::isDataTypeMatrix(type))
@@ -1343,29 +1678,66 @@ void SSBOLayoutTests::init (void)
 		const deUint32	unused			= FEATURE_UNUSED_MEMBERS|FEATURE_UNUSED_VARS;
 		const deUint32	unsized			= FEATURE_UNSIZED_ARRAYS;
 		const deUint32	matFlags		= FEATURE_MATRIX_LAYOUT;
-		const deUint32	allButRelaxed	= ~FEATURE_RELAXED_LAYOUT;
+		const deUint32	allButRelaxed	= ~FEATURE_RELAXED_LAYOUT & ~FEATURE_16BIT_STORAGE & ~FEATURE_8BIT_STORAGE & ~FEATURE_SCALAR_LAYOUT;
 		const deUint32	allRelaxed		= FEATURE_VECTORS|FEATURE_RELAXED_LAYOUT|FEATURE_INSTANCE_ARRAYS;
+		const deUint32	allScalar		= ~FEATURE_RELAXED_LAYOUT & ~allStdLayouts & ~FEATURE_16BIT_STORAGE & ~FEATURE_8BIT_STORAGE;
 
 		tcu::TestCaseGroup* randomGroup = new tcu::TestCaseGroup(m_testCtx, "random", "Random Uniform Block cases");
 		addChild(randomGroup);
 
-		// Basic types.
-		createRandomCaseGroup(randomGroup, m_testCtx, "scalar_types",		"Scalar types only, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused,																			25, 0);
-		createRandomCaseGroup(randomGroup, m_testCtx, "vector_types",		"Scalar and vector types only, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|FEATURE_VECTORS,															25, 25);
-		createRandomCaseGroup(randomGroup, m_testCtx, "basic_types",		"All basic types, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags,													25, 50);
-		createRandomCaseGroup(randomGroup, m_testCtx, "basic_arrays",		"Arrays, per-block buffers",						SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|FEATURE_ARRAYS,									25, 50);
-		createRandomCaseGroup(randomGroup, m_testCtx, "unsized_arrays",		"Unsized arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_ARRAYS,							25, 50);
-		createRandomCaseGroup(randomGroup, m_testCtx, "arrays_of_arrays",	"Arrays of arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS,	25, 950);
+		for (int i = 0; i < 3; ++i)
+		{
 
-		createRandomCaseGroup(randomGroup, m_testCtx, "basic_instance_arrays",					"Basic instance arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_INSTANCE_ARRAYS,															25, 75);
-		createRandomCaseGroup(randomGroup, m_testCtx, "nested_structs",							"Nested structs, per-block buffers",					SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS,																	25, 100);
-		createRandomCaseGroup(randomGroup, m_testCtx, "nested_structs_arrays",					"Nested structs, arrays, per-block buffers",			SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS,							25, 150);
-		createRandomCaseGroup(randomGroup, m_testCtx, "nested_structs_instance_arrays",			"Nested structs, instance arrays, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_INSTANCE_ARRAYS,											25, 125);
-		createRandomCaseGroup(randomGroup, m_testCtx, "nested_structs_arrays_instance_arrays",	"Nested structs, instance arrays, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS|FEATURE_INSTANCE_ARRAYS,	25, 175);
-		createRandomCaseGroup(randomGroup, m_testCtx, "all_per_block_buffers",	"All random features, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	allButRelaxed,	50, 200);
-		createRandomCaseGroup(randomGroup, m_testCtx, "all_shared_buffer",		"All random features, shared buffer",		SSBOLayoutCase::BUFFERMODE_SINGLE,		allButRelaxed,	50, 250);
+			tcu::TestCaseGroup* group = randomGroup;
+			if (i == 1)
+			{
+				group = new tcu::TestCaseGroup(m_testCtx, "16bit", "16bit storage");
+				randomGroup->addChild(group);
+			}
+			else if (i == 2)
+			{
+				group = new tcu::TestCaseGroup(m_testCtx, "8bit", "18bit storage");
+				randomGroup->addChild(group);
+			}
+			const deUint32 use16BitStorage = i == 1 ? FEATURE_16BIT_STORAGE : 0;
+			const deUint32 use8BitStorage  = i == 2 ? FEATURE_8BIT_STORAGE : 0;
 
-		createRandomCaseGroup(randomGroup, m_testCtx, "relaxed",			"VK_KHR_relaxed_block_layout",				SSBOLayoutCase::BUFFERMODE_SINGLE,		allRelaxed, 100, deInt32Hash(313));
+			// Basic types.
+			createRandomCaseGroup(group, m_testCtx, "scalar_types",		"Scalar types only, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused,																			25, 0);
+			createRandomCaseGroup(group, m_testCtx, "vector_types",		"Scalar and vector types only, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|FEATURE_VECTORS,															25, 25);
+			createRandomCaseGroup(group, m_testCtx, "basic_types",		"All basic types, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags,													25, 50);
+			createRandomCaseGroup(group, m_testCtx, "basic_arrays",		"Arrays, per-block buffers",						SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|FEATURE_ARRAYS,									25, 50);
+			createRandomCaseGroup(group, m_testCtx, "unsized_arrays",		"Unsized arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_ARRAYS,							25, 50);
+			createRandomCaseGroup(group, m_testCtx, "arrays_of_arrays",	"Arrays of arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS,	25, 950);
+
+			createRandomCaseGroup(group, m_testCtx, "basic_instance_arrays",					"Basic instance arrays, per-block buffers",				SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_INSTANCE_ARRAYS,															25, 75);
+			createRandomCaseGroup(group, m_testCtx, "nested_structs",							"Nested structs, per-block buffers",					SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS,																	25, 100);
+			createRandomCaseGroup(group, m_testCtx, "nested_structs_arrays",					"Nested structs, arrays, per-block buffers",			SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS,							25, 150);
+			createRandomCaseGroup(group, m_testCtx, "nested_structs_instance_arrays",			"Nested structs, instance arrays, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_INSTANCE_ARRAYS,											25, 125);
+			createRandomCaseGroup(group, m_testCtx, "nested_structs_arrays_instance_arrays",	"Nested structs, instance arrays, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allStdLayouts|unused|allBasicTypes|matFlags|unsized|FEATURE_STRUCTS|FEATURE_ARRAYS|FEATURE_ARRAYS_OF_ARRAYS|FEATURE_INSTANCE_ARRAYS,	25, 175);
+			createRandomCaseGroup(group, m_testCtx, "all_per_block_buffers",	"All random features, per-block buffers",	SSBOLayoutCase::BUFFERMODE_PER_BLOCK,	use8BitStorage|use16BitStorage|allButRelaxed,	50, 200);
+			createRandomCaseGroup(group, m_testCtx, "all_shared_buffer",		"All random features, shared buffer",		SSBOLayoutCase::BUFFERMODE_SINGLE,		use8BitStorage|use16BitStorage|allButRelaxed,	50, 250);
+
+			createRandomCaseGroup(group, m_testCtx, "relaxed",			"VK_KHR_relaxed_block_layout",				SSBOLayoutCase::BUFFERMODE_SINGLE,		use8BitStorage|use16BitStorage|allRelaxed, 100, deInt32Hash(313));
+			createRandomCaseGroup(group, m_testCtx, "scalar",			"VK_EXT_scalar_block_layout",				SSBOLayoutCase::BUFFERMODE_SINGLE,		use8BitStorage|use16BitStorage|allScalar, 100, deInt32Hash(313));
+		}
+	}
+}
+
+void createUnsizedArrayTests (tcu::TestCaseGroup* testGroup)
+{
+	const UnsizedArrayCaseParams subcases[] =
+	{
+		{ 4, 256, 0, 256,			  "float_no_offset_explicit_size" },
+		{ 4, 256, 0, VK_WHOLE_SIZE,	  "float_no_offset_whole_size" },
+		{ 4, 256, 128, 32,			  "float_offset_explicit_size" },
+		{ 4, 256, 128, VK_WHOLE_SIZE, "float_offset_whole_size" },
+	};
+
+	for (int ndx = 0; ndx < DE_LENGTH_OF_ARRAY(subcases); ndx++)
+	{
+		const UnsizedArrayCaseParams& params = subcases[ndx];
+		addFunctionCaseWithPrograms<UnsizedArrayCaseParams>(testGroup, params.name, "", createUnsizedArrayLengthProgs, ssboUnsizedArrayLengthTest, params);
 	}
 }
 
@@ -1376,6 +1748,7 @@ tcu::TestCaseGroup* createTests (tcu::TestContext& testCtx)
 	de::MovePtr<tcu::TestCaseGroup> ssboTestGroup (new tcu::TestCaseGroup(testCtx, "ssbo", "Shader Storage Buffer Object Tests"));
 
 	ssboTestGroup->addChild(new SSBOLayoutTests(testCtx));
+	addTestGroup(ssboTestGroup.get(), "unsized_array_length", "SSBO unsized array length tests", createUnsizedArrayTests);
 
 	return ssboTestGroup.release();
 }
