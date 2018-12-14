@@ -24,6 +24,7 @@
 #include "tcuCommandLine.hpp"
 #include "tcuPlatform.hpp"
 #include "tcuTestCase.hpp"
+#include "tcuResource.hpp"
 #include "deFilePath.hpp"
 #include "deStringUtil.hpp"
 #include "deString.h"
@@ -57,6 +58,7 @@ namespace opt
 DE_DECLARE_COMMAND_LINE_OPT(CasePath,					std::string);
 DE_DECLARE_COMMAND_LINE_OPT(CaseList,					std::string);
 DE_DECLARE_COMMAND_LINE_OPT(CaseListFile,				std::string);
+DE_DECLARE_COMMAND_LINE_OPT(CaseListResource,			std::string);
 DE_DECLARE_COMMAND_LINE_OPT(StdinCaseList,				bool);
 DE_DECLARE_COMMAND_LINE_OPT(LogFilename,				std::string);
 DE_DECLARE_COMMAND_LINE_OPT(RunMode,					tcu::RunMode);
@@ -84,8 +86,14 @@ DE_DECLARE_COMMAND_LINE_OPT(LogImages,					bool);
 DE_DECLARE_COMMAND_LINE_OPT(LogShaderSources,			bool);
 DE_DECLARE_COMMAND_LINE_OPT(TestOOM,					bool);
 DE_DECLARE_COMMAND_LINE_OPT(VKDeviceID,					int);
+DE_DECLARE_COMMAND_LINE_OPT(VKDeviceGroupID,			int);
 DE_DECLARE_COMMAND_LINE_OPT(LogFlush,					bool);
 DE_DECLARE_COMMAND_LINE_OPT(Validation,					bool);
+DE_DECLARE_COMMAND_LINE_OPT(ShaderCache,				bool);
+DE_DECLARE_COMMAND_LINE_OPT(ShaderCacheFilename,		std::string);
+DE_DECLARE_COMMAND_LINE_OPT(Optimization,				int);
+DE_DECLARE_COMMAND_LINE_OPT(OptimizeSpirv,				bool);
+DE_DECLARE_COMMAND_LINE_OPT(ShaderCacheTruncate,		bool);
 
 static void parseIntList (const char* src, std::vector<int>* dst)
 {
@@ -143,6 +151,7 @@ void registerOptions (de::cmdline::Parser& parser)
 		<< Option<CasePath>				("n",		"deqp-case",					"Test case(s) to run, supports wildcards (e.g. dEQP-GLES2.info.*)")
 		<< Option<CaseList>				(DE_NULL,	"deqp-caselist",				"Case list to run in trie format (e.g. {dEQP-GLES2{info{version,renderer}}})")
 		<< Option<CaseListFile>			(DE_NULL,	"deqp-caselist-file",			"Read case list (in trie format) from given file")
+		<< Option<CaseListResource>		(DE_NULL,	"deqp-caselist-resource",		"Read case list (in trie format) from given file located application's assets")
 		<< Option<StdinCaseList>		(DE_NULL,	"deqp-stdin-caselist",			"Read case list (in trie format) from stdin")
 		<< Option<LogFilename>			(DE_NULL,	"deqp-log-filename",			"Write test results to given file",					"TestResults.qpa")
 		<< Option<RunMode>				(DE_NULL,	"deqp-runmode",					"Execute tests, or write list of test cases into a file",
@@ -168,11 +177,17 @@ void registerOptions (de::cmdline::Parser& parser)
 		<< Option<EGLWindowType>		(DE_NULL,	"deqp-egl-window-type",			"EGL native window type")
 		<< Option<EGLPixmapType>		(DE_NULL,	"deqp-egl-pixmap-type",			"EGL native pixmap type")
 		<< Option<VKDeviceID>			(DE_NULL,	"deqp-vk-device-id",			"Vulkan device ID (IDs start from 1)",									"1")
+		<< Option<VKDeviceGroupID>		(DE_NULL,	"deqp-vk-device-group-id",		"Vulkan device Group ID (IDs start from 1)",							"1")
 		<< Option<LogImages>			(DE_NULL,	"deqp-log-images",				"Enable or disable logging of result images",		s_enableNames,		"enable")
 		<< Option<LogShaderSources>		(DE_NULL,	"deqp-log-shader-sources",		"Enable or disable logging of shader sources",		s_enableNames,		"enable")
 		<< Option<TestOOM>				(DE_NULL,	"deqp-test-oom",				"Run tests that exhaust memory on purpose",			s_enableNames,		TEST_OOM_DEFAULT)
 		<< Option<LogFlush>				(DE_NULL,	"deqp-log-flush",				"Enable or disable log file fflush",				s_enableNames,		"enable")
-		<< Option<Validation>			(DE_NULL,	"deqp-validation",				"Enable or disable test case validation",			s_enableNames,		"disable");
+		<< Option<Validation>			(DE_NULL,	"deqp-validation",				"Enable or disable test case validation",			s_enableNames,		"disable")
+		<< Option<Optimization>			(DE_NULL,	"deqp-optimization-recipe",		"Shader optimization recipe (0=disabled)",								"0")
+		<< Option<OptimizeSpirv>		(DE_NULL,	"deqp-optimize-spirv",			"Apply optimization to spir-v shaders as well",		s_enableNames,		"disable")
+		<< Option<ShaderCache>			(DE_NULL,	"deqp-shadercache",				"Enable or disable shader cache",					s_enableNames,		"enable")
+		<< Option<ShaderCacheFilename>	(DE_NULL,	"deqp-shadercache-filename",	"Write shader cache to given file",										"shadercache.bin")
+		<< Option<ShaderCacheTruncate>	(DE_NULL,	"deqp-shadercache-truncate",	"Truncate shader cache before running tests",		s_enableNames,		"enable");
 }
 
 void registerLegacyOptions (de::cmdline::Parser& parser)
@@ -639,7 +654,6 @@ bool CasePaths::matches (const string& caseName, bool allowPrefix) const
  *//*--------------------------------------------------------------------*/
 CommandLine::CommandLine (void)
 	: m_logFlags	(0)
-	, m_caseTree	(DE_NULL)
 {
 }
 
@@ -647,12 +661,12 @@ CommandLine::CommandLine (void)
  * \brief Construct command line from standard argc, argv pair.
  *
  * Calls parse() with given arguments
+ * \param archive application's assets
  * \param argc Number of arguments
  * \param argv Command line arguments
  *//*--------------------------------------------------------------------*/
 CommandLine::CommandLine (int argc, const char* const* argv)
 	: m_logFlags	(0)
-	, m_caseTree	(DE_NULL)
 {
 	if (!parse(argc, argv))
 		throw Exception("Failed to parse command line");
@@ -662,11 +676,10 @@ CommandLine::CommandLine (int argc, const char* const* argv)
  * \brief Construct command line from string.
  *
  * Calls parse() with given argument.
+ * \param archive application's assets
  * \param cmdLine Full command line string.
  *//*--------------------------------------------------------------------*/
 CommandLine::CommandLine (const std::string& cmdLine)
-	: m_logFlags	(0)
-	, m_caseTree	(DE_NULL)
 {
 	if (!parse(cmdLine))
 		throw Exception("Failed to parse command line");
@@ -674,16 +687,12 @@ CommandLine::CommandLine (const std::string& cmdLine)
 
 CommandLine::~CommandLine (void)
 {
-	delete m_caseTree;
 }
 
 void CommandLine::clear (void)
 {
 	m_cmdLine.clear();
 	m_logFlags = 0;
-
-	delete m_caseTree;
-	m_caseTree = DE_NULL;
 }
 
 const de::cmdline::CommandLine& CommandLine::getCommandLine (void) const
@@ -735,40 +744,10 @@ bool CommandLine::parse (int argc, const char* const* argv)
 	if ((m_cmdLine.hasOption<opt::CasePath>()?1:0) +
 		(m_cmdLine.hasOption<opt::CaseList>()?1:0) +
 		(m_cmdLine.hasOption<opt::CaseListFile>()?1:0) +
+		(m_cmdLine.hasOption<opt::CaseListResource>()?1:0) +
 		(m_cmdLine.getOption<opt::StdinCaseList>()?1:0) > 1)
 	{
 		debugOut << "ERROR: multiple test case list options given!\n" << std::endl;
-		clear();
-		return false;
-	}
-
-	try
-	{
-		if (m_cmdLine.hasOption<opt::CaseList>())
-		{
-			std::istringstream str(m_cmdLine.getOption<opt::CaseList>());
-
-			m_caseTree = parseCaseList(str);
-		}
-		else if (m_cmdLine.hasOption<opt::CaseListFile>())
-		{
-			std::ifstream in(m_cmdLine.getOption<opt::CaseListFile>().c_str(), std::ios_base::binary);
-
-			if (!in.is_open() || !in.good())
-				throw Exception("Failed to open case list file '" + m_cmdLine.getOption<opt::CaseListFile>() + "'");
-
-			m_caseTree = parseCaseList(in);
-		}
-		else if (m_cmdLine.getOption<opt::StdinCaseList>())
-		{
-			m_caseTree = parseCaseList(std::cin);
-		}
-		else if (m_cmdLine.hasOption<opt::CasePath>())
-			m_casePaths = de::MovePtr<const CasePaths>(new CasePaths(m_cmdLine.getOption<opt::CasePath>()));
-	}
-	catch (const std::exception& e)
-	{
-		debugOut << "ERROR: Failed to parse test case list: " << e.what() << "\n";
 		clear();
 		return false;
 	}
@@ -802,25 +781,31 @@ bool CommandLine::parse (const std::string& cmdLine)
 	return isOk;
 }
 
-const char*				CommandLine::getLogFileName				(void) const	{ return m_cmdLine.getOption<opt::LogFilename>().c_str();			}
-deUint32				CommandLine::getLogFlags				(void) const	{ return m_logFlags;												}
-RunMode					CommandLine::getRunMode					(void) const	{ return m_cmdLine.getOption<opt::RunMode>();						}
-const char*				CommandLine::getCaseListExportFile		(void) const	{ return m_cmdLine.getOption<opt::ExportFilenamePattern>().c_str();	}
-WindowVisibility		CommandLine::getVisibility				(void) const	{ return m_cmdLine.getOption<opt::Visibility>();					}
-bool					CommandLine::isWatchDogEnabled			(void) const	{ return m_cmdLine.getOption<opt::WatchDog>();						}
-bool					CommandLine::isCrashHandlingEnabled		(void) const	{ return m_cmdLine.getOption<opt::CrashHandler>();					}
-int						CommandLine::getBaseSeed				(void) const	{ return m_cmdLine.getOption<opt::BaseSeed>();						}
-int						CommandLine::getTestIterationCount		(void) const	{ return m_cmdLine.getOption<opt::TestIterationCount>();			}
-int						CommandLine::getSurfaceWidth			(void) const	{ return m_cmdLine.getOption<opt::SurfaceWidth>();					}
-int						CommandLine::getSurfaceHeight			(void) const	{ return m_cmdLine.getOption<opt::SurfaceHeight>();					}
-SurfaceType				CommandLine::getSurfaceType				(void) const	{ return m_cmdLine.getOption<opt::SurfaceType>();					}
-ScreenRotation			CommandLine::getScreenRotation			(void) const	{ return m_cmdLine.getOption<opt::ScreenRotation>();				}
-int						CommandLine::getGLConfigId				(void) const	{ return m_cmdLine.getOption<opt::GLConfigID>();					}
-int						CommandLine::getCLPlatformId			(void) const	{ return m_cmdLine.getOption<opt::CLPlatformID>();					}
-const std::vector<int>&	CommandLine::getCLDeviceIds				(void) const	{ return m_cmdLine.getOption<opt::CLDeviceIDs>();					}
-int						CommandLine::getVKDeviceId				(void) const	{ return m_cmdLine.getOption<opt::VKDeviceID>();					}
-bool					CommandLine::isValidationEnabled		(void) const	{ return m_cmdLine.getOption<opt::Validation>();					}
-bool					CommandLine::isOutOfMemoryTestEnabled	(void) const	{ return m_cmdLine.getOption<opt::TestOOM>();						}
+const char*				CommandLine::getLogFileName					(void) const	{ return m_cmdLine.getOption<opt::LogFilename>().c_str();			}
+deUint32				CommandLine::getLogFlags					(void) const	{ return m_logFlags;												}
+RunMode					CommandLine::getRunMode						(void) const	{ return m_cmdLine.getOption<opt::RunMode>();						}
+const char*				CommandLine::getCaseListExportFile			(void) const	{ return m_cmdLine.getOption<opt::ExportFilenamePattern>().c_str();	}
+WindowVisibility		CommandLine::getVisibility					(void) const	{ return m_cmdLine.getOption<opt::Visibility>();					}
+bool					CommandLine::isWatchDogEnabled				(void) const	{ return m_cmdLine.getOption<opt::WatchDog>();						}
+bool					CommandLine::isCrashHandlingEnabled			(void) const	{ return m_cmdLine.getOption<opt::CrashHandler>();					}
+int						CommandLine::getBaseSeed					(void) const	{ return m_cmdLine.getOption<opt::BaseSeed>();						}
+int						CommandLine::getTestIterationCount			(void) const	{ return m_cmdLine.getOption<opt::TestIterationCount>();			}
+int						CommandLine::getSurfaceWidth				(void) const	{ return m_cmdLine.getOption<opt::SurfaceWidth>();					}
+int						CommandLine::getSurfaceHeight				(void) const	{ return m_cmdLine.getOption<opt::SurfaceHeight>();					}
+SurfaceType				CommandLine::getSurfaceType					(void) const	{ return m_cmdLine.getOption<opt::SurfaceType>();					}
+ScreenRotation			CommandLine::getScreenRotation				(void) const	{ return m_cmdLine.getOption<opt::ScreenRotation>();				}
+int						CommandLine::getGLConfigId					(void) const	{ return m_cmdLine.getOption<opt::GLConfigID>();					}
+int						CommandLine::getCLPlatformId				(void) const	{ return m_cmdLine.getOption<opt::CLPlatformID>();					}
+const std::vector<int>&	CommandLine::getCLDeviceIds					(void) const	{ return m_cmdLine.getOption<opt::CLDeviceIDs>();					}
+int						CommandLine::getVKDeviceId					(void) const	{ return m_cmdLine.getOption<opt::VKDeviceID>();					}
+int						CommandLine::getVKDeviceGroupId				(void) const	{ return m_cmdLine.getOption<opt::VKDeviceGroupID>();				}
+bool					CommandLine::isValidationEnabled			(void) const	{ return m_cmdLine.getOption<opt::Validation>();					}
+bool					CommandLine::isOutOfMemoryTestEnabled		(void) const	{ return m_cmdLine.getOption<opt::TestOOM>();						}
+bool					CommandLine::isShadercacheEnabled			(void) const	{ return m_cmdLine.getOption<opt::ShaderCache>();					}
+const char*				CommandLine::getShaderCacheFilename			(void) const	{ return m_cmdLine.getOption<opt::ShaderCacheFilename>().c_str();	}
+bool					CommandLine::isShaderCacheTruncateEnabled	(void) const	{ return m_cmdLine.getOption<opt::ShaderCacheTruncate>();			}
+int						CommandLine::getOptimizationRecipe			(void) const	{ return m_cmdLine.getOption<opt::Optimization>();					}
+bool					CommandLine::isSpirvOptimizationEnabled		(void) const	{ return m_cmdLine.getOption<opt::OptimizeSpirv>();					}
 
 const char* CommandLine::getGLContextType (void) const
 {
@@ -889,7 +874,12 @@ static bool checkTestCaseName (const CaseTreeNode* root, const char* casePath)
 	return node && !node->hasChildren();
 }
 
-bool CommandLine::checkTestGroupName (const char* groupName) const
+de::MovePtr<CaseListFilter> CommandLine::createCaseListFilter (const tcu::Archive& archive) const
+{
+	return de::MovePtr<CaseListFilter>(new CaseListFilter(m_cmdLine, archive));
+}
+
+bool CaseListFilter::checkTestGroupName (const char* groupName) const
 {
 	if (m_casePaths)
 		return m_casePaths->matches(groupName, true);
@@ -899,7 +889,7 @@ bool CommandLine::checkTestGroupName (const char* groupName) const
 		return true;
 }
 
-bool CommandLine::checkTestCaseName (const char* caseName) const
+bool CaseListFilter::checkTestCaseName (const char* caseName) const
 {
 	if (m_casePaths)
 		return m_casePaths->matches(caseName, false);
@@ -907,6 +897,61 @@ bool CommandLine::checkTestCaseName (const char* caseName) const
 		return tcu::checkTestCaseName(m_caseTree, caseName);
 	else
 		return true;
+}
+
+CaseListFilter::CaseListFilter (void)
+	: m_caseTree(DE_NULL)
+{
+}
+
+CaseListFilter::CaseListFilter (const de::cmdline::CommandLine& cmdLine, const tcu::Archive& archive)
+	: m_caseTree(DE_NULL)
+{
+	if (cmdLine.hasOption<opt::CaseList>())
+	{
+		std::istringstream str(cmdLine.getOption<opt::CaseList>());
+
+		m_caseTree = parseCaseList(str);
+	}
+	else if (cmdLine.hasOption<opt::CaseListFile>())
+	{
+		std::ifstream in(cmdLine.getOption<opt::CaseListFile>().c_str(), std::ios_base::binary);
+
+		if (!in.is_open() || !in.good())
+			throw Exception("Failed to open case list file '" + cmdLine.getOption<opt::CaseListFile>() + "'");
+
+		m_caseTree = parseCaseList(in);
+	}
+	else if (cmdLine.hasOption<opt::CaseListResource>())
+	{
+		// \todo [2016-11-14 pyry] We are cloning potentially large buffers here. Consider writing
+		//						   istream adaptor for tcu::Resource.
+		de::UniquePtr<Resource>	caseListResource	(archive.getResource(cmdLine.getOption<opt::CaseListResource>().c_str()));
+		const int				bufferSize			= caseListResource->getSize();
+		std::vector<char>		buffer				((size_t)bufferSize);
+
+		if (buffer.empty())
+			throw Exception("Empty case list resource");
+
+		caseListResource->read(reinterpret_cast<deUint8*>(&buffer[0]), bufferSize);
+
+		{
+			std::istringstream	in	(std::string(&buffer[0], (size_t)bufferSize));
+
+			m_caseTree = parseCaseList(in);
+		}
+	}
+	else if (cmdLine.getOption<opt::StdinCaseList>())
+	{
+		m_caseTree = parseCaseList(std::cin);
+	}
+	else if (cmdLine.hasOption<opt::CasePath>())
+		m_casePaths = de::MovePtr<const CasePaths>(new CasePaths(cmdLine.getOption<opt::CasePath>()));
+}
+
+CaseListFilter::~CaseListFilter (void)
+{
+	delete m_caseTree;
 }
 
 } // tcu

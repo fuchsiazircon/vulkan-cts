@@ -83,6 +83,12 @@ if (NOT DEFINED TCUTIL_PLATFORM_SRCS)
 			include_directories(wayland)
 		endif()
 
+	elseif (DE_OS_IS_UNIX AND DEQP_USE_SURFACELESS)
+		set(TCUTIL_PLATFORM_SRCS
+			surfaceless/tcuSurfacelessPlatform.hpp
+			surfaceless/tcuSurfacelessPlatform.cpp
+			)
+
 	elseif (DE_OS_IS_ANDROID)
 		set(TCUTIL_PLATFORM_SRCS
 			android/tcuAndroidExecService.cpp
@@ -124,6 +130,10 @@ if (NOT DEFINED TCUTIL_PLATFORM_SRCS)
 		set(TCUTIL_PLATFORM_SRCS
 			osx/tcuOSXPlatform.cpp
 			osx/tcuOSXPlatform.hpp
+			osx/tcuOSXVulkanPlatform.cpp
+			osx/tcuOSXVulkanPlatform.hpp
+			osx/tcuOSXMetalView.mm
+			osx/tcuOSXMetalView.hpp
 			)
 
 	elseif (DE_OS_IS_FUCHSIA)

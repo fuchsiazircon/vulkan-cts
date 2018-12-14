@@ -28,7 +28,11 @@
 
 #if (DE_OS == DE_OS_WIN32)
 #	define DE_USE_WINSOCK
+<<<<<<< HEAD   (e25acc Add vulkan-cts-no-args component)
 #elif (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN) || (DE_OS == DE_OS_FUCHSIA)
+=======
+#elif (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN) || (DE_OS == DE_OS_QNX)
+>>>>>>> BRANCH (f88209 Skip fconvert16 if float16 not supported)
 #	define DE_USE_BERKELEY_SOCKETS
 #else
 #	error Implement deSocket for your OS.

@@ -23,7 +23,11 @@
 
 #include "deThread.h"
 
+<<<<<<< HEAD   (e25acc Add vulkan-cts-no-args component)
 #if (DE_OS == DE_OS_UNIX || DE_OS == DE_OS_OSX || DE_OS == DE_OS_ANDROID || DE_OS == DE_OS_SYMBIAN || DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_FUCHSIA)
+=======
+#if (DE_OS == DE_OS_UNIX || DE_OS == DE_OS_OSX || DE_OS == DE_OS_ANDROID || DE_OS == DE_OS_SYMBIAN || DE_OS == DE_OS_IOS || DE_OS == DE_OS_QNX)
+>>>>>>> BRANCH (f88209 Skip fconvert16 if float16 not supported)
 
 #include "deMemory.h"
 #include "deInt32.h"
@@ -35,9 +39,14 @@
 #include <unistd.h>
 #include <pthread.h>
 #include <sched.h>
+<<<<<<< HEAD   (e25acc Add vulkan-cts-no-args component)
 
 #if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_ANDROID)
 #include <sys/syscall.h>
+=======
+#if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_ANDROID)
+#	include <sys/syscall.h>
+>>>>>>> BRANCH (f88209 Skip fconvert16 if float16 not supported)
 #endif
 
 #if (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS)

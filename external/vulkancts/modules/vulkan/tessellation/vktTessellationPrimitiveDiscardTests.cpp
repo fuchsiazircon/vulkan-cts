@@ -33,6 +33,8 @@
 #include "vkBuilderUtil.hpp"
 #include "vkImageUtil.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkCmdUtil.hpp"
+#include "vkObjUtil.hpp"
 
 #include "deUniquePtr.hpp"
 #include "deStringUtil.hpp"
@@ -62,12 +64,11 @@ struct CaseDefinition
 bool lessThanOneInnerLevelsDefined (const CaseDefinition& caseDef)
 {
 	// From Vulkan API specification:
-	// >> When tessellating triangles or quads in point mode with fractional odd spacing, the tessellator
+	// >> When tessellating triangles or quads (with/without point mode) with fractional odd spacing, the tessellator
 	// >> ***may*** produce interior vertices that are positioned on the edge of the patch if an inner
 	// >> tessellation level is less than or equal to one.
 	return !((caseDef.primitiveType == vkt::tessellation::TESSPRIMITIVETYPE_QUADS      ||
 			  caseDef.primitiveType == vkt::tessellation::TESSPRIMITIVETYPE_TRIANGLES) &&
-			 caseDef.usePointMode                                                     &&
 			 caseDef.spacingMode == vkt::tessellation::SPACINGMODE_FRACTIONAL_ODD);
 }
 
@@ -503,11 +504,8 @@ tcu::TestStatus test (Context& context, const CaseDefinition caseDef)
 
 	// Begin render pass
 	{
-		const VkRect2D renderArea = {
-			makeOffset2D(0, 0),
-			makeExtent2D(renderSize.x(), renderSize.y()),
-		};
-		const tcu::Vec4 clearColor = tcu::Vec4(0.0f, 0.0f, 0.0f, 1.0f);
+		const VkRect2D	renderArea	= makeRect2D(renderSize);
+		const tcu::Vec4	clearColor	= tcu::Vec4(0.0f, 0.0f, 0.0f, 1.0f);
 
 		beginRenderPass(vk, *cmdBuffer, *renderPass, *framebuffer, renderArea, clearColor);
 	}

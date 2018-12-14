@@ -5,10 +5,16 @@ include_directories(..)
 set(DEQP_VK_RENDER_PASS_SRCS
 	vktRenderPassTests.cpp
 	vktRenderPassTests.hpp
+	vktRenderPassTestsUtil.cpp
+	vktRenderPassTestsUtil.hpp
 	vktRenderPassMultisampleTests.cpp
 	vktRenderPassMultisampleTests.hpp
 	vktRenderPassMultisampleResolveTests.cpp
 	vktRenderPassMultisampleResolveTests.hpp
+	vktRenderPassSampleReadTests.cpp
+	vktRenderPassSampleReadTests.hpp
+	vktRenderPassSparseRenderTargetTests.cpp
+	vktRenderPassSparseRenderTargetTests.hpp
 	)
 
 set(DEQP_VK_RENDER_PASS_LIBS

@@ -50,7 +50,8 @@ endif ()
 if (DE_OS_IS_UNIX)
 	find_package(X11)
 	if (X11_FOUND)
-		set(DEQP_USE_X11 ON)
+		set(DEQP_USE_X11		ON)
+		set(DEQP_SUPPORT_GLX	ON)
 	endif ()
 
 	set(DEQP_PLATFORM_LIBRARIES ${X11_LIBRARIES})
@@ -73,3 +74,17 @@ if (DE_OS_IS_UNIX)
 		include_directories(${WAYLAND_INCLUDE_DIR})
 	endif ()
 endif ()
+
+# Win32?
+if (DE_OS_IS_WIN32)
+	set(DEQP_SUPPORT_WGL ON)
+endif ()
+
+# MacOS?
+if (DE_OS_IS_OSX)
+	find_package(OpenGL REQUIRED)
+	find_library(COCOA_LIBRARY Cocoa)
+	find_library(QUARTZCORE_LIBRARY QuartzCore)
+	set(DEQP_PLATFORM_LIBRARIES ${OPENGL_LIBRARIES} ${COCOA_LIBRARY} ${QUARTZCORE_LIBRARY})
+	include_directories(${OPENGL_INCLUDE_DIRS})
+endif()

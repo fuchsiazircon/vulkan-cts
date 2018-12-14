@@ -39,11 +39,39 @@ using std::vector;
 
 #if defined(DEQP_HAVE_SPIRV_TOOLS)
 
-static const spv_target_env s_defaultEnvironment = SPV_ENV_VULKAN_1_0;
-
-bool assembleSpirV (const SpirVAsmSource* program, std::vector<deUint32>* dst, SpirVProgramInfo* buildInfo)
+// Convert a Vulkan version number to a SPIRV-Tools target environment enum.
+static spv_target_env mapVulkanVersionToSpirvToolsEnv(deUint32 vulkanVersion)
 {
-	const spv_context	context		= spvContextCreate(s_defaultEnvironment);
+	switch (vulkanVersion)
+	{
+		case VK_MAKE_VERSION(1, 0, 0): return SPV_ENV_VULKAN_1_0;
+		case VK_MAKE_VERSION(1, 1, 0): return SPV_ENV_VULKAN_1_1;
+		default:
+			break;
+	}
+	TCU_THROW(InternalError, "Unexpected Vulkan Version version requested");
+	return SPV_ENV_VULKAN_1_0;
+}
+
+static spv_target_env mapTargetSpvEnvironment(SpirvVersion spirvVersion)
+{
+	spv_target_env result = SPV_ENV_UNIVERSAL_1_0;
+
+	switch (spirvVersion)
+	{
+		case SPIRV_VERSION_1_0: result = SPV_ENV_UNIVERSAL_1_0; break;	//!< SPIR-V 1.0
+		case SPIRV_VERSION_1_1: result = SPV_ENV_UNIVERSAL_1_1; break;	//!< SPIR-V 1.1
+		case SPIRV_VERSION_1_2: result = SPV_ENV_UNIVERSAL_1_2; break;	//!< SPIR-V 1.2
+		case SPIRV_VERSION_1_3: result = SPV_ENV_UNIVERSAL_1_3; break;	//!< SPIR-V 1.3
+		default:				TCU_THROW(InternalError, "Unknown SPIR-V version");
+	}
+
+	return result;
+}
+
+bool assembleSpirV (const SpirVAsmSource* program, std::vector<deUint32>* dst, SpirVProgramInfo* buildInfo, SpirvVersion spirvVersion)
+{
+	const spv_context	context		= spvContextCreate(mapTargetSpvEnvironment(spirvVersion));
 	spv_binary			binary		= DE_NULL;
 	spv_diagnostic		diagnostic	= DE_NULL;
 
@@ -84,9 +112,9 @@ bool assembleSpirV (const SpirVAsmSource* program, std::vector<deUint32>* dst, S
 	}
 }
 
-void disassembleSpirV (size_t binarySizeInWords, const deUint32* binary, std::ostream* dst)
+void disassembleSpirV (size_t binarySizeInWords, const deUint32* binary, std::ostream* dst, SpirvVersion spirvVersion)
 {
-	const spv_context	context		= spvContextCreate(s_defaultEnvironment);
+	const spv_context	context		= spvContextCreate(mapTargetSpvEnvironment(spirvVersion));
 	spv_text			text		= DE_NULL;
 	spv_diagnostic		diagnostic	= DE_NULL;
 
@@ -116,23 +144,54 @@ void disassembleSpirV (size_t binarySizeInWords, const deUint32* binary, std::os
 	}
 }
 
-bool validateSpirV (size_t binarySizeInWords, const deUint32* binary, std::ostream* infoLog)
+bool validateSpirV (size_t binarySizeInWords, const deUint32* binary, std::ostream* infoLog, const SpirvValidatorOptions &val_options)
 {
-	const spv_context	context		= spvContextCreate(s_defaultEnvironment);
+	const spv_context	context		= spvContextCreate(mapVulkanVersionToSpirvToolsEnv(val_options.vulkanVersion));
 	spv_diagnostic		diagnostic	= DE_NULL;
 
 	try
 	{
-		spv_const_binary_t	cbinary		= { binary, binarySizeInWords };
-		const spv_result_t	valid		= spvValidate(context, &cbinary, &diagnostic);
+		spv_const_binary_t		cbinary	= { binary, binarySizeInWords };
+
+		spv_validator_options options = spvValidatorOptionsCreate();
+
+		switch (val_options.blockLayout)
+		{
+			case SpirvValidatorOptions::kDefaultBlockLayout:
+				break;
+			case SpirvValidatorOptions::kNoneBlockLayout:
+				spvValidatorOptionsSetSkipBlockLayout(options, true);
+				break;
+			case SpirvValidatorOptions::kRelaxedBlockLayout:
+				spvValidatorOptionsSetRelaxBlockLayout(options, true);
+				break;
+			case SpirvValidatorOptions::kScalarBlockLayout:
+				spvValidatorOptionsSetScalarBlockLayout(options, true);
+				break;
+		}
+
+		const spv_result_t		valid	= spvValidateWithOptions(context, options, &cbinary, &diagnostic);
+		const bool				passed	= (valid == SPV_SUCCESS);
 
 		if (diagnostic)
-			*infoLog << diagnostic->error;
+		{
+			// Print the diagnostic whether validation passes or fails.
+			// In theory we could get a warning even in the pass case, but there are no cases
+			// like that now.
+			*infoLog << "Validation " << (passed ? "PASSED: " : "FAILED: ") << diagnostic->error << "\n";
 
+			spv_text text;
+			spvBinaryToText(context, binary, binarySizeInWords, SPV_BINARY_TO_TEXT_OPTION_FRIENDLY_NAMES | SPV_BINARY_TO_TEXT_OPTION_INDENT, &text, DE_NULL);
+
+			*infoLog << text->str << "\n";
+			spvTextDestroy(text);
+		}
+
+		spvValidatorOptionsDestroy(options);
 		spvDiagnosticDestroy(diagnostic);
 		spvContextDestroy(context);
 
-		return valid == SPV_SUCCESS;
+		return passed;
 	}
 	catch (...)
 	{
@@ -145,17 +204,17 @@ bool validateSpirV (size_t binarySizeInWords, const deUint32* binary, std::ostre
 
 #else // defined(DEQP_HAVE_SPIRV_TOOLS)
 
-bool assembleSpirV (const SpirVAsmSource*, std::vector<deUint32>*, SpirVProgramInfo*)
+bool assembleSpirV (const SpirVAsmSource*, std::vector<deUint32>*, SpirVProgramInfo*, SpirvVersion)
 {
 	TCU_THROW(NotSupportedError, "SPIR-V assembly not supported (DEQP_HAVE_SPIRV_TOOLS not defined)");
 }
 
-void disassembleSpirV (size_t, const deUint32*, std::ostream*)
+void disassembleSpirV (size_t, const deUint32*, std::ostream*, SpirvVersion)
 {
 	TCU_THROW(NotSupportedError, "SPIR-V disassembling not supported (DEQP_HAVE_SPIRV_TOOLS not defined)");
 }
 
-bool validateSpirV (size_t, const deUint32*, std::ostream*)
+bool validateSpirV (size_t, const deUint32*, std::ostream*, deUint32, SpirvVersion, bool)
 {
 	TCU_THROW(NotSupportedError, "SPIR-V validation not supported (DEQP_HAVE_SPIRV_TOOLS not defined)");
 }

@@ -936,15 +936,21 @@ bool verifyMultisampleLineGroupRasterization (const tcu::Surface& surface, const
 			(lineNormalizedDeviceSpace[1] + tcu::Vec2(1.0f, 1.0f)) * 0.5f * viewportSize,
 		};
 
-		const tcu::Vec2 lineDir			= tcu::normalize(lineScreenSpace[1] - lineScreenSpace[0]);
+		const tcu::Vec2 lineScreenSpaceRounded[2] =
+		{
+			tcu::Vec2(deFloatRound(lineScreenSpace[0].x() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits), deFloatRound(lineScreenSpace[0].y() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits)),
+			tcu::Vec2(deFloatRound(lineScreenSpace[1].x() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits), deFloatRound(lineScreenSpace[1].y() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits))
+		};
+
+		const tcu::Vec2 lineDir			= tcu::normalize(lineScreenSpaceRounded[1] - lineScreenSpaceRounded[0]);
 		const tcu::Vec2 lineNormalDir	= tcu::Vec2(lineDir.y(), -lineDir.x());
 
 		const tcu::Vec2 lineQuadScreenSpace[4] =
 		{
-			lineScreenSpace[0] + lineNormalDir * halfLineWidth,
-			lineScreenSpace[0] - lineNormalDir * halfLineWidth,
-			lineScreenSpace[1] - lineNormalDir * halfLineWidth,
-			lineScreenSpace[1] + lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[0] + lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[0] - lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[1] - lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[1] + lineNormalDir * halfLineWidth,
 		};
 		const tcu::Vec2 lineQuadNormalizedDeviceSpace[4] =
 		{
@@ -989,15 +995,21 @@ bool verifyMultisampleLineGroupInterpolation (const tcu::Surface& surface, const
 			(lineNormalizedDeviceSpace[1] + tcu::Vec2(1.0f, 1.0f)) * 0.5f * viewportSize,
 		};
 
-		const tcu::Vec2 lineDir			= tcu::normalize(lineScreenSpace[1] - lineScreenSpace[0]);
+		const tcu::Vec2 lineScreenSpaceRounded[2] =
+		{
+			tcu::Vec2(deFloatRound(lineScreenSpace[0].x() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits), deFloatRound(lineScreenSpace[0].y() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits)),
+			tcu::Vec2(deFloatRound(lineScreenSpace[1].x() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits), deFloatRound(lineScreenSpace[1].y() * (float)(1 << args.subpixelBits)) / (float)(1 << args.subpixelBits))
+		};
+
+		const tcu::Vec2 lineDir			= tcu::normalize(lineScreenSpaceRounded[1] - lineScreenSpaceRounded[0]);
 		const tcu::Vec2 lineNormalDir	= tcu::Vec2(lineDir.y(), -lineDir.x());
 
 		const tcu::Vec2 lineQuadScreenSpace[4] =
 		{
-			lineScreenSpace[0] + lineNormalDir * halfLineWidth,
-			lineScreenSpace[0] - lineNormalDir * halfLineWidth,
-			lineScreenSpace[1] - lineNormalDir * halfLineWidth,
-			lineScreenSpace[1] + lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[0] + lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[0] - lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[1] - lineNormalDir * halfLineWidth,
+			lineScreenSpaceRounded[1] + lineNormalDir * halfLineWidth,
 		};
 		const tcu::Vec2 lineQuadNormalizedDeviceSpace[4] =
 		{
@@ -1291,6 +1303,9 @@ bool verifySinglesampleLineGroupRasterization (const tcu::Surface& surface, cons
 				if (result)
 				{
 					bool multipleNearbyLines = false;
+					bool renderAtSurfaceEdge = false;
+
+					renderAtSurfaceEdge = (x == 1) || (x == referenceLineMap.getWidth() - 2);
 
 					for (int dy = -1; dy < 2; ++dy)
 					for (int dx = -1; dx < 2; ++dx)
@@ -1304,9 +1319,10 @@ bool verifySinglesampleLineGroupRasterization (const tcu::Surface& surface, cons
 						}
 					}
 
-					if (multipleNearbyLines)
+					if (multipleNearbyLines || renderAtSurfaceEdge)
 					{
 						// Another line is too close, don't try to calculate width here
+						// Or the render result is outside of surface range
 						previousPixelUndefined = true;
 						continue;
 					}
@@ -1372,6 +1388,9 @@ bool verifySinglesampleLineGroupRasterization (const tcu::Surface& surface, cons
 				if (result)
 				{
 					bool multipleNearbyLines = false;
+					bool renderAtSurfaceEdge = false;
+
+					renderAtSurfaceEdge = (y == 1) || (y == referenceLineMap.getWidth() - 2);
 
 					for (int dy = -1; dy < 2; ++dy)
 					for (int dx = -1; dx < 2; ++dx)
@@ -1385,9 +1404,10 @@ bool verifySinglesampleLineGroupRasterization (const tcu::Surface& surface, cons
 						}
 					}
 
-					if (multipleNearbyLines)
+					if (multipleNearbyLines || renderAtSurfaceEdge)
 					{
 						// Another line is too close, don't try to calculate width here
+						// Or the render result is outside of surface range
 						previousPixelUndefined = true;
 						continue;
 					}

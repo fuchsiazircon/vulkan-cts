@@ -353,17 +353,6 @@ std::string getShaderImageCoordinates	(const ImageType	imageType,
 	}
 }
 
-VkExtent3D mipLevelExtents (const VkExtent3D& baseExtents, const deUint32 mipLevel)
-{
-	VkExtent3D result;
-
-	result.width	= std::max(baseExtents.width  >> mipLevel, 1u);
-	result.height	= std::max(baseExtents.height >> mipLevel, 1u);
-	result.depth	= std::max(baseExtents.depth  >> mipLevel, 1u);
-
-	return result;
-}
-
 deUint32 getImageMaxMipLevels (const VkImageFormatProperties& imageFormatProperties, const VkExtent3D& extent)
 {
 	const deUint32 widestEdge = std::max(std::max(extent.width, extent.height), extent.depth);
@@ -371,19 +360,19 @@ deUint32 getImageMaxMipLevels (const VkImageFormatProperties& imageFormatPropert
 	return std::min(static_cast<deUint32>(deFloatLog2(static_cast<float>(widestEdge))) + 1u, imageFormatProperties.maxMipLevels);
 }
 
-deUint32 getImageMipLevelSizeInBytes (const VkExtent3D& baseExtents, const deUint32 layersCount, const tcu::TextureFormat& format, const deUint32 mipmapLevel)
+deUint32 getImageMipLevelSizeInBytes (const VkExtent3D& baseExtents, const deUint32 layersCount, const tcu::TextureFormat& format, const deUint32 mipmapLevel, const deUint32 numSamples)
 {
 	const VkExtent3D extents = mipLevelExtents(baseExtents, mipmapLevel);
 
-	return extents.width * extents.height * extents.depth * layersCount * tcu::getPixelSize(format);
+	return extents.width * extents.height * extents.depth * layersCount * numSamples * tcu::getPixelSize(format);
 }
 
-deUint32 getImageSizeInBytes (const VkExtent3D& baseExtents, const deUint32 layersCount, const tcu::TextureFormat& format, const deUint32 mipmapLevelsCount)
+deUint32 getImageSizeInBytes (const VkExtent3D& baseExtents, const deUint32 layersCount, const tcu::TextureFormat& format, const deUint32 mipmapLevelsCount, const deUint32 numSamples)
 {
 	deUint32 imageSizeInBytes = 0;
 	for (deUint32 mipmapLevel = 0; mipmapLevel < mipmapLevelsCount; ++mipmapLevel)
 	{
-		imageSizeInBytes += getImageMipLevelSizeInBytes(baseExtents, layersCount, format, mipmapLevel);
+		imageSizeInBytes += getImageMipLevelSizeInBytes(baseExtents, layersCount, format, mipmapLevel, numSamples);
 	}
 
 	return imageSizeInBytes;

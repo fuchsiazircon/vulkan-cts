@@ -63,6 +63,7 @@ const char*				getGlslInputAttachmentType		(const vk::VkFormat format);
 bool					isPackedType					(const vk::VkFormat format);
 bool					isComponentSwizzled				(const vk::VkFormat format);
 int						getNumUsedChannels				(const vk::VkFormat format);
+bool					isFormatImageLoadStoreCapable	(const vk::VkFormat format);
 
 class Buffer
 {
@@ -106,9 +107,6 @@ private:
 	Image&							operator=		(const Image&);
 };
 
-deUint32				getBlockSizeInBytes	(const vk::VkFormat compressedFormat);
-deUint32				getBlockWidth		(const vk::VkFormat compressedFormat);
-deUint32				getBlockHeight		(const vk::VkFormat compressedFormat);
 tcu::UVec3				getShaderGridSize	(const ImageType imageType, const tcu::UVec3& imageSize);	//!< Size used for addresing image in a shader
 tcu::UVec3				getLayerSize		(const ImageType imageType, const tcu::UVec3& imageSize);	//!< Size of a single layer
 deUint32				getNumLayers		(const ImageType imageType, const tcu::UVec3& imageSize);	//!< Number of array layers (for array and cube types)
@@ -156,7 +154,7 @@ vk::Move<vk::VkImageView>			makeImageView					(const vk::DeviceInterface&					vk
 																	 const vk::VkImageViewType					imageViewType,
 																	 const vk::VkFormat							format,
 																	 const vk::VkImageSubresourceRange			subresourceRange,
-																	 const vk::VkImageViewUsageCreateInfoKHR*	ImageUsageCreateInfoKHR = DE_NULL);
+																	 const vk::VkImageViewUsageCreateInfo*		ImageUsageCreateInfoKHR = DE_NULL);
 
 vk::Move<vk::VkDescriptorSet>		makeDescriptorSet				(const vk::DeviceInterface&					vk,
 																	 const vk::VkDevice							device,
@@ -182,20 +180,9 @@ vk::VkImageMemoryBarrier			makeImageMemoryBarrier			(const vk::VkAccessFlags				
 																	 const vk::VkImage							image,
 																	 const vk::VkImageSubresourceRange			subresourceRange);
 
-vk::VkImageViewUsageCreateInfoKHR	makeImageViewUsageCreateInfo	(const vk::VkImageUsageFlags				imageUsageFlags);
+vk::VkImageViewUsageCreateInfo		makeImageViewUsageCreateInfo	(const vk::VkImageUsageFlags				imageUsageFlags);
 
 vk::VkSamplerCreateInfo				makeSamplerCreateInfo			();
-
-void								beginCommandBuffer				(const vk::DeviceInterface&					vk,
-																	 const vk::VkCommandBuffer					cmdBuffer);
-
-void								endCommandBuffer				(const vk::DeviceInterface&					vk,
-																	 const vk::VkCommandBuffer					cmdBuffer);
-
-void								submitCommandsAndWait			(const vk::DeviceInterface&					vk,
-																	 const vk::VkDevice							device,
-																	 const vk::VkQueue							queue,
-																	 const vk::VkCommandBuffer					cmdBuffer);
 
 inline vk::VkDeviceSize getImageSizeBytes (const tcu::IVec3& imageSize, const vk::VkFormat format)
 {
@@ -227,9 +214,6 @@ vk::Move<vk::VkFramebuffer> makeFramebuffer (const vk::DeviceInterface&	vk,
 											 const vk::VkImageView*		pAttachments,
 											 const vk::VkExtent2D&		size,
 											 const deUint32				layersCount);
-
-vk::VkRect2D makeScissor (const deUint32	width,
-						  const deUint32	height);
 
 } // image
 } // vkt

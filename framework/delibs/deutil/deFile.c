@@ -24,7 +24,11 @@
 #include "deFile.h"
 #include "deMemory.h"
 
+<<<<<<< HEAD   (e25acc Add vulkan-cts-no-args component)
 #if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN) || (DE_OS == DE_OS_FUCHSIA)
+=======
+#if (DE_OS == DE_OS_UNIX) || (DE_OS == DE_OS_OSX) || (DE_OS == DE_OS_IOS) || (DE_OS == DE_OS_ANDROID) || (DE_OS == DE_OS_SYMBIAN) || (DE_OS == DE_OS_QNX)
+>>>>>>> BRANCH (f88209 Skip fconvert16 if float16 not supported)
 
 #include <sys/types.h>
 #include <sys/stat.h>
