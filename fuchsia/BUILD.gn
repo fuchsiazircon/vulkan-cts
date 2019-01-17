@@ -55,9 +55,10 @@ foreach(env, magma_hardware_envs) {
   labeled_magma_hardware_envs += [ labeled_env ]
 }
 
-# To run on device: run vulkan-cts
+# To run on device: run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts.cmx
 # The following command line args are provided by the cmx:
-# --deqp-caselist-file=/pkg/data/vk-default.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
+# --deqp-caselist-file=/pkg/data/vk-default-1.1.2.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
+# To run the 1.0.2 CTS: "run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts-1.0.2.cmx"
 package("vulkan-cts") {
   deps = [
     ":copy",
@@ -67,12 +68,23 @@ package("vulkan-cts") {
       name = "vulkan-cts"
       environments = labeled_magma_hardware_envs
     },
+    {
+      # This executable is the same as above, but allows runtests to recognize that a second test
+      # exists (if disabled wasn't here).
+      name = "vulkan-cts"
+      dest = "vulkan-cts-1.0.2"
+      disabled = true
+    },
   ]
 
   meta = [
     {
       path = rebase_path("meta/vulkan-cts.cmx")
       dest = "vulkan-cts.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-1.0.2.cmx")
+      dest = "vulkan-cts-1.0.2.cmx"
     },
     {
       path = rebase_path("meta/vulkan-cts-no-args.cmx")

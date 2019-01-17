@@ -1,7 +1,7 @@
 {
     "program": {
         "binary": "test/vulkan-cts",
-        "args": [ "--deqp-caselist-file=/pkg/data/vk-default.txt", "--deqp-log-images=disable", "--deqp-log-shader-sources=disable", "--deqp-log-filename=/data/TestResults.qpa" ]
+        "args": [ "--deqp-caselist-file=/pkg/data/vk-default-1.1.2.txt", "--deqp-log-images=disable", "--deqp-log-shader-sources=disable", "--deqp-log-filename=/data/TestResults.qpa" ]
     },
     "sandbox": {
         "dev": [ "class/framebuffer" ],
