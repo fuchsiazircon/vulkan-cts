@@ -12,8 +12,12 @@ out_file.write("""\
 
   cts_resources = [
   {
+    path=rebase_path("../external/vulkancts/mustpass/1.1.2/vk-default.txt")
+    dest="vk-default-1.1.2.txt"
+  },
+  {
     path=rebase_path("../external/vulkancts/mustpass/1.0.2/vk-default.txt")
-    dest="vk-default.txt"
+    dest="vk-default-1.0.2.txt"
   },
 """)
 

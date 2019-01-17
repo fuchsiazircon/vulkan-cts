@@ -1,20 +1,30 @@
 {
-    "program": {
-        "binary": "test/vulkan-cts",
-        "args": [ "--deqp-caselist-file=/pkg/data/vk-default.txt", "--deqp-log-images=disable", "--deqp-log-shader-sources=disable", "--deqp-log-filename=/data/TestResults.qpa" ]
-    },
-    "sandbox": {
-        "dev": [ "class/framebuffer" ],
-        "features": [ "vulkan", "persistent-storage" ],
-        "services": [
-            "fuchsia.vulkan.loader.Loader"
-        ]
-    },
     "facets": {
         "fuchsia.test": {
             "injected-services": {
                 "fuchsia.vulkan.loader.Loader": "fuchsia-pkg://fuchsia.com/vulkan_loader#meta/vulkan_loader.cmx"
             }
         }
-    } 
+    },
+    "program": {
+        "args": [
+            "--deqp-caselist-file=/pkg/data/vk-default-1.1.2.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/data/TestResults.qpa"
+        ],
+        "binary": "test/vulkan-cts"
+    },
+    "sandbox": {
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "persistent-storage"
+        ],
+        "services": [
+            "fuchsia.vulkan.loader.Loader"
+        ]
+    }
 }
