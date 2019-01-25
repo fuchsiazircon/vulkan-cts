@@ -3,11 +3,17 @@
         "binary": "bin/app"
     },
     "sandbox": {
-        "dev": [ "class/framebuffer" ],
-        "features": [ "vulkan", "persistent-storage" ],
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "persistent-storage"
+        ],
         "services": [
             "fuchsia.process.Launcher",
             "fuchsia.net.LegacySocketProvider",
+            "fuchsia.net.SocketProvider",
             "fuchsia.vulkan.loader.Loader"
         ]
     }
