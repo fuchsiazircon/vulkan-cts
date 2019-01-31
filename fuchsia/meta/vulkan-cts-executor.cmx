@@ -12,7 +12,6 @@
         ],
         "services": [
             "fuchsia.process.Launcher",
-            "fuchsia.net.LegacySocketProvider",
             "fuchsia.net.SocketProvider",
             "fuchsia.vulkan.loader.Loader"
         ]
