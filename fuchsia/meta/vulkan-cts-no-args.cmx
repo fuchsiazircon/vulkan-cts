@@ -4,7 +4,7 @@
     },
     "sandbox": {
         "dev": [ "class/framebuffer" ],
-        "features": [ "vulkan", "persistent-storage", "system-temp" ],
+        "features": [ "vulkan", "isolated-persistent-storage", "system-temp" ],
         "services": [
             "fuchsia.vulkan.loader.Loader"
         ]

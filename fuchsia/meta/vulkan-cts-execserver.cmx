@@ -8,7 +8,7 @@
         ],
         "features": [
             "vulkan",
-            "persistent-storage"
+            "isolated-persistent-storage"
         ],
         "services": [
             "fuchsia.net.SocketProvider",
