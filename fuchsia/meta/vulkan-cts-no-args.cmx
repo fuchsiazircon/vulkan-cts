@@ -1,10 +1,22 @@
 {
+    "facets": {
+        "fuchsia.test": {
+            "injected-services": {
+                "fuchsia.vulkan.loader.Loader": "fuchsia-pkg://fuchsia.com/vulkan_loader#meta/vulkan_loader.cmx"
+            }
+        }
+    },
     "program": {
         "binary": "test/vulkan-cts"
     },
     "sandbox": {
-        "dev": [ "class/framebuffer" ],
-        "features": [ "vulkan", "isolated-persistent-storage", "system-temp" ],
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "isolated-persistent-storage"
+        ],
         "services": [
             "fuchsia.vulkan.loader.Loader"
         ]
