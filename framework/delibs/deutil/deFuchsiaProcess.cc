@@ -5,7 +5,6 @@
 #include <assert.h>
 #include <lib/fdio/io.h>
 #include <lib/fdio/spawn.h>
-#include <lib/fdio/util.h>
 #include <memory.h>
 #include <memory>
 #include <string>
