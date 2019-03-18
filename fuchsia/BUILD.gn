@@ -163,3 +163,13 @@ package("vulkan-cts-execserver") {
     },
   ]
 }
+
+group("fuchsia") {
+  testonly = true
+  public_deps = [
+    ":vulkan-cts",
+    ":vulkan-cts-execserver",
+    ":vulkan-cts-executor",
+    "//garnet/packages/prod:vulkan",
+  ]
+}
