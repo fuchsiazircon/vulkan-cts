@@ -50,7 +50,7 @@ labeled_magma_hardware_envs = []
 foreach(env, magma_hardware_envs) {
   labeled_env = {
     forward_variables_from(env, "*")
-    label = "vulkan-cts"
+    tags = ["vulkan-cts"]
   }
   labeled_magma_hardware_envs += [ labeled_env ]
 }
