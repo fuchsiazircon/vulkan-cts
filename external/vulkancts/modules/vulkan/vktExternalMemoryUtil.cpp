@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (00ffad [test env] s/label/tags)
 /*-------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
@@ -1618,3 +1619,5 @@ AndroidHardwareBufferExternalApi* AndroidHardwareBufferExternalApi::getInstance(
 
 } // ExternalMemoryUtil
 } // vkt
+=======
+>>>>>>> BRANCH (2ba9ea Fix buffer RAW hazards in synchronization tests)
