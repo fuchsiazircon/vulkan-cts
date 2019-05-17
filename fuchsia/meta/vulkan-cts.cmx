@@ -11,7 +11,8 @@
             "--deqp-caselist-file=/pkg/data/vk-default-1.1.2.txt",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
-            "--deqp-log-filename=/data/TestResults.qpa"
+            "--deqp-log-filename=/data/TestResults.qpa",
+            "--deqp-log-flush=disable"
         ],
         "binary": "test/vulkan-cts"
     },
