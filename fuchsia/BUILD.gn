@@ -48,9 +48,14 @@ copy("copy") {
 # builder.
 labeled_magma_hardware_envs = []
 foreach(env, magma_hardware_envs) {
+  labeled_env = {} # Clear from previous iteration.
   labeled_env = {
     forward_variables_from(env, "*")
-    tags = ["vulkan-cts"]
+    if (defined(tags)) {
+        tags += ["vulkan-cts"]
+    } else {
+        tags = ["vulkan-cts"]
+    }
   }
   labeled_magma_hardware_envs += [ labeled_env ]
 }
