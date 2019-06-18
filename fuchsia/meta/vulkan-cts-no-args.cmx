@@ -17,7 +17,8 @@
         "features": [
             "vulkan",
             "isolated-persistent-storage",
-            "system-temp"
+            "system-temp",
+            "deprecated-ambient-replace-as-executable"
         ],
         "services": [
             "fuchsia.sysmem.Allocator",
