@@ -42,12 +42,13 @@
 #include "vkBuilderUtil.hpp"
 #include "vkCmdUtil.hpp"
 #include "vkTypeUtil.hpp"
-#include "vktDrawUtil.hpp"
 #include "vktTestGroupUtil.hpp"
+#include "vktTestCase.hpp"
 
 #include "deDefs.h"
 #include "deMath.h"
 #include "deRandom.h"
+#include "deSharedPtr.hpp"
 #include "deString.h"
 
 #include "tcuTestCase.hpp"
@@ -530,7 +531,7 @@ void DescriptorSetRandomTestCase::initPrograms (SourceCollections& programCollec
 					decls << "layout(set = " << s << ", binding = " << b << ") buffer sbodef" << s << "_" << b << " { int val; } ssbo" << s << "_" << b << array.str()  << ";\n";
 					break;
 				case VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER:
-					decls << "layout(set = " << s << ", binding = " << b << ") uniform isamplerBuffer texbo" << s << "_" << b << array.str()  << ";\n";
+					decls << "layout(set = " << s << ", binding = " << b << ") uniform itextureBuffer texbo" << s << "_" << b << array.str()  << ";\n";
 					break;
 				case VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER:
 					decls << "layout(r32i, set = " << s << ", binding = " << b << ") uniform iimageBuffer image" << s << "_" << b << array.str()  << ";\n";
@@ -698,6 +699,8 @@ void DescriptorSetRandomTestCase::initPrograms (SourceCollections& programCollec
 				<< checks.str() <<
 				"  uvec4 color = (accum != 0) ? uvec4(0,0,0,0) : uvec4(1,0,0,1);\n"
 				"  imageStore(image0_0, ivec2(gl_VertexIndex % " << DIM << ", gl_VertexIndex / " << DIM << "), color);\n"
+				"  gl_PointSize = 1.0f;\n"
+				"  gl_Position = vec4(0.0f, 0.0f, 0.0f, 1.0f);\n"
 				"}\n";
 
 			programCollection.glslSources.add("test") << glu::VertexSource(vss.str());
@@ -996,7 +999,7 @@ tcu::TestStatus DescriptorSetRandomTestInstance::iterate (void)
 						DE_NULL,
 						(vk::VkBufferViewCreateFlags)0,
 						**buffer,								// buffer
-						VK_FORMAT_R32_UINT,						// format
+						VK_FORMAT_R32_SINT,						// format
 						(vk::VkDeviceSize)align*d,				// offset
 						(vk::VkDeviceSize)sizeof(deUint32)		// range
 					};

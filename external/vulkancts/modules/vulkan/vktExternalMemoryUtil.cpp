@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (ec838b [cmx] Update manifests to prepare for replace_as_executable )
 /*-------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
@@ -1618,3 +1619,5 @@ AndroidHardwareBufferExternalApi* AndroidHardwareBufferExternalApi::getInstance(
 
 } // ExternalMemoryUtil
 } // vkt
+=======
+>>>>>>> BRANCH (2ba9ea Fix buffer RAW hazards in synchronization tests)

@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (ec838b [cmx] Update manifests to prepare for replace_as_executable )
 #ifndef _VKTEXTERNALMEMORYUTIL_HPP
 #define _VKTEXTERNALMEMORYUTIL_HPP
 /*-------------------------------------------------------------------------
@@ -326,3 +327,5 @@ vk::Move<vk::VkImage>			createExternalImage					(const vk::DeviceInterface&					
 } // vkt
 
 #endif // _VKTEXTERNALMEMORYUTIL_HPP
+=======
+>>>>>>> BRANCH (2ba9ea Fix buffer RAW hazards in synchronization tests)
