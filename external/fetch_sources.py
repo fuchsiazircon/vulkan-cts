@@ -175,6 +175,58 @@ class SourcePackage (Source):
 		if self.postExtract != None:
 			self.postExtract(dstPath)
 
+class SourceFile (Source):
+	def __init__(self, url, filename, checksum, baseDir, extractDir = "src"):
+		Source.__init__(self, baseDir, extractDir)
+		self.url			= url
+		self.filename		= filename
+		self.checksum		= checksum
+
+	def update (self, cmdProtocol = None):
+		if not self.isFileUpToDate():
+			Source.clean(self)
+			self.fetchAndVerifyFile()
+
+	def isFileUpToDate (self):
+		file = os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.extractDir, pkg.filename)
+		if os.path.exists(file):
+			return computeChecksum(readFile(file)) == self.checksum
+		else:
+			return False
+
+	def connectToUrl (self, url):
+		result = None
+
+		if sys.version_info < (3, 0):
+			from urllib2 import urlopen
+		else:
+			from urllib.request import urlopen
+
+		if args.insecure:
+			print("Ignoring certificate checks")
+			ssl_context = ssl._create_unverified_context()
+			result = urlopen(url, context=ssl_context)
+		else:
+			result = urlopen(url)
+
+		return result
+
+	def fetchAndVerifyFile (self):
+		print("Fetching %s" % self.url)
+
+		req			= self.connectToUrl(self.url)
+		data		= req.read()
+		checksum	= computeChecksum(data)
+		dstPath		= os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir, self.filename)
+
+		if checksum != self.checksum:
+			raise Exception("Checksum mismatch for %s, expected %s, got %s" % (self.filename, self.checksum, checksum))
+
+		if not os.path.exists(os.path.dirname(dstPath)):
+			os.mkdir(os.path.dirname(dstPath))
+
+		writeFile(dstPath, data)
+
 class GitRepo (Source):
 	def __init__(self, httpsUrl, sshUrl, revision, baseDir, extractDir = "src", removeTags = []):
 		Source.__init__(self, baseDir, extractDir)
@@ -254,22 +306,31 @@ PACKAGES = [
 		None,
 		"master",
 		"libpng"),
+	SourceFile(
+		"https://raw.githubusercontent.com/baldurk/renderdoc/v1.1/renderdoc/api/app/renderdoc_app.h",
+		"renderdoc_app.h",
+		"e7b5f0aa5b1b0eadc63a1c624c0ca7f5af133aa857d6a4271b0ef3d0bdb6868e",
+		"renderdoc"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
-		"5a5904e6a5767d3b8f5534d92819bb8c59d1a063",
-		"spirv-tools",
-		removeTags=["master-tot"]),
+		"906e5a622d53797dc6e5d5de95976033a4fd0a36",
+		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"b11a9e04b42f99e592d18f3317ea2952d966effa",
+		"96909a4f94afa1af14452e7fa6d841fa04c8ae92",
 		"glslang"),
 	GitRepo(
 		"https://github.com/KhronosGroup/SPIRV-Headers.git",
 		None,
 		"17da9f8231f78cf519b4958c2229463a63ead9e2",
 		"spirv-headers"),
+	GitRepo(
+		"https://github.com/Igalia/vkrunner.git",
+		None,
+		"2787f7ceaa96de8ad0c352629a4ed297da068872",
+		"vkrunner"),
 ]
 
 def parseArgs ():

@@ -70,6 +70,36 @@ ProgramBinary::ProgramBinary (ProgramFormat format, size_t binarySize, const deU
 namespace
 {
 
+bool isNativeSpirVBinaryEndianness (void)
+{
+#if (DE_ENDIANNESS == SPIRV_BINARY_ENDIANNESS)
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool isSaneSpirVBinary (const ProgramBinary& binary)
+{
+	const deUint32	spirvMagicWord	= 0x07230203;
+	const deUint32	spirvMagicBytes	= isNativeSpirVBinaryEndianness()
+									? spirvMagicWord
+									: deReverseBytes32(spirvMagicWord);
+
+	DE_ASSERT(binary.getFormat() == PROGRAM_FORMAT_SPIRV);
+
+	if (binary.getSize() % sizeof(deUint32) != 0)
+		return false;
+
+	if (binary.getSize() < sizeof(deUint32))
+		return false;
+
+	if (*(const deUint32*)binary.getBinary() != spirvMagicBytes)
+		return false;
+
+	return true;
+}
+
 #if defined(DEQP_HAVE_SPIRV_TOOLS)
 
 void optimizeCompiledBinary (vector<deUint32>& binary, int optimizationRecipe, const SpirvVersion spirvVersion)
@@ -285,43 +315,12 @@ void optimizeCompiledBinary (vector<deUint32>& binary, int optimizationRecipe, c
 			TCU_THROW(InternalError, "Unknown optimization recipe requested");
 	}
 
-	const bool ok = optimizer.Run(binary.data(), binary.size(), &binary);
+	spvtools::OptimizerOptions optimizer_options;
+	optimizer_options.set_run_validator(false);
+	const bool ok = optimizer.Run(binary.data(), binary.size(), &binary, optimizer_options);
 
 	if (!ok)
 		TCU_THROW(InternalError, "Optimizer call failed");
-}
-
-#endif // defined(DEQP_HAVE_SPIRV_TOOLS)
-
-
-bool isNativeSpirVBinaryEndianness (void)
-{
-#if (DE_ENDIANNESS == SPIRV_BINARY_ENDIANNESS)
-	return true;
-#else
-	return false;
-#endif
-}
-
-bool isSaneSpirVBinary (const ProgramBinary& binary)
-{
-	const deUint32	spirvMagicWord	= 0x07230203;
-	const deUint32	spirvMagicBytes	= isNativeSpirVBinaryEndianness()
-									? spirvMagicWord
-									: deReverseBytes32(spirvMagicWord);
-
-	DE_ASSERT(binary.getFormat() == PROGRAM_FORMAT_SPIRV);
-
-	if (binary.getSize() % sizeof(deUint32) != 0)
-		return false;
-
-	if (binary.getSize() < sizeof(deUint32))
-		return false;
-
-	if (*(const deUint32*)binary.getBinary() != spirvMagicBytes)
-		return false;
-
-	return true;
 }
 
 ProgramBinary* createProgramBinaryFromSpirV (const vector<deUint32>& binary)
@@ -333,6 +332,8 @@ ProgramBinary* createProgramBinaryFromSpirV (const vector<deUint32>& binary)
 	else
 		TCU_THROW(InternalError, "SPIR-V endianness translation not supported");
 }
+
+#endif // defined(DEQP_HAVE_SPIRV_TOOLS)
 
 } // anonymous
 
@@ -346,6 +347,19 @@ void validateCompiledBinary(const vector<deUint32>& binary, glu::ShaderProgramIn
 	{
 		buildInfo->program.linkOk	 = false;
 		buildInfo->program.infoLog	+= "\n" + validationLog.str();
+
+		TCU_THROW(InternalError, "Validation failed for compiled SPIR-V binary");
+	}
+}
+
+void validateCompiledBinary(const vector<deUint32>& binary, SpirVProgramInfo* buildInfo, const SpirvValidatorOptions& options)
+{
+	std::ostringstream validationLog;
+
+	if (!validateSpirV(binary.size(), &binary[0], &validationLog, options))
+	{
+		buildInfo->compileOk = false;
+		buildInfo->infoLog += "\n" + validationLog.str();
 
 		TCU_THROW(InternalError, "Validation failed for compiled SPIR-V binary");
 	}
@@ -454,7 +468,9 @@ vk::ProgramBinary* shadercacheLoad (const std::string& shaderstring, const char*
 			delete[] source;
 			if (file) fclose(file);
 			cacheFileMutex.unlock();
-			return new vk::ProgramBinary((vk::ProgramFormat)format, length, bin);
+			vk::ProgramBinary* res = new vk::ProgramBinary((vk::ProgramFormat)format, length, bin);
+			delete[] bin;
+			return res;
 		}
 	}
 	if (file) fclose(file);
@@ -601,13 +617,16 @@ ProgramBinary* buildProgram (const GlslSource& program, glu::ShaderProgramInfo* 
 			TCU_CHECK_INTERNAL(!binary.empty());
 		}
 
+		if (optimizationRecipe != 0)
+		{
+			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
+			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
+		}
+
 		if (validateBinary)
 		{
 			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
 		}
-
-		if (optimizationRecipe != 0)
-			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
 
 		res = createProgramBinaryFromSpirV(binary);
 		if (commandLine.isShadercacheEnabled())
@@ -683,13 +702,16 @@ ProgramBinary* buildProgram (const HlslSource& program, glu::ShaderProgramInfo* 
 			TCU_CHECK_INTERNAL(!binary.empty());
 		}
 
+		if (optimizationRecipe != 0)
+		{
+			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
+			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
+		}
+
 		if (validateBinary)
 		{
 			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
 		}
-
-		if (optimizationRecipe != 0)
-			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
 
 		res = createProgramBinaryFromSpirV(binary);
 		if (commandLine.isShadercacheEnabled())
@@ -740,21 +762,16 @@ ProgramBinary* assembleProgram (const SpirVAsmSource& program, SpirVProgramInfo*
 		if (!assembleSpirV(&program, &binary, buildInfo, spirvVersion))
 			TCU_THROW(InternalError, "Failed to assemble SPIR-V");
 
-		if (validateBinary)
+		if (optimizationRecipe != 0)
 		{
-			std::ostringstream	validationLog;
-
-			if (!validateSpirV(binary.size(), &binary[0], &validationLog, program.buildOptions.getSpirvValidatorOptions()))
-			{
-				buildInfo->compileOk = false;
-				buildInfo->infoLog += "\n" + validationLog.str();
-
-				TCU_THROW(InternalError, "Validation failed for assembled SPIR-V binary");
-			}
+			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
+			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
 		}
 
-		if (optimizationRecipe != 0)
-			optimizeCompiledBinary(binary, optimizationRecipe, spirvVersion);
+		if (validateBinary)
+		{
+			validateCompiledBinary(binary, buildInfo, program.buildOptions.getSpirvValidatorOptions());
+		}
 
 		res = createProgramBinaryFromSpirV(binary);
 		if (commandLine.isShadercacheEnabled())
