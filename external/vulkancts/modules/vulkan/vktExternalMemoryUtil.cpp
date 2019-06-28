@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (3e3b14 Fix symbolization of stack traces)
 /*-------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
@@ -1618,3 +1619,5 @@ AndroidHardwareBufferExternalApi* AndroidHardwareBufferExternalApi::getInstance(
 
 } // ExternalMemoryUtil
 } // vkt
+=======
+>>>>>>> BRANCH (295ec5 Merge vk-gl-cts/vulkan-cts-1.1.2 into vk-gl-cts/vulkan-cts-1)

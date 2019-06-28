@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (3e3b14 Fix symbolization of stack traces)
 #ifndef _VKTEXTERNALMEMORYUTIL_HPP
 #define _VKTEXTERNALMEMORYUTIL_HPP
 /*-------------------------------------------------------------------------
@@ -326,3 +327,5 @@ vk::Move<vk::VkImage>			createExternalImage					(const vk::DeviceInterface&					
 } // vkt
 
 #endif // _VKTEXTERNALMEMORYUTIL_HPP
+=======
+>>>>>>> BRANCH (295ec5 Merge vk-gl-cts/vulkan-cts-1.1.2 into vk-gl-cts/vulkan-cts-1)
