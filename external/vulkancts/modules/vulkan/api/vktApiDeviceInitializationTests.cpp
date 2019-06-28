@@ -394,6 +394,9 @@ tcu::TestStatus createDeviceTest (Context& context)
 	const deUint32					queueCount				= 1;
 	const deUint32					queueIndex				= 0;
 	const float						queuePriority			= 1.0f;
+
+	const vector<VkQueueFamilyProperties> queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
+
 	const VkDeviceQueueCreateInfo	deviceQueueCreateInfo	=
 	{
 		VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -435,6 +438,7 @@ tcu::TestStatus createMultipleDevicesTest (Context& context)
 	const Unique<VkInstance>							instance				(createDefaultInstance(platformInterface, context.getUsedApiVersion()));
 	const InstanceDriver								instanceDriver			(platformInterface, instance.get());
 	const VkPhysicalDevice								physicalDevice			= chooseDevice(instanceDriver, instance.get(), context.getTestContext().getCommandLine());
+	const vector<VkQueueFamilyProperties>				queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
 	const deUint32										queueFamilyIndex		= 0;
 	const deUint32										queueCount				= 1;
 	const deUint32										queueIndex				= 0;
@@ -659,34 +663,19 @@ tcu::TestStatus createDeviceWithVariousQueueCountsTest (Context& context)
 	return tcu::TestStatus::pass("Pass");
 }
 
-Move<VkInstance> createInstanceWithExtension (const PlatformInterface& vkp, const char* extensionName, Context& context)
-{
-	const vector<VkExtensionProperties>	instanceExts		= enumerateInstanceExtensionProperties(vkp, DE_NULL);
-	vector<string>						enabledExts;
-
-	const deUint32						instanceVersion		= context.getUsedApiVersion();
-
-	if (!isCoreInstanceExtension(instanceVersion, extensionName))
-	{
-		if (!isExtensionSupported(instanceExts, RequiredExtension(extensionName)))
-			TCU_THROW(NotSupportedError, (string(extensionName) + " is not supported").c_str());
-		else
-			enabledExts.push_back(extensionName);
-	}
-
-	return createDefaultInstance(vkp, instanceVersion, vector<string>() /* layers */, enabledExts);
-}
-
 tcu::TestStatus createDeviceFeatures2Test (Context& context)
 {
 	const PlatformInterface&		vkp						= context.getPlatformInterface();
-	const Unique<VkInstance>		instance				(createInstanceWithExtension(vkp, "VK_KHR_get_physical_device_properties2", context));
+	const Unique<VkInstance>		instance				(createInstanceWithExtension(vkp, context.getUsedApiVersion(), "VK_KHR_get_physical_device_properties2"));
 	const InstanceDriver			vki						(vkp, instance.get());
 	const VkPhysicalDevice			physicalDevice			= chooseDevice(vki, instance.get(), context.getTestContext().getCommandLine());
 	const deUint32					queueFamilyIndex		= 0;
 	const deUint32					queueCount				= 1;
 	const deUint32					queueIndex				= 0;
 	const float						queuePriority			= 1.0f;
+
+	const InstanceDriver					instanceDriver			(vkp, instance.get());
+	const vector<VkQueueFamilyProperties>	queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
 
 	VkPhysicalDeviceFeatures2		enabledFeatures;
 	const VkDeviceQueueCreateInfo	deviceQueueCreateInfo	=
@@ -749,6 +738,8 @@ tcu::TestStatus createDeviceWithUnsupportedFeaturesTest (Context& context)
 	const deUint32				queueCount				= 1;
 	const float					queuePriority			= 1.0f;
 	VkPhysicalDeviceFeatures	physicalDeviceFeatures;
+
+	const vector<VkQueueFamilyProperties>	queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
 
 	instanceDriver.getPhysicalDeviceFeatures(physicalDevice, &physicalDeviceFeatures);
 
@@ -1061,10 +1052,12 @@ std::vector<AllocTrack>	g_allocatedVector;
 bool					g_intentionalFailEnabled	= false;
 deUint32				g_intenionalFailIndex		= 0;
 deUint32				g_intenionalFailCount		= 0;
+size_t					g_allocationsCount			= 0;
 
 void freeAllocTracker (void)
 {
 	g_allocatedVector.clear();
+	g_allocationsCount = 0;
 }
 
 void initAllocTracker (size_t size, deUint32 intentionalFailIndex = (deUint32)~0)
@@ -1086,6 +1079,8 @@ void initAllocTracker (size_t size, deUint32 intentionalFailIndex = (deUint32)~0
 		g_intenionalFailIndex		= 0;
 		g_intenionalFailCount		= 0;
 	}
+
+	g_allocationsCount = 0;
 }
 
 bool isAllocTrackerEmpty ()
@@ -1134,6 +1129,7 @@ VKAPI_ATTR void *VKAPI_CALL allocCallbackFunc (void *pUserData, size_t size, siz
 				g_allocatedVector[vectorIdx].wasAllocated			= true;
 			}
 
+			g_allocationsCount++;
 			return g_allocatedVector[vectorIdx].alignedStartAddress;
 		}
 	}
@@ -1235,14 +1231,25 @@ tcu::TestStatus createInstanceDeviceIntentionalAllocFail (Context& context)
 		DE_NULL									// ppEnabledExtensionNames
 	};
 	deUint32					failIndex			= 0;
-	VkResult					result				= VK_ERROR_OUT_OF_HOST_MEMORY;
+	VkResult					result				= VK_SUCCESS;
+	size_t						max_allowed_alloc	= 0;
 
-	while (result == VK_ERROR_OUT_OF_HOST_MEMORY)
+	do
 	{
-		initAllocTracker(9999, failIndex++);
+		if (max_allowed_alloc == 0)
+		{
+			if (result != VK_SUCCESS)
+				return tcu::TestStatus::fail("Could not create instance and device");
 
-		if (failIndex >= 9999u)
-			return tcu::TestStatus::fail("Out of retries, could not create instance and device");
+			initAllocTracker(99999);
+		}
+		else
+		{
+			initAllocTracker(max_allowed_alloc, failIndex++);
+
+			if (failIndex >= static_cast<deUint32>(max_allowed_alloc))
+				return tcu::TestStatus::fail("Out of retries, could not create instance and device");
+		}
 
 		result = vkp.createInstance(&instanceCreateInfo, &allocationCallbacks, &instance);
 
@@ -1353,8 +1360,14 @@ tcu::TestStatus createInstanceDeviceIntentionalAllocFail (Context& context)
 
 		DeviceDriver(vkp, instance, device).destroyDevice(device, &allocationCallbacks);
 		vki.destroyInstance(instance, &allocationCallbacks);
+		if (max_allowed_alloc == 0)
+		{
+			max_allowed_alloc	= g_allocationsCount + 100;
+			result				= VK_ERROR_OUT_OF_HOST_MEMORY;
+		}
 		freeAllocTracker();
 	}
+	while (result == VK_ERROR_OUT_OF_HOST_MEMORY);
 
 	return tcu::TestStatus::pass("Pass");
 }
