@@ -2,6 +2,7 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+import("//build/build_id.gni")
 import("//build/package.gni")
 import("//garnet/lib/magma/gnbuild/magma.gni")
 import("resources.gni")
@@ -41,6 +42,27 @@ copy("copy") {
   ]
 }
 
+build_id_entry("vulkan_cts_build_id") {
+  deps = [
+    ":copy",
+  ]
+  debug = "$root_build_dir/vulkan-cts"
+}
+
+build_id_entry("executor_build_id") {
+  deps = [
+    ":build",
+  ]
+  debug = "$root_out_dir/build-vulkancts/executor/executor"
+}
+
+build_id_entry("execserver_build_id") {
+  deps = [
+    ":build",
+  ]
+  debug = "$root_out_dir/build-vulkancts/execserver/execserver"
+}
+
 # Add a label of "vulkan-cts" for each environment given in the list
 # of general hardware environments for magma tests. The label ensures
 # that the Vulkan CTS will not be run in the general test pipeline;
@@ -48,13 +70,14 @@ copy("copy") {
 # builder.
 labeled_magma_hardware_envs = []
 foreach(env, magma_hardware_envs) {
-  labeled_env = {} # Clear from previous iteration.
+  labeled_env = {
+  }  # Clear from previous iteration.
   labeled_env = {
     forward_variables_from(env, "*")
     if (defined(tags)) {
-        tags += ["vulkan-cts"]
+      tags += [ "vulkan-cts" ]
     } else {
-        tags = ["vulkan-cts"]
+      tags = [ "vulkan-cts" ]
     }
   }
   labeled_magma_hardware_envs += [ labeled_env ]
@@ -67,6 +90,7 @@ foreach(env, magma_hardware_envs) {
 package("vulkan-cts") {
   deps = [
     ":copy",
+    ":vulkan_cts_build_id",
   ]
   tests = [
     {
@@ -105,6 +129,9 @@ package("vulkan-cts") {
 package("vulkan-cts-executor") {
   deps = [
     ":build",
+    ":execserver_build_id",
+    ":executor_build_id",
+    ":vulkan_cts_build_id",
   ]
 
   binary = "build-vulkancts/executor/executor"
@@ -143,6 +170,9 @@ package("vulkan-cts-executor") {
 package("vulkan-cts-execserver") {
   deps = [
     ":build",
+    ":execserver_build_id",
+    ":executor_build_id",
+    ":vulkan_cts_build_id",
   ]
 
   binary = "build-vulkancts/execserver/execserver"
