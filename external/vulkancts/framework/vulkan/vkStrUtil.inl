@@ -279,6 +279,7 @@ tcu::Format::Bitfield<32>	getMacOSSurfaceCreateFlagsMVKStr					(VkMacOSSurfaceCr
 tcu::Format::Bitfield<32>	getPipelineCoverageToColorStateCreateFlagsNVStr		(VkPipelineCoverageToColorStateCreateFlagsNV value);
 tcu::Format::Bitfield<32>	getPipelineCoverageModulationStateCreateFlagsNVStr	(VkPipelineCoverageModulationStateCreateFlagsNV value);
 tcu::Format::Bitfield<32>	getValidationCacheCreateFlagsEXTStr					(VkValidationCacheCreateFlagsEXT value);
+tcu::Format::Bitfield<32>	getImagePipeSurfaceCreateFlagsFUCHSIAStr			(VkImagePipeSurfaceCreateFlagsFUCHSIA value);
 
 std::ostream&	operator<<	(std::ostream& s, const VkApplicationInfo& value);
 std::ostream&	operator<<	(std::ostream& s, const VkInstanceCreateInfo& value);
@@ -629,3 +630,16 @@ std::ostream&	operator<<	(std::ostream& s, const VkImportSemaphoreFuchsiaHandleI
 std::ostream&	operator<<	(std::ostream& s, const VkSemaphoreGetFuchsiaHandleInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkMagmaSurfaceCreateInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImagePipeSurfaceCreateInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkBufferCollectionCreateInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkFuchsiaImageFormatFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImportMemoryBufferCollectionFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkBufferCollectionImageCreateInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkBufferConstraintsInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkBufferCollectionBufferCreateInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkBufferCollectionPropertiesFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImportMemoryZirconHandleInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkMemoryZirconHandlePropertiesFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkMemoryGetZirconHandleInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkImportSemaphoreZirconHandleInfoFUCHSIA& value);
+std::ostream&	operator<<	(std::ostream& s, const VkSemaphoreGetZirconHandleInfoFUCHSIA& value);

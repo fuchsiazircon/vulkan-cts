@@ -207,6 +207,7 @@ public:
 										SurfaceKHR		(VkInstance, const VkIOSSurfaceCreateInfoMVK*)		{}
 										SurfaceKHR		(VkInstance, const VkMacOSSurfaceCreateInfoMVK*)	{}
 										SurfaceKHR		(VkInstance, const VkMagmaSurfaceCreateInfoKHR*)	{}
+										SurfaceKHR		(VkInstance, const VkImagePipeSurfaceCreateInfoFUCHSIA*)	{}
 										~SurfaceKHR		(void)												{}
 };
 
@@ -506,6 +507,13 @@ class DescriptorUpdateTemplate
 {
 public:
 						DescriptorUpdateTemplate	(VkDevice, const VkDescriptorUpdateTemplateCreateInfo*)
+						{}
+};
+
+class BufferCollectionFUCHSIA
+{
+public:
+						BufferCollectionFUCHSIA	(VkDevice, const VkBufferCollectionCreateInfoFUCHSIA*)
 						{}
 };
 

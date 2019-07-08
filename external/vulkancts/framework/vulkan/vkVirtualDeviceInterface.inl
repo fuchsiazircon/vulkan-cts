@@ -207,3 +207,12 @@ virtual VkResult			getMemoryFuchsiaHandleKHR					(VkDevice device, const VkMemor
 virtual VkResult			getMemoryFuchsiaHandlePropertiesKHR			(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, deUint32 fuchsiaHandle, VkMemoryFuchsiaHandlePropertiesKHR* pMemoryFuchsiaHandleProperties) const = 0;
 virtual VkResult			importSemaphoreFuchsiaHandleKHR				(VkDevice device, const VkImportSemaphoreFuchsiaHandleInfoKHR* pImportSemaphoreFuchsiaHandleInfo) const = 0;
 virtual VkResult			getSemaphoreFuchsiaHandleKHR				(VkDevice device, const VkSemaphoreGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle) const = 0;
+virtual VkResult			createBufferCollectionFUCHSIA				(VkDevice device, const VkBufferCollectionCreateInfoFUCHSIA* pImportInfo, const VkAllocationCallbacks* pAllocator, VkBufferCollectionFUCHSIA* pCollection) const = 0;
+virtual VkResult			setBufferCollectionConstraintsFUCHSIA		(VkDevice device, VkBufferCollectionFUCHSIA collection, const VkImageCreateInfo* pImageInfo) const = 0;
+virtual VkResult			setBufferCollectionBufferConstraintsFUCHSIA	(VkDevice device, VkBufferCollectionFUCHSIA collection, const VkBufferConstraintsInfoFUCHSIA* pBufferConstraintsInfo) const = 0;
+virtual void				destroyBufferCollectionFUCHSIA				(VkDevice device, VkBufferCollectionFUCHSIA collection, const VkAllocationCallbacks* pAllocator) const = 0;
+virtual VkResult			getBufferCollectionPropertiesFUCHSIA		(VkDevice device, VkBufferCollectionFUCHSIA collection, VkBufferCollectionPropertiesFUCHSIA* pProperties) const = 0;
+virtual VkResult			getMemoryZirconHandleFUCHSIA				(VkDevice device, const VkMemoryGetZirconHandleInfoFUCHSIA* pGetZirconHandleInfo, pt::ZXHandle* pZirconHandle) const = 0;
+virtual VkResult			getMemoryZirconHandlePropertiesFUCHSIA		(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, pt::ZXHandle ZirconHandle, VkMemoryZirconHandlePropertiesFUCHSIA* pMemoryZirconHandleProperties) const = 0;
+virtual VkResult			importSemaphoreZirconHandleFUCHSIA			(VkDevice device, const VkImportSemaphoreZirconHandleInfoFUCHSIA* pImportSemaphoreZirconHandleInfo) const = 0;
+virtual VkResult			getSemaphoreZirconHandleFUCHSIA				(VkDevice device, const VkSemaphoreGetZirconHandleInfoFUCHSIA* pGetZirconHandleInfo, pt::ZXHandle* pZirconHandle) const = 0;

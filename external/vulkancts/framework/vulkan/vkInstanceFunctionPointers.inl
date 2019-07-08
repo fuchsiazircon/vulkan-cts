@@ -79,3 +79,4 @@ CreateMacOSSurfaceMVKFunc								createMacOSSurfaceMVK;
 GetPhysicalDeviceMultisamplePropertiesEXTFunc			getPhysicalDeviceMultisamplePropertiesEXT;
 CreateMagmaSurfaceKHRFunc								createMagmaSurfaceKHR;
 GetPhysicalDeviceMagmaPresentationSupportKHRFunc		getPhysicalDeviceMagmaPresentationSupportKHR;
+CreateImagePipeSurfaceFUCHSIAFunc						createImagePipeSurfaceFUCHSIA;

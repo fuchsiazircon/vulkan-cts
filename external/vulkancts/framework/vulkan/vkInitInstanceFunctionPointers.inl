@@ -101,3 +101,4 @@ m_vk.createMacOSSurfaceMVK									= (CreateMacOSSurfaceMVKFunc)								GET_PROC
 m_vk.getPhysicalDeviceMultisamplePropertiesEXT				= (GetPhysicalDeviceMultisamplePropertiesEXTFunc)			GET_PROC_ADDR("vkGetPhysicalDeviceMultisamplePropertiesEXT");
 m_vk.createMagmaSurfaceKHR									= (CreateMagmaSurfaceKHRFunc)								GET_PROC_ADDR("vkCreateMagmaSurfaceKHR");
 m_vk.getPhysicalDeviceMagmaPresentationSupportKHR			= (GetPhysicalDeviceMagmaPresentationSupportKHRFunc)		GET_PROC_ADDR("vkGetPhysicalDeviceMagmaPresentationSupportKHR");
+m_vk.createImagePipeSurfaceFUCHSIA							= (CreateImagePipeSurfaceFUCHSIAFunc)						GET_PROC_ADDR("vkCreateImagePipeSurfaceFUCHSIA");

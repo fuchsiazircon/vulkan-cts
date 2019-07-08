@@ -3289,6 +3289,111 @@ struct VkPhysicalDeviceScalarBlockLayoutFeaturesEXT
 	VkBool32		scalarBlockLayout;
 };
 
+struct VkImagePipeSurfaceCreateInfoFUCHSIA
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkImagePipeSurfaceCreateFlagsFUCHSIA	flags;
+	pt::ZXHandle							imagePipeHandle;
+};
+
+struct VkBufferCollectionCreateInfoFUCHSIA
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	pt::ZXHandle	collectionToken;
+};
+
+struct VkFuchsiaImageFormatFUCHSIA
+{
+	VkStructureType	sType;
+	const void*		pNext;
+	const void*		imageFormat;
+	deUint32		imageFormatSize;
+};
+
+struct VkImportMemoryBufferCollectionFUCHSIA
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	VkBufferCollectionFUCHSIA	collection;
+	deUint32					index;
+};
+
+struct VkBufferCollectionImageCreateInfoFUCHSIA
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	VkBufferCollectionFUCHSIA	collection;
+	deUint32					index;
+};
+
+struct VkBufferConstraintsInfoFUCHSIA
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	const VkBufferCreateInfo*	pBufferCreateInfo;
+	VkFormatFeatureFlags		requiredFormatFeatures;
+	deUint32					minCount;
+};
+
+struct VkBufferCollectionBufferCreateInfoFUCHSIA
+{
+	VkStructureType				sType;
+	const void*					pNext;
+	VkBufferCollectionFUCHSIA	collection;
+	deUint32					index;
+};
+
+struct VkBufferCollectionPropertiesFUCHSIA
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		memoryTypeBits;
+	deUint32		count;
+};
+
+struct VkImportMemoryZirconHandleInfoFUCHSIA
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkExternalMemoryHandleTypeFlagBits	handleType;
+	pt::ZXHandle						handle;
+};
+
+struct VkMemoryZirconHandlePropertiesFUCHSIA
+{
+	VkStructureType	sType;
+	void*			pNext;
+	deUint32		memoryTypeBits;
+};
+
+struct VkMemoryGetZirconHandleInfoFUCHSIA
+{
+	VkStructureType						sType;
+	const void*							pNext;
+	VkDeviceMemory						memory;
+	VkExternalMemoryHandleTypeFlagBits	handleType;
+};
+
+struct VkImportSemaphoreZirconHandleInfoFUCHSIA
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkSemaphore								semaphore;
+	VkSemaphoreImportFlags					flags;
+	VkExternalSemaphoreHandleTypeFlagBits	handleType;
+	pt::ZXHandle							handle;
+};
+
+struct VkSemaphoreGetZirconHandleInfoFUCHSIA
+{
+	VkStructureType							sType;
+	const void*								pNext;
+	VkSemaphore								semaphore;
+	VkExternalSemaphoreHandleTypeFlagBits	handleType;
+};
+
 
 
 
