@@ -76,7 +76,7 @@ deUint32 chooseMemoryType (deUint32 bits)
 
 NativeHandle::NativeHandle (void)
 	: m_fd						(-1)
-	, m_fuchsiaHandle	(0)
+	, m_zirconHandle	(0)
 	, m_win32HandleType			(WIN32HANDLETYPE_LAST)
 	, m_win32Handle				(DE_NULL)
 	, m_androidHardwareBuffer	(DE_NULL)
@@ -85,7 +85,7 @@ NativeHandle::NativeHandle (void)
 
 NativeHandle::NativeHandle (const NativeHandle& other)
 	: m_fd						(-1)
-	, m_fuchsiaHandle	(0)
+	, m_zirconHandle	(0)
 	, m_win32HandleType			(WIN32HANDLETYPE_LAST)
 	, m_win32Handle				(DE_NULL)
 	, m_androidHardwareBuffer	(DE_NULL)
@@ -101,13 +101,13 @@ NativeHandle::NativeHandle (const NativeHandle& other)
 		DE_FATAL("Platform doesn't support file descriptors");
 #endif
 	}
-	else if (other.m_fuchsiaHandle)
+	else if (other.m_zirconHandle.internal)
 	{
 #if (DE_OS == DE_OS_FUCHSIA)
 		DE_ASSERT(!other.m_win32Handle.internal);
-		zx_handle_duplicate(other.m_fuchsiaHandle, ZX_RIGHT_SAME_RIGHTS, &m_fuchsiaHandle);
+		zx_handle_duplicate(other.m_zirconHandle.internal, ZX_RIGHT_SAME_RIGHTS, &m_zirconHandle.internal);
 #else
-		DE_FATAL("Platform doesn't support fuchsia handles");
+		DE_FATAL("Platform doesn't support zircon handles");
 #endif
 	}
 	else if (other.m_win32Handle.internal)
@@ -154,7 +154,7 @@ NativeHandle::NativeHandle (const NativeHandle& other)
 
 NativeHandle::NativeHandle (int fd)
 	: m_fd						(fd)
-	, m_fuchsiaHandle	(0)
+	, m_zirconHandle	(DE_NULL)
 	, m_win32HandleType			(WIN32HANDLETYPE_LAST)
 	, m_win32Handle				(DE_NULL)
 	, m_androidHardwareBuffer	(DE_NULL)
@@ -163,7 +163,7 @@ NativeHandle::NativeHandle (int fd)
 
 NativeHandle::NativeHandle (Win32HandleType handleType, vk::pt::Win32Handle handle)
 	: m_fd						(-1)
-	, m_fuchsiaHandle	(0)
+	, m_zirconHandle	(0)
 	, m_win32HandleType			(handleType)
 	, m_win32Handle				(handle)
 	, m_androidHardwareBuffer	(DE_NULL)
@@ -172,7 +172,7 @@ NativeHandle::NativeHandle (Win32HandleType handleType, vk::pt::Win32Handle hand
 
 NativeHandle::NativeHandle (vk::pt::AndroidHardwareBufferPtr buffer)
 	: m_fd						(-1)
-	, m_fuchsiaHandle	(0)
+	, m_zirconHandle	(0)
 	, m_win32HandleType			(WIN32HANDLETYPE_LAST)
 	, m_win32Handle				(DE_NULL)
 	, m_androidHardwareBuffer	(buffer)
@@ -197,9 +197,9 @@ void NativeHandle::reset (void)
 #endif
 	}
 
-	if (m_fuchsiaHandle > 0) {
+	if (m_zirconHandle.internal > 0) {
 #if (DE_OS == DE_OS_FUCHSIA)
-		zx_handle_close(m_fuchsiaHandle);
+		zx_handle_close(m_zirconHandle.internal);
 #else
 		DE_FATAL("Platform doesn't support fuchsia handles");
 #endif
@@ -234,7 +234,7 @@ void NativeHandle::reset (void)
 		AndroidHardwareBufferExternalApi::getInstance()->release(m_androidHardwareBuffer);
 	}
 	m_fd					= -1;
-	m_fuchsiaHandle		= 0;
+	m_zirconHandle		= vk::pt::ZXHandle(0);
 	m_win32Handle			= vk::pt::Win32Handle(DE_NULL);
 	m_win32HandleType		= WIN32HANDLETYPE_LAST;
 	m_androidHardwareBuffer	= vk::pt::AndroidHardwareBufferPtr(DE_NULL);
@@ -266,17 +266,17 @@ void NativeHandle::setWin32Handle (Win32HandleType type, vk::pt::Win32Handle han
 	m_win32Handle		= handle;
 }
 
-void NativeHandle::setFuchsiaHandle (uint32_t fuchsiaHandle)
+void NativeHandle::setZirconHandle (vk::pt::ZXHandle zirconHandle)
 {
 	reset();
 
-	m_fuchsiaHandle 	= fuchsiaHandle;
+	m_zirconHandle 	= zirconHandle;
 }
 
 void NativeHandle::disown (void)
 {
 	m_fd = -1;
-	m_fuchsiaHandle = 0;
+	m_zirconHandle = vk::pt::ZXHandle(0);
 	m_win32Handle = vk::pt::Win32Handle(DE_NULL);
 	m_androidHardwareBuffer = vk::pt::AndroidHardwareBufferPtr(DE_NULL);
 }
@@ -295,11 +295,12 @@ int NativeHandle::getFd (void) const
 	return m_fd;
 }
 
-uint32_t NativeHandle::getFuchsiaHandle (void) const
+vk::pt::ZXHandle NativeHandle::getZirconHandle (void) const
 {
 	DE_ASSERT(!m_win32Handle.internal);
+	DE_ASSERT(!m_androidHardwareBuffer.internal);
 
-	return m_fuchsiaHandle;
+	return m_zirconHandle;
 }
 
 
@@ -329,8 +330,8 @@ const char* externalSemaphoreTypeToName (vk::VkExternalSemaphoreHandleTypeFlagBi
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT:
 			return "sync_fd";
 
-		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
-			return "fuchsia_fence";
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TEMP_ZIRCON_EVENT_BIT_FUCHSIA:
+			return "zircon_event";
 
 		default:
 			DE_FATAL("Unknown external semaphore type");
@@ -388,8 +389,8 @@ const char* externalMemoryTypeToName (vk::VkExternalMemoryHandleTypeFlagBits typ
 		case vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID:
 			return "android_hardware_buffer";
 
-		case vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR:
-			return "fuchsia_vmo";
+		case vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_TEMP_ZIRCON_VMO_BIT_FUCHSIA:
+			return "zircon_vmo";
 
 
 		default:
@@ -413,7 +414,7 @@ bool isSupportedPermanence (vk::VkExternalSemaphoreHandleTypeFlagBits	type,
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT:
 			return permanence == PERMANENCE_TEMPORARY;
 
-		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TEMP_ZIRCON_EVENT_BIT_FUCHSIA:
 			return permanence == PERMANENCE_PERMANENT || permanence == PERMANENCE_TEMPORARY;
 
 		default:
@@ -436,7 +437,7 @@ Transference getHandelTypeTransferences (vk::VkExternalSemaphoreHandleTypeFlagBi
 		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT:
 			return TRANSFERENCE_COPY;
 
-		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR:
+		case vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TEMP_ZIRCON_EVENT_BIT_FUCHSIA:
 			return TRANSFERENCE_REFERENCE;
 
 		default:
@@ -529,20 +530,20 @@ void getMemoryNative (const vk::DeviceInterface&					vkd,
 		TCU_CHECK(fd >= 0);
 		nativeHandle = fd;
 	}
-	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR)
+	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_TEMP_ZIRCON_VMO_BIT_FUCHSIA)
 	{
-		const vk::VkMemoryGetFuchsiaHandleInfoKHR	info	=
+		const vk::VkMemoryGetZirconHandleInfoFUCHSIA	info	=
 		{
-			vk::VK_STRUCTURE_TYPE_MEMORY_GET_FUCHSIA_HANDLE_INFO_KHR,
+			vk::VK_STRUCTURE_TYPE_TEMP_MEMORY_GET_ZIRCON_HANDLE_INFO_FUCHSIA,
 			DE_NULL,
 
 			memory,
 			externalType
 		};
-		uint32_t							fuchsiaHandle		= -1;
+		vk::pt::ZXHandle handle(0);
 
-		VK_CHECK(vkd.getMemoryFuchsiaHandleKHR(device, &info, &fuchsiaHandle));
-		nativeHandle.setFuchsiaHandle(fuchsiaHandle);
+		VK_CHECK(vkd.getMemoryZirconHandleFUCHSIA(device, &info, &handle));
+		nativeHandle.setZirconHandle(handle);
 	}
 	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_BIT
 		|| externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT)
@@ -815,20 +816,20 @@ void getSemaphoreNative (const vk::DeviceInterface&					vkd,
 		TCU_CHECK(fd >= 0);
 		nativeHandle = fd;
 	}
-	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR)
+	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TEMP_ZIRCON_EVENT_BIT_FUCHSIA)
 	{
-		const vk::VkSemaphoreGetFuchsiaHandleInfoKHR	info	=
+		const vk::VkSemaphoreGetZirconHandleInfoFUCHSIA	info	=
 		{
-			vk::VK_STRUCTURE_TYPE_SEMAPHORE_GET_FUCHSIA_HANDLE_INFO_KHR,
+			vk::VK_STRUCTURE_TYPE_TEMP_SEMAPHORE_GET_ZIRCON_HANDLE_INFO_FUCHSIA,
 			DE_NULL,
 
 			semaphore,
 			externalType
 		};
-		unsigned int									fuchsiaHandle	= 0;
+		vk::pt::ZXHandle zirconHandle(0);
 
-		VK_CHECK(vkd.getSemaphoreFuchsiaHandleKHR(device, &info, &fuchsiaHandle));
-		nativeHandle.setFuchsiaHandle(fuchsiaHandle);
+		VK_CHECK(vkd.getSemaphoreZirconHandleFUCHSIA(device, &info, &zirconHandle));
+		nativeHandle.setZirconHandle(zirconHandle);
 	}
 	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT
 		|| externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_KMT_BIT)
@@ -886,19 +887,19 @@ void importSemaphore (const vk::DeviceInterface&					vkd,
 		VK_CHECK(vkd.importSemaphoreFdKHR(device, &importInfo));
 		handle.disown();
 	}
-	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_FUCHSIA_FENCE_BIT_KHR)
+	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_TEMP_ZIRCON_EVENT_BIT_FUCHSIA)
 	{
-		const vk::VkImportSemaphoreFuchsiaHandleInfoKHR	importInfo	=
+		const vk::VkImportSemaphoreZirconHandleInfoFUCHSIA	importInfo	=
 		{
-			vk::VK_STRUCTURE_TYPE_IMPORT_SEMAPHORE_FUCHSIA_HANDLE_INFO_KHR,
+			vk::VK_STRUCTURE_TYPE_TEMP_IMPORT_SEMAPHORE_ZIRCON_HANDLE_INFO_FUCHSIA,
 			DE_NULL,
 			semaphore,
 			flags,
 			externalType,
-			handle.getFuchsiaHandle()
+			handle.getZirconHandle()
 		};
 
-		VK_CHECK(vkd.importSemaphoreFuchsiaHandleKHR(device, &importInfo));
+		VK_CHECK(vkd.importSemaphoreZirconHandleFUCHSIA(device, &importInfo));
 		handle.disown();
 	}
 	else if (externalType == vk::VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_WIN32_BIT
@@ -1089,14 +1090,14 @@ static vk::Move<vk::VkDeviceMemory> importMemory (const vk::DeviceInterface&				
 
 		return memory;
 	}
-	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_FUCHSIA_VMO_BIT_KHR)
+	else if (externalType == vk::VK_EXTERNAL_MEMORY_HANDLE_TYPE_TEMP_ZIRCON_VMO_BIT_FUCHSIA)
 	{
-		const vk::VkImportMemoryFuchsiaHandleInfoKHR			importInfo		=
+		const vk::VkImportMemoryZirconHandleInfoFUCHSIA			importInfo		=
 		{
-			vk::VK_STRUCTURE_TYPE_IMPORT_MEMORY_FUCHSIA_HANDLE_INFO_KHR,
+			vk::VK_STRUCTURE_TYPE_TEMP_IMPORT_MEMORY_ZIRCON_HANDLE_INFO_FUCHSIA,
 			DE_NULL,
 			externalType,
-			handle.getFuchsiaHandle()
+			handle.getZirconHandle()
 		};
 		const vk::VkMemoryDedicatedAllocateInfo		dedicatedInfo	=
 		{

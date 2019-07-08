@@ -52,19 +52,19 @@ public:
 	NativeHandle&						operator=					(int fd);
 	NativeHandle&						operator=					(vk::pt::AndroidHardwareBufferPtr buffer);
 
-	void				setFuchsiaHandle(uint32_t fuchsiaHandle);
+	void								setZirconHandle			(vk::pt::ZXHandle zirconHandle);
 	void								setWin32Handle				(Win32HandleType type, vk::pt::Win32Handle handle);
 
 	vk::pt::Win32Handle					getWin32Handle				(void) const;
 	int									getFd						(void) const;
 	vk::pt::AndroidHardwareBufferPtr	getAndroidHardwareBuffer	(void) const;
-	uint32_t			getFuchsiaHandle(void) const;
+	vk::pt::ZXHandle					getZirconHandle(void) const;
 	void								disown						(void);
 	void								reset						(void);
 
 private:
 	int									m_fd;
-	uint32_t			m_fuchsiaHandle;
+	vk::pt::ZXHandle 					m_zirconHandle;
 	Win32HandleType						m_win32HandleType;
 	vk::pt::Win32Handle					m_win32Handle;
 	vk::pt::AndroidHardwareBufferPtr	m_androidHardwareBuffer;
