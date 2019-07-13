@@ -286,7 +286,7 @@ class GitRepo (Source):
 				(stdout, stderr) = proc.communicate()
 				if proc.returncode == 0:
 					execute(["git", "tag", "-d",tag])
-			execute(["git", "fetch", "--tags", url, "+refs/heads/*:refs/remotes/origin/*"])
+			execute(["git", "fetch", "-f", "--tags", url, "+refs/heads/*:refs/remotes/origin/*"])
 			execute(["git", "checkout", self.revision])
 		finally:
 			popWorkingDir()
