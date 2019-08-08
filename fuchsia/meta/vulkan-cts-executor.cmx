@@ -15,7 +15,6 @@
             "fuchsia.process.Launcher",
             "fuchsia.posix.socket.Provider",
             "fuchsia.net.NameLookup",
-            "fuchsia.net.SocketProvider",
             "fuchsia.vulkan.loader.Loader"
         ]
     }
