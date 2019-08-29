@@ -304,8 +304,6 @@ typedef VKAPI_ATTR VkResult				(VKAPI_CALL* GetMemoryFuchsiaHandleKHRFunc)						
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* GetMemoryFuchsiaHandlePropertiesKHRFunc)				(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, deUint32 fuchsiaHandle, VkMemoryFuchsiaHandlePropertiesKHR* pMemoryFuchsiaHandleProperties);
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* ImportSemaphoreFuchsiaHandleKHRFunc)					(VkDevice device, const VkImportSemaphoreFuchsiaHandleInfoKHR* pImportSemaphoreFuchsiaHandleInfo);
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* GetSemaphoreFuchsiaHandleKHRFunc)						(VkDevice device, const VkSemaphoreGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle);
-typedef VKAPI_ATTR VkResult				(VKAPI_CALL* CreateMagmaSurfaceKHRFunc)								(VkInstance instance, const VkMagmaSurfaceCreateInfoKHR* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkSurfaceKHR* pSurface);
-typedef VKAPI_ATTR VkBool32				(VKAPI_CALL* GetPhysicalDeviceMagmaPresentationSupportKHRFunc)		(VkPhysicalDevice physicalDevice, deUint32 queueFamilyIndex);
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* CreateImagePipeSurfaceFUCHSIAFunc)						(VkInstance instance, const VkImagePipeSurfaceCreateInfoFUCHSIA* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkSurfaceKHR* pSurface);
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* CreateBufferCollectionFUCHSIAFunc)						(VkDevice device, const VkBufferCollectionCreateInfoFUCHSIA* pImportInfo, const VkAllocationCallbacks* pAllocator, VkBufferCollectionFUCHSIA* pCollection);
 typedef VKAPI_ATTR VkResult				(VKAPI_CALL* SetBufferCollectionConstraintsFUCHSIAFunc)				(VkDevice device, VkBufferCollectionFUCHSIA collection, const VkImageCreateInfo* pImageInfo);

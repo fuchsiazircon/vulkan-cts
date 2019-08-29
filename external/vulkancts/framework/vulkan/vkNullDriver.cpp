@@ -206,7 +206,6 @@ public:
 										SurfaceKHR		(VkInstance, const VkViSurfaceCreateInfoNN*)		{}
 										SurfaceKHR		(VkInstance, const VkIOSSurfaceCreateInfoMVK*)		{}
 										SurfaceKHR		(VkInstance, const VkMacOSSurfaceCreateInfoMVK*)	{}
-										SurfaceKHR		(VkInstance, const VkMagmaSurfaceCreateInfoKHR*)	{}
 										SurfaceKHR		(VkInstance, const VkImagePipeSurfaceCreateInfoFUCHSIA*)	{}
 										~SurfaceKHR		(void)												{}
 };

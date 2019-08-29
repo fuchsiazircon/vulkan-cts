@@ -628,7 +628,6 @@ std::ostream&	operator<<	(std::ostream& s, const VkMemoryFuchsiaHandleProperties
 std::ostream&	operator<<	(std::ostream& s, const VkMemoryGetFuchsiaHandleInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkImportSemaphoreFuchsiaHandleInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkSemaphoreGetFuchsiaHandleInfoKHR& value);
-std::ostream&	operator<<	(std::ostream& s, const VkMagmaSurfaceCreateInfoKHR& value);
 std::ostream&	operator<<	(std::ostream& s, const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& value);
 std::ostream&	operator<<	(std::ostream& s, const VkImagePipeSurfaceCreateInfoFUCHSIA& value);
 std::ostream&	operator<<	(std::ostream& s, const VkBufferCollectionCreateInfoFUCHSIA& value);

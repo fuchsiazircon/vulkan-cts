@@ -3273,15 +3273,6 @@ struct VkSemaphoreGetFuchsiaHandleInfoKHR
 	VkExternalSemaphoreHandleTypeFlagBits	handleType;
 };
 
-struct VkMagmaSurfaceCreateInfoKHR
-{
-	VkStructureType	sType;
-	const void*		pNext;
-	pt::ZXHandle	imagePipeHandle;
-	deUint32		width;
-	deUint32		height;
-};
-
 struct VkPhysicalDeviceScalarBlockLayoutFeaturesEXT
 {
 	VkStructureType	sType;

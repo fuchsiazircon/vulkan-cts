@@ -77,6 +77,4 @@ GetPhysicalDeviceSurfaceCapabilities2EXTFunc			getPhysicalDeviceSurfaceCapabilit
 CreateIOSSurfaceMVKFunc									createIOSSurfaceMVK;
 CreateMacOSSurfaceMVKFunc								createMacOSSurfaceMVK;
 GetPhysicalDeviceMultisamplePropertiesEXTFunc			getPhysicalDeviceMultisamplePropertiesEXT;
-CreateMagmaSurfaceKHRFunc								createMagmaSurfaceKHR;
-GetPhysicalDeviceMagmaPresentationSupportKHRFunc		getPhysicalDeviceMagmaPresentationSupportKHR;
 CreateImagePipeSurfaceFUCHSIAFunc						createImagePipeSurfaceFUCHSIA;
