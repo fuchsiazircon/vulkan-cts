@@ -229,6 +229,9 @@ public:
 	//! Enable RenderDoc frame markers (--deqp-renderdoc)
 	bool							isRenderDocEnabled			(void) const;
 
+	//! Is minimize stdout enabled (--deqp-minimize-stdout)
+	bool							isMinimizeStdoutEnabled				(void) const;
+
 	/*--------------------------------------------------------------------*//*!
 	 * \brief Creates case list filter
 	 * \param archive Resources

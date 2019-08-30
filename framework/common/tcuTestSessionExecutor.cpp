@@ -109,7 +109,7 @@ bool TestSessionExecutor::iterate (void)
 								// else remain in TRAVERSING_HIERARCHY => node will be exited from in the next iteration
 							}
 							else
-								leaveTestCase(testCase);
+								leaveTestCase(testCase, m_iterator.getNodePath());
 
 							break;
 						}
@@ -195,7 +195,8 @@ bool TestSessionExecutor::enterTestCase (TestCase* testCase, const std::string& 
 	const qpTestCaseType	caseType	= nodeTypeToTestCaseType(testCase->getNodeType());
 	bool					initOk		= false;
 
-	print("\nTest case '%s'..\n", casePath.c_str());
+	if (!m_testCtx.getCommandLine().isMinimizeStdoutEnabled())
+		print("\nTest case '%s'..\n", casePath.c_str());
 
 	m_testCtx.setTestResult(QP_TEST_RESULT_LAST, "");
 	m_testCtx.setTerminateAfter(false);
@@ -235,7 +236,7 @@ bool TestSessionExecutor::enterTestCase (TestCase* testCase, const std::string& 
 	return initOk;
 }
 
-void TestSessionExecutor::leaveTestCase (TestCase* testCase)
+void TestSessionExecutor::leaveTestCase (TestCase* testCase, const std::string& casePath)
 {
 	TestLog&	log		= m_testCtx.getLog();
 
@@ -266,7 +267,17 @@ void TestSessionExecutor::leaveTestCase (TestCase* testCase)
 		m_testCtx.getLog().endCase(testResult, testResultDesc);
 
 		// Update statistics.
-		print("  %s (%s)\n", qpGetTestResultName(testResult), testResultDesc);
+		if (m_testCtx.getCommandLine().isMinimizeStdoutEnabled()) {
+			switch(testResult) {
+				case QP_TEST_RESULT_PASS:
+				case QP_TEST_RESULT_NOT_SUPPORTED:
+					break;
+				default:
+					print("Test case '%s':  %s (%s)\n", casePath.c_str(), qpGetTestResultName(testResult), testResultDesc);
+			}
+		} else {
+			print("%s (%s)\n", qpGetTestResultName(testResult), testResultDesc);
+		}
 
 		m_status.numExecuted += 1;
 		switch (testResult)

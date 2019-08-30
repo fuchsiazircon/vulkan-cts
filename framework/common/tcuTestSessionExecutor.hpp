@@ -78,7 +78,7 @@ private:
 
 	bool							enterTestCase		(TestCase* testCase, const std::string& casePath);
 	TestCase::IterateResult			iterateTestCase		(TestCase* testCase);
-	void							leaveTestCase		(TestCase* testCase);
+	void							leaveTestCase		(TestCase* testCase, const std::string& casePath);
 
 	enum State
 	{

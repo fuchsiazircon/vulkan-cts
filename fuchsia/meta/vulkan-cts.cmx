@@ -13,7 +13,8 @@
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
-            "--deqp-log-flush=disable"
+            "--deqp-log-flush=disable",
+            "--deqp-minimize-stdout=enable"
         ],
         "binary": "test/vulkan-cts"
     },
