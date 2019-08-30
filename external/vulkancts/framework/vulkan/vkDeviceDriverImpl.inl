@@ -1012,6 +1012,7 @@ VkResult DeviceDriver::getMemoryAndroidHardwareBufferANDROID (VkDevice device, c
 	return m_vk.getMemoryAndroidHardwareBufferANDROID(device, pInfo, pBuffer);
 }
 
+<<<<<<< HEAD   (515294 Remove old magma extension)
 VkResult DeviceDriver::getMemoryFuchsiaHandleKHR (VkDevice device, const VkMemoryGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle) const
 {
 	return m_vk.getMemoryFuchsiaHandleKHR(device, pGetFuchsiaHandleInfo, pFuchsiaHandle);
@@ -1075,4 +1076,14 @@ VkResult DeviceDriver::importSemaphoreZirconHandleFUCHSIA (VkDevice device, cons
 VkResult DeviceDriver::getSemaphoreZirconHandleFUCHSIA (VkDevice device, const VkSemaphoreGetZirconHandleInfoFUCHSIA* pGetZirconHandleInfo, pt::ZXHandle* pZirconHandle) const
 {
 	return m_vk.getSemaphoreZirconHandleFUCHSIA(device, pGetZirconHandleInfo, pZirconHandle);
+=======
+VkDeviceAddress DeviceDriver::getBufferDeviceAddressEXT (VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo) const
+{
+	return m_vk.getBufferDeviceAddressEXT(device, pInfo);
+}
+
+void DeviceDriver::resetQueryPoolEXT (VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount) const
+{
+	m_vk.resetQueryPoolEXT(device, queryPool, firstQuery, queryCount);
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)
 }

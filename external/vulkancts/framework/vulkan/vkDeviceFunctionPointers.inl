@@ -203,6 +203,7 @@ GetValidationCacheDataEXTFunc					getValidationCacheDataEXT;
 GetMemoryHostPointerPropertiesEXTFunc			getMemoryHostPointerPropertiesEXT;
 GetAndroidHardwareBufferPropertiesANDROIDFunc	getAndroidHardwareBufferPropertiesANDROID;
 GetMemoryAndroidHardwareBufferANDROIDFunc		getMemoryAndroidHardwareBufferANDROID;
+<<<<<<< HEAD   (515294 Remove old magma extension)
 GetMemoryFuchsiaHandleKHRFunc					getMemoryFuchsiaHandleKHR;
 GetMemoryFuchsiaHandlePropertiesKHRFunc			getMemoryFuchsiaHandlePropertiesKHR;
 ImportSemaphoreFuchsiaHandleKHRFunc				importSemaphoreFuchsiaHandleKHR;
@@ -216,3 +217,7 @@ GetMemoryZirconHandleFUCHSIAFunc				getMemoryZirconHandleFUCHSIA;
 GetMemoryZirconHandlePropertiesFUCHSIAFunc		getMemoryZirconHandlePropertiesFUCHSIA;
 ImportSemaphoreZirconHandleFUCHSIAFunc			importSemaphoreZirconHandleFUCHSIA;
 GetSemaphoreZirconHandleFUCHSIAFunc				getSemaphoreZirconHandleFUCHSIA;
+=======
+GetBufferDeviceAddressEXTFunc					getBufferDeviceAddressEXT;
+ResetQueryPoolEXTFunc							resetQueryPoolEXT;
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)

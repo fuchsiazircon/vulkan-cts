@@ -77,4 +77,8 @@ GetPhysicalDeviceSurfaceCapabilities2EXTFunc			getPhysicalDeviceSurfaceCapabilit
 CreateIOSSurfaceMVKFunc									createIOSSurfaceMVK;
 CreateMacOSSurfaceMVKFunc								createMacOSSurfaceMVK;
 GetPhysicalDeviceMultisamplePropertiesEXTFunc			getPhysicalDeviceMultisamplePropertiesEXT;
+<<<<<<< HEAD   (515294 Remove old magma extension)
 CreateImagePipeSurfaceFUCHSIAFunc						createImagePipeSurfaceFUCHSIA;
+=======
+GetPhysicalDeviceCooperativeMatrixPropertiesNVFunc		getPhysicalDeviceCooperativeMatrixPropertiesNV;
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)
