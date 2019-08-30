@@ -23,11 +23,11 @@
  *//*--------------------------------------------------------------------*/
 
 #include <string>
-#include <amber/amber.h>
+//#include <amber/amber.h>
 
 #include "tcuDefs.hpp"
 
-#include "vktAmberTestCase.hpp"
+// #include "vktAmberTestCase.hpp"
 #include "vktSpvAsmSignedIntCompareTests.hpp"
 #include "vktTestGroupUtil.hpp"
 
@@ -40,40 +40,40 @@ namespace
 
 void createSignedIntCompareTests (tcu::TestCaseGroup* tests, const char* data_dir)
 {
-	tcu::TestContext& testCtx = tests->getTestContext();
+	// tcu::TestContext& testCtx = tests->getTestContext();
 
-	// Shader test files are saved in <path>/external/vulkancts/data/vulkan/amber/<data_dir>/<basename>.amber
-	struct Case {
-		const char *basename;
-		const char *description;
-	};
-	const Case cases[] =
-	{
-		{ "uint_sgreaterthanequal", "32bit unsigned int with OpSGreaterThanEqual" },
-		{ "uint_sgreaterthan", "32bit unsigned int with OpSGreaterThan" },
-		{ "uint_slessthan", "32bit unsigned int with OpSLessThan" },
-		{ "uint_slessthanequal", "32bit unsigned int with OpSLessThanEqual" }
-		// For testing fail-to-parse case:
-		//, { "foo", "Amber syntax error" }
-	};
+	// // Shader test files are saved in <path>/external/vulkancts/data/vulkan/amber/<data_dir>/<basename>.amber
+	// struct Case {
+	// 	const char *basename;
+	// 	const char *description;
+	// };
+	// const Case cases[] =
+	// {
+	// 	{ "uint_sgreaterthanequal", "32bit unsigned int with OpSGreaterThanEqual" },
+	// 	{ "uint_sgreaterthan", "32bit unsigned int with OpSGreaterThan" },
+	// 	{ "uint_slessthan", "32bit unsigned int with OpSLessThan" },
+	// 	{ "uint_slessthanequal", "32bit unsigned int with OpSLessThanEqual" }
+	// 	// For testing fail-to-parse case:
+	// 	//, { "foo", "Amber syntax error" }
+	// };
 
-	for (unsigned i = 0; i < sizeof(cases)/sizeof(cases[0]) ; ++i)
-	{
+	// for (unsigned i = 0; i < sizeof(cases)/sizeof(cases[0]) ; ++i)
+	// {
 
-		cts_amber::AmberTestCase *testCase = new cts_amber::AmberTestCase(testCtx, cases[i].basename, cases[i].description);
-		// Make sure the input can be parsed before we use it.
-		std::string file = std::string(cases[i].basename) + ".amber";
-		if (testCase->parse(data_dir, file.c_str()))
-		{
-			tests->addChild(testCase);
-		}
-		else
-		{
-			delete testCase;
-			std::string message = "Failed to parse Amber test " + file + ". Check log for details";
-			TCU_THROW(Exception, message.c_str());
-		}
-	}
+	// 	cts_amber::AmberTestCase *testCase = new cts_amber::AmberTestCase(testCtx, cases[i].basename, cases[i].description);
+	// 	// Make sure the input can be parsed before we use it.
+	// 	std::string file = std::string(cases[i].basename) + ".amber";
+	// 	if (testCase->parse(data_dir, file.c_str()))
+	// 	{
+	// 		tests->addChild(testCase);
+	// 	}
+	// 	else
+	// 	{
+	// 		delete testCase;
+	// 		std::string message = "Failed to parse Amber test " + file + ". Check log for details";
+	// 		TCU_THROW(Exception, message.c_str());
+	// 	}
+	// }
 }
 
 } // anonymous

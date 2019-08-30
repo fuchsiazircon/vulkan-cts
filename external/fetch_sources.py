@@ -312,15 +312,15 @@ PACKAGES = [
 		"renderdoc_app.h",
 		"e7b5f0aa5b1b0eadc63a1c624c0ca7f5af133aa857d6a4271b0ef3d0bdb6868e",
 		"renderdoc"),
-	GitRepo(
-		"https://fuchsia.googlesource.com/third_party/spirv-tools",
-		None,
-		"f2803c4a7f58237aa0dd9d39ccc6dea362527b96",
-		"spirv-tools"),
+	# GitRepo(
+	# 	"https://fuchsia.googlesource.com/third_party/spirv-tools",
+	# 	None,
+	# 	"f2803c4a7f58237aa0dd9d39ccc6dea362527b96",
+	# 	"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"137e071ca42f2c9e378d974c399a89504804a1e5",
+		"4b00129c4f30258b9a6406b81daca8bdb0c90b83",
 		"glslang"),
 	GitRepo(
 		"https://github.com/KhronosGroup/SPIRV-Headers.git",
