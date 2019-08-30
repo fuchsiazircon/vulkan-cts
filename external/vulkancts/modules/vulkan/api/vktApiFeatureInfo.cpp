@@ -760,6 +760,7 @@ void checkDeviceExtensions (tcu::ResultCollector& results, const vector<string>&
 		"VK_KHR_shader_atomic_int64",
 		"VK_KHR_vulkan_memory_model",
 		"VK_KHR_swapchain_mutable_format",
+		"VK_KHR_uniform_buffer_standard_layout",
 	};
 
 	checkKhrExtensions(results, extensions, DE_LENGTH_OF_ARRAY(s_allowedDeviceKhrExtensions), s_allowedDeviceKhrExtensions);
@@ -1536,195 +1537,84 @@ tcu::TestStatus deviceGroupPeerMemoryFeatures (Context& context)
 	return tcu::TestStatus::pass("Querying deviceGroup peer memory features succeeded");
 }
 
-// \todo [2016-01-22 pyry] Optimize by doing format -> flags mapping instead
-
 VkFormatFeatureFlags getRequiredOptimalTilingFeatures (VkFormat format)
 {
-	static const VkFormat s_requiredSampledImageBlitSrcFormats[] =
+	struct Formatpair
 	{
-		VK_FORMAT_B4G4R4A4_UNORM_PACK16,
-		VK_FORMAT_R5G6B5_UNORM_PACK16,
-		VK_FORMAT_A1R5G5B5_UNORM_PACK16,
-		VK_FORMAT_R8_UNORM,
-		VK_FORMAT_R8_SNORM,
-		VK_FORMAT_R8_UINT,
-		VK_FORMAT_R8_SINT,
-		VK_FORMAT_R8G8_UNORM,
-		VK_FORMAT_R8G8_SNORM,
-		VK_FORMAT_R8G8_UINT,
-		VK_FORMAT_R8G8_SINT,
-		VK_FORMAT_R8G8B8A8_UNORM,
-		VK_FORMAT_R8G8B8A8_SNORM,
-		VK_FORMAT_R8G8B8A8_UINT,
-		VK_FORMAT_R8G8B8A8_SINT,
-		VK_FORMAT_R8G8B8A8_SRGB,
-		VK_FORMAT_B8G8R8A8_UNORM,
-		VK_FORMAT_B8G8R8A8_SRGB,
-		VK_FORMAT_A8B8G8R8_UNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_SNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_UINT_PACK32,
-		VK_FORMAT_A8B8G8R8_SINT_PACK32,
-		VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-		VK_FORMAT_A2B10G10R10_UNORM_PACK32,
-		VK_FORMAT_A2B10G10R10_UINT_PACK32,
-		VK_FORMAT_R16_UINT,
-		VK_FORMAT_R16_SINT,
-		VK_FORMAT_R16_SFLOAT,
-		VK_FORMAT_R16G16_UINT,
-		VK_FORMAT_R16G16_SINT,
-		VK_FORMAT_R16G16_SFLOAT,
-		VK_FORMAT_R16G16B16A16_UINT,
-		VK_FORMAT_R16G16B16A16_SINT,
-		VK_FORMAT_R16G16B16A16_SFLOAT,
-		VK_FORMAT_R32_UINT,
-		VK_FORMAT_R32_SINT,
-		VK_FORMAT_R32_SFLOAT,
-		VK_FORMAT_R32G32_UINT,
-		VK_FORMAT_R32G32_SINT,
-		VK_FORMAT_R32G32_SFLOAT,
-		VK_FORMAT_R32G32B32A32_UINT,
-		VK_FORMAT_R32G32B32A32_SINT,
-		VK_FORMAT_R32G32B32A32_SFLOAT,
-		VK_FORMAT_B10G11R11_UFLOAT_PACK32,
-		VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
-		VK_FORMAT_D16_UNORM,
-		VK_FORMAT_D32_SFLOAT
-	};
-	static const VkFormat s_requiredSampledImageFilterLinearFormats[] =
-	{
-		VK_FORMAT_B4G4R4A4_UNORM_PACK16,
-		VK_FORMAT_R5G6B5_UNORM_PACK16,
-		VK_FORMAT_A1R5G5B5_UNORM_PACK16,
-		VK_FORMAT_R8_UNORM,
-		VK_FORMAT_R8_SNORM,
-		VK_FORMAT_R8G8_UNORM,
-		VK_FORMAT_R8G8_SNORM,
-		VK_FORMAT_R8G8B8A8_UNORM,
-		VK_FORMAT_R8G8B8A8_SNORM,
-		VK_FORMAT_R8G8B8A8_SRGB,
-		VK_FORMAT_B8G8R8A8_UNORM,
-		VK_FORMAT_B8G8R8A8_SRGB,
-		VK_FORMAT_A8B8G8R8_UNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_SNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-		VK_FORMAT_A2B10G10R10_UNORM_PACK32,
-		VK_FORMAT_R16_SFLOAT,
-		VK_FORMAT_R16G16_SFLOAT,
-		VK_FORMAT_R16G16B16A16_SFLOAT,
-		VK_FORMAT_B10G11R11_UFLOAT_PACK32,
-		VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
-	};
-	static const VkFormat s_requiredStorageImageFormats[] =
-	{
-		VK_FORMAT_R8G8B8A8_UNORM,
-		VK_FORMAT_R8G8B8A8_SNORM,
-		VK_FORMAT_R8G8B8A8_UINT,
-		VK_FORMAT_R8G8B8A8_SINT,
-		VK_FORMAT_R16G16B16A16_UINT,
-		VK_FORMAT_R16G16B16A16_SINT,
-		VK_FORMAT_R16G16B16A16_SFLOAT,
-		VK_FORMAT_R32_UINT,
-		VK_FORMAT_R32_SINT,
-		VK_FORMAT_R32_SFLOAT,
-		VK_FORMAT_R32G32_UINT,
-		VK_FORMAT_R32G32_SINT,
-		VK_FORMAT_R32G32_SFLOAT,
-		VK_FORMAT_R32G32B32A32_UINT,
-		VK_FORMAT_R32G32B32A32_SINT,
-		VK_FORMAT_R32G32B32A32_SFLOAT
-	};
-	static const VkFormat s_requiredStorageImageAtomicFormats[] =
-	{
-		VK_FORMAT_R32_UINT,
-		VK_FORMAT_R32_SINT
-	};
-	static const VkFormat s_requiredColorAttachmentBlitDstFormats[] =
-	{
-		VK_FORMAT_R5G6B5_UNORM_PACK16,
-		VK_FORMAT_A1R5G5B5_UNORM_PACK16,
-		VK_FORMAT_R8_UNORM,
-		VK_FORMAT_R8_UINT,
-		VK_FORMAT_R8_SINT,
-		VK_FORMAT_R8G8_UNORM,
-		VK_FORMAT_R8G8_UINT,
-		VK_FORMAT_R8G8_SINT,
-		VK_FORMAT_R8G8B8A8_UNORM,
-		VK_FORMAT_R8G8B8A8_UINT,
-		VK_FORMAT_R8G8B8A8_SINT,
-		VK_FORMAT_R8G8B8A8_SRGB,
-		VK_FORMAT_B8G8R8A8_UNORM,
-		VK_FORMAT_B8G8R8A8_SRGB,
-		VK_FORMAT_A8B8G8R8_UNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_UINT_PACK32,
-		VK_FORMAT_A8B8G8R8_SINT_PACK32,
-		VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-		VK_FORMAT_A2B10G10R10_UNORM_PACK32,
-		VK_FORMAT_A2B10G10R10_UINT_PACK32,
-		VK_FORMAT_R16_UINT,
-		VK_FORMAT_R16_SINT,
-		VK_FORMAT_R16_SFLOAT,
-		VK_FORMAT_R16G16_UINT,
-		VK_FORMAT_R16G16_SINT,
-		VK_FORMAT_R16G16_SFLOAT,
-		VK_FORMAT_R16G16B16A16_UINT,
-		VK_FORMAT_R16G16B16A16_SINT,
-		VK_FORMAT_R16G16B16A16_SFLOAT,
-		VK_FORMAT_R32_UINT,
-		VK_FORMAT_R32_SINT,
-		VK_FORMAT_R32_SFLOAT,
-		VK_FORMAT_R32G32_UINT,
-		VK_FORMAT_R32G32_SINT,
-		VK_FORMAT_R32G32_SFLOAT,
-		VK_FORMAT_R32G32B32A32_UINT,
-		VK_FORMAT_R32G32B32A32_SINT,
-		VK_FORMAT_R32G32B32A32_SFLOAT
-	};
-	static const VkFormat s_requiredColorAttachmentBlendFormats[] =
-	{
-		VK_FORMAT_R5G6B5_UNORM_PACK16,
-		VK_FORMAT_A1R5G5B5_UNORM_PACK16,
-		VK_FORMAT_R8_UNORM,
-		VK_FORMAT_R8G8_UNORM,
-		VK_FORMAT_R8G8B8A8_UNORM,
-		VK_FORMAT_R8G8B8A8_SRGB,
-		VK_FORMAT_B8G8R8A8_UNORM,
-		VK_FORMAT_B8G8R8A8_SRGB,
-		VK_FORMAT_A8B8G8R8_UNORM_PACK32,
-		VK_FORMAT_A8B8G8R8_SRGB_PACK32,
-		VK_FORMAT_A2B10G10R10_UNORM_PACK32,
-		VK_FORMAT_R16_SFLOAT,
-		VK_FORMAT_R16G16_SFLOAT,
-		VK_FORMAT_R16G16B16A16_SFLOAT
-	};
-	static const VkFormat s_requiredDepthStencilAttachmentFormats[] =
-	{
-		VK_FORMAT_D16_UNORM
+		VkFormat				format;
+		VkFormatFeatureFlags	flags;
 	};
 
-	VkFormatFeatureFlags	flags	= (VkFormatFeatureFlags)0;
+	enum
+	{
+		SAIM = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT,
+		BLSR = VK_FORMAT_FEATURE_BLIT_SRC_BIT,
+		SIFL = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT,
+		COAT = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT,
+		BLDS = VK_FORMAT_FEATURE_BLIT_DST_BIT,
+		CABL = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT,
+		STIM = VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
+		STIA = VK_FORMAT_FEATURE_STORAGE_IMAGE_ATOMIC_BIT,
+		DSAT = VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
+	};
 
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredSampledImageBlitSrcFormats), DE_ARRAY_END(s_requiredSampledImageBlitSrcFormats), format))
-		flags |= VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT|VK_FORMAT_FEATURE_BLIT_SRC_BIT;
+	static const Formatpair formatflags[] =
+	{
+		{ VK_FORMAT_B4G4R4A4_UNORM_PACK16,		SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_R5G6B5_UNORM_PACK16,		SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_A1R5G5B5_UNORM_PACK16,		SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_R8_UNORM,					SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_R8_SNORM,					SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_R8_UINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R8_SINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R8G8_UNORM,					SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_R8G8_SNORM,					SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_R8G8_UINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R8G8_SINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R8G8B8A8_UNORM,				SAIM | BLSR | COAT | BLDS | SIFL | STIM | CABL },
+		{ VK_FORMAT_R8G8B8A8_SNORM,				SAIM | BLSR |               SIFL | STIM },
+		{ VK_FORMAT_R8G8B8A8_UINT,				SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R8G8B8A8_SINT,				SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R8G8B8A8_SRGB,				SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_B8G8R8A8_UNORM,				SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_B8G8R8A8_SRGB,				SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_A8B8G8R8_UNORM_PACK32,		SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_A8B8G8R8_SNORM_PACK32,		SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_A8B8G8R8_UINT_PACK32,		SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_A8B8G8R8_SINT_PACK32,		SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_A8B8G8R8_SRGB_PACK32,		SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_A2B10G10R10_UNORM_PACK32,	SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_A2B10G10R10_UINT_PACK32,	SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R16_UINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R16_SINT,					SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R16_SFLOAT,					SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_R16G16_UINT,				SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R16G16_SINT,				SAIM | BLSR | COAT | BLDS },
+		{ VK_FORMAT_R16G16_SFLOAT,				SAIM | BLSR | COAT | BLDS | SIFL |        CABL },
+		{ VK_FORMAT_R16G16B16A16_UINT,			SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R16G16B16A16_SINT,			SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R16G16B16A16_SFLOAT,		SAIM | BLSR | COAT | BLDS | SIFL | STIM | CABL },
+		{ VK_FORMAT_R32_UINT,					SAIM | BLSR | COAT | BLDS |        STIM |        STIA },
+		{ VK_FORMAT_R32_SINT,					SAIM | BLSR | COAT | BLDS |        STIM |        STIA },
+		{ VK_FORMAT_R32_SFLOAT,					SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32_UINT,				SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32_SINT,				SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32_SFLOAT,				SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32B32A32_UINT,			SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32B32A32_SINT,			SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_R32G32B32A32_SFLOAT,		SAIM | BLSR | COAT | BLDS |        STIM },
+		{ VK_FORMAT_B10G11R11_UFLOAT_PACK32,	SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,		SAIM | BLSR |               SIFL },
+		{ VK_FORMAT_D16_UNORM,					SAIM | BLSR |                                           DSAT },
+		{ VK_FORMAT_D32_SFLOAT,					SAIM | BLSR }
+	};
 
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredSampledImageFilterLinearFormats), DE_ARRAY_END(s_requiredSampledImageFilterLinearFormats), format))
-		flags |= VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+	size_t formatpairs = sizeof(formatflags) / sizeof(Formatpair);
 
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredStorageImageFormats), DE_ARRAY_END(s_requiredStorageImageFormats), format))
-		flags |= VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT;
-
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredStorageImageAtomicFormats), DE_ARRAY_END(s_requiredStorageImageAtomicFormats), format))
-		flags |= VK_FORMAT_FEATURE_STORAGE_IMAGE_ATOMIC_BIT;
-
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredColorAttachmentBlitDstFormats), DE_ARRAY_END(s_requiredColorAttachmentBlitDstFormats), format))
-		flags |= VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT|VK_FORMAT_FEATURE_BLIT_DST_BIT;
-
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredColorAttachmentBlendFormats), DE_ARRAY_END(s_requiredColorAttachmentBlendFormats), format))
-		flags |= VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT;
-
-	if (de::contains(DE_ARRAY_BEGIN(s_requiredDepthStencilAttachmentFormats), DE_ARRAY_END(s_requiredDepthStencilAttachmentFormats), format))
-		flags |= VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT;
-
-	return flags;
+	for (unsigned int i = 0; i < formatpairs; i++)
+		if (formatflags[i].format == format)
+			return formatflags[i].flags;
+	return 0;
 }
 
 VkFormatFeatureFlags getRequiredOptimalExtendedTilingFeatures (Context& context, VkFormat format, VkFormatFeatureFlags queriedFlags)
@@ -2722,121 +2612,6 @@ tcu::TestStatus imageFormatProperties (Context& context, const VkFormat format, 
 
 // VK_KHR_get_physical_device_properties2
 
-string toString (const VkPhysicalDevice16BitStorageFeatures& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDevice16BitStorageFeatures = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tstorageBuffer16BitAccess = " << value.storageBuffer16BitAccess << '\n';
-	s << "\tuniformAndStorageBuffer16BitAccess = " << value.uniformAndStorageBuffer16BitAccess << '\n';
-	s << "\tstoragePushConstant16 = " << value.storagePushConstant16 << '\n';
-	s << "\tstorageInputOutput16 = " << value.storageInputOutput16 << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceFloatControlsPropertiesKHR& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceFloatControlsPropertiesKHR = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tseparateDenormSettings = " << value.separateDenormSettings << '\n';
-	s << "\tseparateRoundingModeSettings = " << value.separateRoundingModeSettings << '\n';
-	s << "\tshaderSignedZeroInfNanPreserveFloat16 = " << value.shaderSignedZeroInfNanPreserveFloat16 << '\n';
-	s << "\tshaderSignedZeroInfNanPreserveFloat32 = " << value.shaderSignedZeroInfNanPreserveFloat32 << '\n';
-	s << "\tshaderSignedZeroInfNanPreserveFloat64 = " << value.shaderSignedZeroInfNanPreserveFloat64 << '\n';
-	s << "\tshaderDenormPreserveFloat16 = " << value.shaderDenormPreserveFloat16 << '\n';
-	s << "\tshaderDenormPreserveFloat32 = " << value.shaderDenormPreserveFloat32 << '\n';
-	s << "\tshaderDenormPreserveFloat64 = " << value.shaderDenormPreserveFloat64 << '\n';
-	s << "\tshaderDenormFlushToZeroFloat16 = " << value.shaderDenormFlushToZeroFloat16 << '\n';
-	s << "\tshaderDenormFlushToZeroFloat32 = " << value.shaderDenormFlushToZeroFloat32 << '\n';
-	s << "\tshaderDenormFlushToZeroFloat64 = " << value.shaderDenormFlushToZeroFloat64 << '\n';
-	s << "\tshaderRoundingModeRTEFloat16 = " << value.shaderRoundingModeRTEFloat16 << '\n';
-	s << "\tshaderRoundingModeRTEFloat32 = " << value.shaderRoundingModeRTEFloat32 << '\n';
-	s << "\tshaderRoundingModeRTEFloat64 = " << value.shaderRoundingModeRTEFloat64 << '\n';
-	s << "\tshaderRoundingModeRTZFloat16 = " << value.shaderRoundingModeRTZFloat16 << '\n';
-	s << "\tshaderRoundingModeRTZFloat32 = " << value.shaderRoundingModeRTZFloat32 << '\n';
-	s << "\tshaderRoundingModeRTZFloat64 = " << value.shaderRoundingModeRTZFloat64 << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceMultiviewFeatures& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceMultiviewFeatures = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tmultiview = " << value.multiview << '\n';
-	s << "\tmultiviewGeometryShader = " << value.multiviewGeometryShader << '\n';
-	s << "\tmultiviewTessellationShader = " << value.multiviewTessellationShader << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceProtectedMemoryFeatures& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceProtectedMemoryFeatures = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tprotectedMemory = " << value.protectedMemory << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceSamplerYcbcrConversionFeatures& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceSamplerYcbcrConversionFeatures = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tsamplerYcbcrConversion = " << value.samplerYcbcrConversion << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceVariablePointerFeatures& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceVariablePointerFeatures = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tvariablePointersStorageBuffer = " << value.variablePointersStorageBuffer << '\n';
-	s << "\tvariablePointers = " << value.variablePointers << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString(const VkPhysicalDevicePushDescriptorPropertiesKHR& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDevicePushDescriptorPropertiesKHR = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tmaxPushDescriptors = " << value.maxPushDescriptors << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString(const VkPhysicalDeviceDepthStencilResolvePropertiesKHR& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceDepthStencilResolvePropertiesKHR = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tsupportedDepthResolveModes = " << value.supportedDepthResolveModes << '\n';
-	s << "\tsupportedStencilResolveModes = " << value.supportedStencilResolveModes << '\n';
-	s << "\tindependentResolveNone = " << value.independentResolveNone << '\n';
-	s << "\tindependentResolve = " << value.independentResolve << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString(const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceScalarBlockLayoutFeaturesEXT = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tscalarBlockLayout = " << value.scalarBlockLayout << '\n';
-	s << '}';
-	return s.str();
-}
-
 bool checkExtension (vector<VkExtensionProperties>& properties, const char* extension)
 {
 	for (size_t ndx = 0; ndx < properties.size(); ++ndx)
@@ -3008,91 +2783,21 @@ tcu::TestStatus deviceFeatures2 (Context& context)
 	if (ext_conditional_rendering)
 		log << TestLog::Message << deviceConditionalRenderingFeatures[0]		<< TestLog::EndMessage;
 	if (khr_16bit_storage)
-		log << TestLog::Message << toString(device16BitStorageFeatures[0])		<< TestLog::EndMessage;
+		log << TestLog::Message << device16BitStorageFeatures[0]		<< TestLog::EndMessage;
 	if (khr_multiview)
-		log << TestLog::Message << toString(deviceMultiviewFeatures[0])			<< TestLog::EndMessage;
+		log << TestLog::Message << deviceMultiviewFeatures[0]			<< TestLog::EndMessage;
 	if (deviceProtectedMemory)
-		log << TestLog::Message << toString(protectedMemoryFeatures[0])			<< TestLog::EndMessage;
+		log << TestLog::Message << protectedMemoryFeatures[0]			<< TestLog::EndMessage;
 	if (sampler_ycbcr_conversion)
-		log << TestLog::Message << toString(samplerYcbcrConversionFeatures[0])	<< TestLog::EndMessage;
+		log << TestLog::Message << samplerYcbcrConversionFeatures[0]	<< TestLog::EndMessage;
 	if (variable_pointers)
-		log << TestLog::Message << toString(variablePointerFeatures[0])			<< TestLog::EndMessage;
+		log << TestLog::Message << variablePointerFeatures[0]			<< TestLog::EndMessage;
 	if (scalar_block_layout)
-		log << TestLog::Message << toString(scalarBlockLayoutFeatures[0])		<< TestLog::EndMessage;
+		log << TestLog::Message << scalarBlockLayoutFeatures[0]			<< TestLog::EndMessage;
 
 	return tcu::TestStatus::pass("Querying device features succeeded");
 }
 
-
-string toString (const VkPhysicalDeviceIDProperties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceIDProperties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tdeviceUUID = " << '\n' << tcu::formatArray(tcu::Format::HexIterator<deUint8>(DE_ARRAY_BEGIN(value.deviceUUID)), tcu::Format::HexIterator<deUint8>(DE_ARRAY_END(value.deviceUUID))) << '\n';
-	s << "\tdriverUUID = " << '\n' << tcu::formatArray(tcu::Format::HexIterator<deUint8>(DE_ARRAY_BEGIN(value.driverUUID)), tcu::Format::HexIterator<deUint8>(DE_ARRAY_END(value.driverUUID))) << '\n';
-	s << "\tdeviceLUID = " << '\n' << tcu::formatArray(tcu::Format::HexIterator<deUint8>(DE_ARRAY_BEGIN(value.deviceLUID)), tcu::Format::HexIterator<deUint8>(DE_ARRAY_END(value.deviceLUID))) << '\n';
-	s << "\tdeviceNodeMask = " << value.deviceNodeMask << '\n';
-	s << "\tdeviceLUIDValid = " << value.deviceLUIDValid << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceMaintenance3Properties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceMaintenance3Properties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tmaxPerSetDescriptors = " << value.maxPerSetDescriptors << '\n';
-	s << "\tmaxMemoryAllocationSize = " << value.maxMemoryAllocationSize << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceMultiviewProperties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceMultiviewProperties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tmaxMultiviewViewCount = " << value.maxMultiviewViewCount << '\n';
-	s << "\tmaxMultiviewInstanceIndex = " << value.maxMultiviewInstanceIndex << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDevicePointClippingProperties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDevicePointClippingProperties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tpointClippingBehavior = " << value.pointClippingBehavior << '\n';
-	s << '}';
-	return s.str();
-}
-
-string toString (const VkPhysicalDeviceProtectedMemoryProperties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceProtectedMemoryProperties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tprotectedNoFault = " << value.protectedNoFault << '\n';
-	s << '}';
-	return s.str();
-}
-
-
-string toString (const VkPhysicalDeviceSubgroupProperties& value)
-{
-	std::ostringstream	s;
-	s << "VkPhysicalDeviceSubgroupProperties = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tsubgroupSize = " << value.subgroupSize << '\n';
-	s << "\tsupportedStages = " << getShaderStageFlagsStr(value.supportedStages) << '\n';
-	s << "\tsupportedOperations = " << getSubgroupFeatureFlagsStr(value.supportedOperations) << '\n';
-	s << "\tquadOperationsInAllStages = " << value.quadOperationsInAllStages << '\n';
-	s << '}';
-	return s.str();
-}
 
 tcu::TestStatus deviceProperties2 (Context& context)
 {
@@ -3246,17 +2951,17 @@ tcu::TestStatus deviceProperties2 (Context& context)
 	}
 
 	if (khr_external_memory_capabilities)
-		log << TestLog::Message << toString(IDProperties[0])					<< TestLog::EndMessage;
+		log << TestLog::Message << IDProperties[0]					<< TestLog::EndMessage;
 	if (khr_maintenance3)
-		log << TestLog::Message << toString(maintenance3Properties[0])			<< TestLog::EndMessage;
+		log << TestLog::Message << maintenance3Properties[0]			<< TestLog::EndMessage;
 	if (khr_multiview)
-		log << TestLog::Message << toString(multiviewProperties[0])				<< TestLog::EndMessage;
+		log << TestLog::Message << multiviewProperties[0]				<< TestLog::EndMessage;
 	if (khr_maintenance2)
-		log << TestLog::Message << toString(pointClippingProperties[0])			<< TestLog::EndMessage;
+		log << TestLog::Message << pointClippingProperties[0]			<< TestLog::EndMessage;
 	if (!apiVersionSmallerThen_1_1)
 	{
-		log << TestLog::Message << toString(protectedMemoryPropertiesKHR[0])	<< TestLog::EndMessage
-			<< TestLog::Message << toString(subgroupProperties[0])				<< TestLog::EndMessage;
+		log << TestLog::Message << protectedMemoryPropertiesKHR[0]	<< TestLog::EndMessage
+			<< TestLog::Message << subgroupProperties[0]				<< TestLog::EndMessage;
 	}
 
 	const vector<VkExtensionProperties>	extensions = enumerateDeviceExtensionProperties(vki, physicalDevice, DE_NULL);
@@ -3284,7 +2989,7 @@ tcu::TestStatus deviceProperties2 (Context& context)
 			TCU_FAIL("Mismatch in vkGetPhysicalDeviceProperties2 in VkPhysicalDevicePushDescriptorPropertiesKHR ");
 		}
 
-		log << TestLog::Message << toString(pushDescriptorProperties[0]) << TestLog::EndMessage;
+		log << TestLog::Message << pushDescriptorProperties[0] << TestLog::EndMessage;
 
 		if (pushDescriptorProperties[0].maxPushDescriptors < 32)
 		{
@@ -3311,7 +3016,7 @@ tcu::TestStatus deviceProperties2 (Context& context)
 			TCU_FAIL("Mismatch in VkPhysicalDeviceFloatControlsPropertiesKHR");
 		}
 
-		log << TestLog::Message << toString(floatControlsProperties[0]) << TestLog::EndMessage;
+		log << TestLog::Message << floatControlsProperties[0] << TestLog::EndMessage;
 	}
 
 	if (isExtensionSupported(extensions, RequiredExtension("VK_KHR_depth_stencil_resolve")))
@@ -3334,7 +3039,7 @@ tcu::TestStatus deviceProperties2 (Context& context)
 			TCU_FAIL("Mismatch in VkPhysicalDeviceDepthStencilResolvePropertiesKHR");
 		}
 
-		log << TestLog::Message << toString(dsResolveProperties[0]) << TestLog::EndMessage;
+		log << TestLog::Message << dsResolveProperties[0] << TestLog::EndMessage;
 	}
 
 	return tcu::TestStatus::pass("Querying device properties succeeded");
@@ -3389,16 +3094,6 @@ tcu::TestStatus deviceFormatProperties2 (Context& context)
 	return tcu::TestStatus::pass("Querying device format properties succeeded");
 }
 
-string toString (const VkQueueFamilyProperties2& value)
-{
-	std::ostringstream	s;
-	s << "VkQueueFamilyProperties2 = {\n";
-	s << "\tsType = " << value.sType << '\n';
-	s << "\tqueueFamilyProperties = " << value.queueFamilyProperties << '\n';
-	s << '}';
-	return s.str();
-}
-
 tcu::TestStatus deviceQueueFamilyProperties2 (Context& context)
 {
 	const PlatformInterface&		vkp						= context.getPlatformInterface();
@@ -3444,7 +3139,7 @@ tcu::TestStatus deviceQueueFamilyProperties2 (Context& context)
 				TCU_FAIL("Mismatch between format properties reported by vkGetPhysicalDeviceQueueFamilyProperties and vkGetPhysicalDeviceQueueFamilyProperties2");
 
 			log << TestLog::Message << " queueFamilyNdx = " << ndx <<TestLog::EndMessage
-			<< TestLog::Message << toString(extProperties[ndx]) << TestLog::EndMessage;
+			<< TestLog::Message << extProperties[ndx] << TestLog::EndMessage;
 		}
 	}
 
@@ -3512,6 +3207,9 @@ tcu::TestStatus imageFormatProperties2 (Context& context, const VkFormat format,
 
 	for (VkImageUsageFlags curUsageFlags = (VkImageUsageFlags)1; curUsageFlags <= allUsageFlags; curUsageFlags++)
 	{
+		if (!isValidImageUsageFlagCombination(curUsageFlags))
+			continue;
+
 		for (VkImageCreateFlags curCreateFlags = 0; curCreateFlags <= allCreateFlags; curCreateFlags++)
 		{
 			const VkPhysicalDeviceImageFormatInfo2	imageFormatInfo	=
@@ -3578,6 +3276,9 @@ tcu::TestStatus sparseImageFormatProperties2 (Context& context, const VkFormat f
 	{
 		for (VkImageUsageFlags curUsageFlags = (VkImageUsageFlags)1; curUsageFlags <= allUsageFlags; curUsageFlags++)
 		{
+			if (!isValidImageUsageFlagCombination(curUsageFlags))
+				continue;
+
 			const VkPhysicalDeviceSparseImageFormatInfo2	imageFormatInfo	=
 			{
 				VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SPARSE_IMAGE_FORMAT_INFO_2,

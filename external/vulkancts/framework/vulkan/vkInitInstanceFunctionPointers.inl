@@ -100,3 +100,4 @@ m_vk.createIOSSurfaceMVK									= (CreateIOSSurfaceMVKFunc)									GET_PROC_AD
 m_vk.createMacOSSurfaceMVK									= (CreateMacOSSurfaceMVKFunc)								GET_PROC_ADDR("vkCreateMacOSSurfaceMVK");
 m_vk.getPhysicalDeviceMultisamplePropertiesEXT				= (GetPhysicalDeviceMultisamplePropertiesEXTFunc)			GET_PROC_ADDR("vkGetPhysicalDeviceMultisamplePropertiesEXT");
 m_vk.createImagePipeSurfaceFUCHSIA							= (CreateImagePipeSurfaceFUCHSIAFunc)						GET_PROC_ADDR("vkCreateImagePipeSurfaceFUCHSIA");
+m_vk.getPhysicalDeviceCooperativeMatrixPropertiesNV			= (GetPhysicalDeviceCooperativeMatrixPropertiesNVFunc)		GET_PROC_ADDR("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV");

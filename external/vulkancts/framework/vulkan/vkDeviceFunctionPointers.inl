@@ -216,3 +216,5 @@ GetMemoryZirconHandleFUCHSIAFunc				getMemoryZirconHandleFUCHSIA;
 GetMemoryZirconHandlePropertiesFUCHSIAFunc		getMemoryZirconHandlePropertiesFUCHSIA;
 ImportSemaphoreZirconHandleFUCHSIAFunc			importSemaphoreZirconHandleFUCHSIA;
 GetSemaphoreZirconHandleFUCHSIAFunc				getSemaphoreZirconHandleFUCHSIA;
+GetBufferDeviceAddressEXTFunc					getBufferDeviceAddressEXT;
+ResetQueryPoolEXTFunc							resetQueryPoolEXT;

@@ -1,10 +1,11 @@
-#ifndef _VKTVKRUNNEREXAMPLETESTS_HPP
-#define _VKTVKRUNNEREXAMPLETESTS_HPP
+#ifndef _VKTCOMPUTECOOPERATIVEMATRIXTESTS_HPP
+#define _VKTCOMPUTECOOPERATIVEMATRIXTESTS_HPP
 /*------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
  *
- * Copyright (c) 2018 Intel Corporation
+ * Copyright (c) 2019 The Khronos Group Inc.
+ * Copyright (c) 2018-2019 NVIDIA Corporation
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,7 +21,7 @@
  *
  *//*!
  * \file
- * \brief Functional tests using vkrunner
+ * \brief Vulkan Cooperative Matrix Tests
  *//*--------------------------------------------------------------------*/
 
 #include "tcuDefs.hpp"
@@ -28,12 +29,10 @@
 
 namespace vkt
 {
-namespace vkrunner
+namespace compute
 {
-
-tcu::TestCaseGroup*		createTests	(tcu::TestContext& testCtx);
-
-} // vkrunner
+tcu::TestCaseGroup*		createCooperativeMatrixTests (tcu::TestContext& testCtx);
+} // compute
 } // vkt
 
-#endif // _VKTVKRUNNEREXAMPLETESTS_HPP
+#endif // _VKTCOMPUTECOOPERATIVEMATRIXTESTS_HPP

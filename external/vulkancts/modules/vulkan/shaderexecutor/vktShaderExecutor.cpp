@@ -426,7 +426,7 @@ static std::string generatePassthroughFragmentShader (const ShaderSpec& shaderSp
 	return src.str();
 }
 
-static std::string generateGeometryShader (const ShaderSpec& shaderSpec, const std::string& inputPrefix, const std::string& outputPrefix)
+static std::string generateGeometryShader (const ShaderSpec& shaderSpec, const std::string& inputPrefix, const std::string& outputPrefix, const bool pointSizeSupported)
 {
 	DE_ASSERT(!inputPrefix.empty() && !outputPrefix.empty());
 
@@ -467,7 +467,8 @@ static std::string generateGeometryShader (const ShaderSpec& shaderSpec, const s
 	src << "\n"
 		<< "void main (void)\n"
 		<< "{\n"
-		<< "	gl_Position = gl_in[0].gl_Position;\n\n";
+		<< "	gl_Position = gl_in[0].gl_Position;\n"
+		<< (pointSizeSupported ? "	gl_PointSize = gl_in[0].gl_PointSize;\n\n" : "");
 
 	// Fetch input variables
 	for (vector<Symbol>::const_iterator input = shaderSpec.inputs.begin(); input != shaderSpec.inputs.end(); ++input)
@@ -890,7 +891,7 @@ void FragmentOutExecutor::execute (int numValues, const void* const* inputs, voi
 	const deUint32										queueFamilyIndex		= m_context.getUniversalQueueFamilyIndex();
 	Allocator&											memAlloc				= m_context.getDefaultAllocator();
 
-	const deUint32										renderSizeX				= de::min(static_cast<deUint32>(DEFAULT_RENDER_WIDTH), (deUint32)numValues);
+	const deUint32										renderSizeX				= de::min(static_cast<deUint32>(128), (deUint32)numValues);
 	const deUint32										renderSizeY				= ((deUint32)numValues / renderSizeX) + (((deUint32)numValues % renderSizeX != 0) ? 1u : 0u);
 	const tcu::UVec2									renderSize				(renderSizeX, renderSizeY);
 	std::vector<tcu::Vec2>								positions;
@@ -1177,7 +1178,10 @@ void FragmentOutExecutor::execute (int numValues, const void* const* inputs, voi
 
 		if (useGeometryShader)
 		{
-			geometryShaderModule = createShaderModule(vk, vkDevice, m_context.getBinaryCollection().get("geom"), 0);
+			if (m_context.getDeviceFeatures().shaderTessellationAndGeometryPointSize)
+				geometryShaderModule = createShaderModule(vk, vkDevice, m_context.getBinaryCollection().get("geom_point_size"), 0);
+			else
+				geometryShaderModule = createShaderModule(vk, vkDevice, m_context.getBinaryCollection().get("geom"), 0);
 		}
 	}
 
@@ -1340,6 +1344,28 @@ void FragmentOutExecutor::execute (int numValues, const void* const* inputs, voi
 
 					beginCommandBuffer(vk, *copyCmdBuffer);
 					vk.cmdCopyImageToBuffer(*copyCmdBuffer, colorImages[outLocation + locNdx].get()->get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, *readImageBuffer, 1u, &copyParams);
+
+					// Insert a barrier so data written by the transfer is available to the host
+					{
+						const VkBufferMemoryBarrier barrier =
+						{
+							VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,	// VkStructureType    sType;
+							DE_NULL,									// const void*        pNext;
+							VK_ACCESS_TRANSFER_WRITE_BIT,				// VkAccessFlags      srcAccessMask;
+							VK_ACCESS_HOST_READ_BIT,					// VkAccessFlags      dstAccessMask;
+							VK_QUEUE_FAMILY_IGNORED,					// uint32_t           srcQueueFamilyIndex;
+							VK_QUEUE_FAMILY_IGNORED,					// uint32_t           dstQueueFamilyIndex;
+							*readImageBuffer,							// VkBuffer           buffer;
+							0,											// VkDeviceSize       offset;
+							VK_WHOLE_SIZE,								// VkDeviceSize       size;
+						};
+
+						vk.cmdPipelineBarrier(*copyCmdBuffer, vk::VK_PIPELINE_STAGE_TRANSFER_BIT, vk::VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0,
+											0, (const VkMemoryBarrier*)DE_NULL,
+											1, &barrier,
+											0, (const VkImageMemoryBarrier*)DE_NULL);
+					}
+
 					endCommandBuffer(vk, *copyCmdBuffer);
 
 					submitCommandsAndWait(vk, vkDevice, queue, copyCmdBuffer.get());
@@ -1449,7 +1475,8 @@ void GeometryShaderExecutor::generateSources (const ShaderSpec& shaderSpec, Sour
 
 	programCollection.glslSources.add("vert") << glu::VertexSource(generatePassthroughVertexShader(shaderSpec, "a_", "vtx_out_")) << shaderSpec.buildOptions;
 
-	programCollection.glslSources.add("geom") << glu::GeometrySource(generateGeometryShader(shaderSpec, "vtx_out_", "geom_out_")) << shaderSpec.buildOptions;
+	programCollection.glslSources.add("geom") << glu::GeometrySource(generateGeometryShader(shaderSpec, "vtx_out_", "geom_out_", false)) << shaderSpec.buildOptions;
+	programCollection.glslSources.add("geom_point_size") << glu::GeometrySource(generateGeometryShader(shaderSpec, "vtx_out_", "geom_out_", true)) << shaderSpec.buildOptions;
 
 	/* \todo [2015-09-18 rsipka] set useIntOutputs parameter if needed. */
 	programCollection.glslSources.add("frag") << glu::FragmentSource(generatePassthroughFragmentShader(shaderSpec, false, outputLayout.locationMap, "geom_out_", "o_")) << shaderSpec.buildOptions;
@@ -2469,6 +2496,27 @@ void ComputeShaderExecutor::execute (int numValues, const void* const* inputs, v
 
 		vk.cmdDispatch(*cmdBuffer, numToExec, 1, 1);
 
+		// Insert a barrier so data written by the shader is available to the host
+		{
+			const VkBufferMemoryBarrier bufferBarrier =
+			{
+				VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,	// VkStructureType    sType;
+				DE_NULL,									// const void*        pNext;
+				VK_ACCESS_SHADER_WRITE_BIT,					// VkAccessFlags      srcAccessMask;
+				VK_ACCESS_HOST_READ_BIT,					// VkAccessFlags      dstAccessMask;
+				VK_QUEUE_FAMILY_IGNORED,					// uint32_t           srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// uint32_t           dstQueueFamilyIndex;
+				*m_outputBuffer,							// VkBuffer           buffer;
+				0,											// VkDeviceSize       offset;
+				VK_WHOLE_SIZE,								// VkDeviceSize       size;
+			};
+
+			vk.cmdPipelineBarrier(*cmdBuffer, vk::VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, vk::VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0,
+								0, (const VkMemoryBarrier*)DE_NULL,
+								1, &bufferBarrier,
+								0, (const VkImageMemoryBarrier*)DE_NULL);
+		}
+
 		endCommandBuffer(vk, *cmdBuffer);
 
 		curOffset += numToExec;
@@ -2824,6 +2872,28 @@ void TessellationExecutor::renderTess (deUint32 numValues, deUint32 vertexCount,
 		vk.cmdDraw(*cmdBuffer, vertexCount, 1, 0, 0);
 
 		endRenderPass(vk, *cmdBuffer);
+
+		// Insert a barrier so data written by the shader is available to the host
+		{
+			const VkBufferMemoryBarrier bufferBarrier =
+			{
+				VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,	// VkStructureType    sType;
+				DE_NULL,									// const void*        pNext;
+				VK_ACCESS_SHADER_WRITE_BIT,					// VkAccessFlags      srcAccessMask;
+				VK_ACCESS_HOST_READ_BIT,					// VkAccessFlags      dstAccessMask;
+				VK_QUEUE_FAMILY_IGNORED,					// uint32_t           srcQueueFamilyIndex;
+				VK_QUEUE_FAMILY_IGNORED,					// uint32_t           dstQueueFamilyIndex;
+				*m_outputBuffer,							// VkBuffer           buffer;
+				0,											// VkDeviceSize       offset;
+				VK_WHOLE_SIZE,								// VkDeviceSize       size;
+			};
+
+			vk.cmdPipelineBarrier(*cmdBuffer, vk::VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT, vk::VK_PIPELINE_STAGE_HOST_BIT, (VkDependencyFlags)0,
+								  0, (const VkMemoryBarrier*)DE_NULL,
+								  1, &bufferBarrier,
+								  0, (const VkImageMemoryBarrier*)DE_NULL);
+		}
+
 		endCommandBuffer(vk, *cmdBuffer);
 	}
 

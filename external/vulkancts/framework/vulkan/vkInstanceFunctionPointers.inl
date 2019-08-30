@@ -78,3 +78,4 @@ CreateIOSSurfaceMVKFunc									createIOSSurfaceMVK;
 CreateMacOSSurfaceMVKFunc								createMacOSSurfaceMVK;
 GetPhysicalDeviceMultisamplePropertiesEXTFunc			getPhysicalDeviceMultisamplePropertiesEXT;
 CreateImagePipeSurfaceFUCHSIAFunc						createImagePipeSurfaceFUCHSIA;
+GetPhysicalDeviceCooperativeMatrixPropertiesNVFunc		getPhysicalDeviceCooperativeMatrixPropertiesNV;

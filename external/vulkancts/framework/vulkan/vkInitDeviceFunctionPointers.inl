@@ -246,3 +246,5 @@ m_vk.getMemoryZirconHandleFUCHSIA					= (GetMemoryZirconHandleFUCHSIAFunc)				GE
 m_vk.getMemoryZirconHandlePropertiesFUCHSIA			= (GetMemoryZirconHandlePropertiesFUCHSIAFunc)		GET_PROC_ADDR("vkGetMemoryZirconHandlePropertiesFUCHSIA");
 m_vk.importSemaphoreZirconHandleFUCHSIA				= (ImportSemaphoreZirconHandleFUCHSIAFunc)			GET_PROC_ADDR("vkImportSemaphoreZirconHandleFUCHSIA");
 m_vk.getSemaphoreZirconHandleFUCHSIA				= (GetSemaphoreZirconHandleFUCHSIAFunc)				GET_PROC_ADDR("vkGetSemaphoreZirconHandleFUCHSIA");
+m_vk.getBufferDeviceAddressEXT						= (GetBufferDeviceAddressEXTFunc)					GET_PROC_ADDR("vkGetBufferDeviceAddressEXT");
+m_vk.resetQueryPoolEXT								= (ResetQueryPoolEXTFunc)							GET_PROC_ADDR("vkResetQueryPoolEXT");

@@ -88,6 +88,17 @@ deUint32 getFormatSizeInBytes(const VkFormat format)
 	}
 }
 
+deUint32 getElementSizeInBytes(
+	const VkFormat format,
+	const subgroups::SSBOData::InputDataLayoutType layout)
+{
+	deUint32 bytes = getFormatSizeInBytes(format);
+	if (layout == subgroups::SSBOData::LayoutStd140)
+		return bytes < 16 ? 16 : bytes;
+	else
+		return bytes;
+}
+
 Move<VkPipelineLayout> makePipelineLayout(
 	Context& context, const VkDescriptorSetLayout descriptorSetLayout)
 {
@@ -426,7 +437,7 @@ struct Buffer : public BufferOrImage
 			VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
 			DE_NULL,
 			0u,
-			sizeInBytes,
+			m_sizeInBytes,
 			m_usage,
 			VK_SHARING_MODE_EXCLUSIVE,
 			0u,
@@ -436,7 +447,6 @@ struct Buffer : public BufferOrImage
 								context.getDevice(), &bufferCreateInfo);
 		vk::VkMemoryRequirements req = getBufferMemoryRequirements(
 										   context.getDeviceInterface(), context.getDevice(), *m_buffer);
-		req.size *= 4;
 		m_allocation = context.getDefaultAllocator().allocate(
 						   req, MemoryRequirement::HostVisible);
 		VK_CHECK(context.getDeviceInterface().bindBufferMemory(
@@ -1378,7 +1388,8 @@ void vkt::subgroups::addGeometryShadersFromTemplate (const std::string& spirvTem
 void initializeMemory(Context& context, const Allocation& alloc, subgroups::SSBOData& data)
 {
 	const vk::VkFormat format = data.format;
-	const vk::VkDeviceSize size = getFormatSizeInBytes(format) * data.numElements;
+	const vk::VkDeviceSize size = data.numElements *
+		(data.isImage ? getFormatSizeInBytes(format) : getElementSizeInBytes(format, data.layout));
 	if (subgroups::SSBOData::InitializeNonZero == data.initializeType)
 	{
 		de::Random rnd(context.getTestContext().getCommandLine().getBaseSeed());
@@ -1524,7 +1535,7 @@ tcu::TestStatus vkt::subgroups::makeTessellationEvaluationFrameBufferTest(
 		}
 		else
 		{
-			vk::VkDeviceSize size = getFormatSizeInBytes(extraData[i].format) * extraData[i].numElements;
+			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
 		const Allocation& alloc = inputBuffers[i]->getAllocation();
@@ -1738,7 +1749,7 @@ tcu::TestStatus vkt::subgroups::makeGeometryFrameBufferTest(
 		}
 		else
 		{
-			vk::VkDeviceSize size = getFormatSizeInBytes(extraData[i].format) * extraData[i].numElements;
+			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
 		const Allocation& alloc = inputBuffers[i]->getAllocation();
@@ -1970,7 +1981,7 @@ tcu::TestStatus vkt::subgroups::allStages(
 	for (deUint32 ndx = 0u; ndx < stagesCount; ++ndx)
 	{
 		const VkDeviceSize shaderSize = (stagesVector[ndx] == VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT) ? maxWidth * 2 : maxWidth;
-		const VkDeviceSize size = getFormatSizeInBytes(format) * shaderSize;
+		const VkDeviceSize size = getElementSizeInBytes(format, SSBOData::LayoutStd430) * shaderSize;
 		inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
 
 		layoutBuilder.addIndexedBinding(inputBuffers[ndx]->getType(), 1, stagesVector[ndx], getResultBinding(stagesVector[ndx]), DE_NULL);
@@ -1985,7 +1996,7 @@ tcu::TestStatus vkt::subgroups::allStages(
 		}
 		else
 		{
-			const vk::VkDeviceSize size = getFormatSizeInBytes(extraDatas[datasNdx].format) * extraDatas[datasNdx].numElements;
+			const vk::VkDeviceSize size = getElementSizeInBytes(extraDatas[datasNdx].format, extraDatas[datasNdx].layout) * extraDatas[datasNdx].numElements;
 			inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
 		}
 
@@ -2009,71 +2020,57 @@ tcu::TestStatus vkt::subgroups::allStages(
 										*renderPass,
 										(shaderStageRequired & VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT) ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_POINT_LIST));
 
-	DescriptorPoolBuilder poolBuilder;
+	Move <VkDescriptorPool>	descriptorPool;
+	Move <VkDescriptorSet>	descriptorSet;
 
-	for (deUint32 ndx = 0u; ndx < static_cast<deUint32>(inputBuffers.size()); ndx++)
+	if (inputBuffers.size() > 0)
 	{
-		poolBuilder.addType(inputBuffers[ndx]->getType());
+		DescriptorPoolBuilder poolBuilder;
+
+		for (deUint32 ndx = 0u; ndx < static_cast<deUint32>(inputBuffers.size()); ndx++)
+		{
+			poolBuilder.addType(inputBuffers[ndx]->getType());
+		}
+
+		descriptorPool =
+			poolBuilder.build(context.getDeviceInterface(), context.getDevice(),
+				VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT, 1u);
+
+		// Create descriptor set
+		descriptorSet = makeDescriptorSet(context, *descriptorPool, *descriptorSetLayout);
+
+		DescriptorSetUpdateBuilder updateBuilder;
+
+		for (deUint32 ndx = 0u; ndx < stagesCount + extraDatasCount; ndx++)
+		{
+			deUint32 binding;
+			if (ndx < stagesCount) binding = getResultBinding(stagesVector[ndx]);
+			else binding = extraDatas[ndx -stagesCount].binding;
+
+			if (inputBuffers[ndx]->isImage())
+			{
+				VkDescriptorImageInfo info =
+					makeDescriptorImageInfo(inputBuffers[ndx]->getAsImage()->getSampler(),
+											inputBuffers[ndx]->getAsImage()->getImageView(), VK_IMAGE_LAYOUT_GENERAL);
+
+				updateBuilder.writeSingle(	*descriptorSet,
+											DescriptorSetUpdateBuilder::Location::binding(binding),
+											inputBuffers[ndx]->getType(), &info);
+			}
+			else
+			{
+				VkDescriptorBufferInfo info =
+					makeDescriptorBufferInfo(inputBuffers[ndx]->getAsBuffer()->getBuffer(),
+							0ull, inputBuffers[ndx]->getAsBuffer()->getSize());
+
+				updateBuilder.writeSingle(	*descriptorSet,
+													DescriptorSetUpdateBuilder::Location::binding(binding),
+													inputBuffers[ndx]->getType(), &info);
+			}
+		}
+
+		updateBuilder.update(context.getDeviceInterface(), context.getDevice());
 	}
-
-	const Unique<VkDescriptorPool> descriptorPool(
-		poolBuilder.build(context.getDeviceInterface(), context.getDevice(),
-						  VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT, 1u));
-
-	// Create descriptor set
-	const Unique<VkDescriptorSet> descriptorSet(
-		makeDescriptorSet(context, *descriptorPool, *descriptorSetLayout));
-
-	DescriptorSetUpdateBuilder updateBuilder;
-
-	for (deUint32 ndx = 0u; ndx < stagesCount; ndx++)
-	{
-		if (inputBuffers[ndx]->isImage())
-		{
-			VkDescriptorImageInfo info =
-				makeDescriptorImageInfo(inputBuffers[ndx]->getAsImage()->getSampler(),
-										inputBuffers[ndx]->getAsImage()->getImageView(), VK_IMAGE_LAYOUT_GENERAL);
-
-			updateBuilder.writeSingle(*descriptorSet,
-									  DescriptorSetUpdateBuilder::Location::binding(getResultBinding(stagesVector[ndx])),
-									  inputBuffers[ndx]->getType(), &info);
-		}
-		else
-		{
-			VkDescriptorBufferInfo info =
-				makeDescriptorBufferInfo(inputBuffers[ndx]->getAsBuffer()->getBuffer(),
-										 0ull, inputBuffers[ndx]->getAsBuffer()->getSize());
-
-			updateBuilder.writeSingle(*descriptorSet,
-									  DescriptorSetUpdateBuilder::Location::binding(getResultBinding(stagesVector[ndx])),
-									  inputBuffers[ndx]->getType(), &info);
-		}
-	}
-
-	for (deUint32 ndx = stagesCount; ndx < stagesCount + extraDatasCount; ndx++)
-	{
-		if (inputBuffers[ndx]->isImage())
-		{
-			VkDescriptorImageInfo info =
-				makeDescriptorImageInfo(inputBuffers[ndx]->getAsImage()->getSampler(),
-										inputBuffers[ndx]->getAsImage()->getImageView(), VK_IMAGE_LAYOUT_GENERAL);
-
-			updateBuilder.writeSingle(*descriptorSet,
-									  DescriptorSetUpdateBuilder::Location::binding(extraDatas[ndx -stagesCount].binding),
-									  inputBuffers[ndx]->getType(), &info);
-		}
-		else
-		{
-			VkDescriptorBufferInfo info =
-				makeDescriptorBufferInfo(inputBuffers[ndx]->getAsBuffer()->getBuffer(),
-										 0ull, inputBuffers[ndx]->getAsBuffer()->getSize());
-
-			updateBuilder.writeSingle(*descriptorSet,
-									  DescriptorSetUpdateBuilder::Location::binding(extraDatas[ndx - stagesCount].binding),
-									  inputBuffers[ndx]->getType(), &info);
-		}
-	}
-	updateBuilder.update(context.getDeviceInterface(), context.getDevice());
 
 	{
 		const Unique<VkCommandPool>		cmdPool					(makeCommandPool(context));
@@ -2124,9 +2121,10 @@ tcu::TestStatus vkt::subgroups::allStages(
 
 			context.getDeviceInterface().cmdBindPipeline(*cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, *pipeline);
 
-			context.getDeviceInterface().cmdBindDescriptorSets(*cmdBuffer,
-					VK_PIPELINE_BIND_POINT_GRAPHICS, *pipelineLayout, 0u, 1u,
-					&descriptorSet.get(), 0u, DE_NULL);
+			if (stagesCount + extraDatasCount > 0)
+				context.getDeviceInterface().cmdBindDescriptorSets(*cmdBuffer,
+						VK_PIPELINE_BIND_POINT_GRAPHICS, *pipelineLayout, 0u, 1u,
+						&descriptorSet.get(), 0u, DE_NULL);
 
 			context.getDeviceInterface().cmdDraw(*cmdBuffer, width, 1, 0, 0);
 
@@ -2241,7 +2239,7 @@ tcu::TestStatus vkt::subgroups::makeVertexFrameBufferTest(Context& context, vk::
 		}
 		else
 		{
-			vk::VkDeviceSize size = getFormatSizeInBytes(extraData[i].format) * extraData[i].numElements;
+			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
 		const Allocation& alloc = inputBuffers[i]->getAllocation();
@@ -2433,7 +2431,7 @@ tcu::TestStatus vkt::subgroups::makeFragmentFrameBufferTest	(Context& context, V
 		else
 		{
 			vk::VkDeviceSize size =
-				getFormatSizeInBytes(extraDatas[i].format) * extraDatas[i].numElements;
+				getElementSizeInBytes(extraDatas[i].format, extraDatas[i].layout) * extraDatas[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
 
@@ -2641,7 +2639,7 @@ tcu::TestStatus vkt::subgroups::makeComputeTest(
 		else
 		{
 			vk::VkDeviceSize size =
-				getFormatSizeInBytes(inputs[i].format) * inputs[i].numElements;
+				getElementSizeInBytes(inputs[i].format, inputs[i].layout) * inputs[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
 		}
 
@@ -2710,7 +2708,7 @@ tcu::TestStatus vkt::subgroups::makeComputeTest(
 		else
 		{
 			vk::VkDeviceSize size =
-				getFormatSizeInBytes(inputs[i].format) * inputs[i].numElements;
+				getElementSizeInBytes(inputs[i].format, inputs[i].layout) * inputs[i].numElements;
 			VkDescriptorBufferInfo info =
 				makeDescriptorBufferInfo(inputBuffers[i]->getAsBuffer()->getBuffer(), 0ull, size);
 

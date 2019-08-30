@@ -1076,3 +1076,13 @@ VkResult DeviceDriver::getSemaphoreZirconHandleFUCHSIA (VkDevice device, const V
 {
 	return m_vk.getSemaphoreZirconHandleFUCHSIA(device, pGetZirconHandleInfo, pZirconHandle);
 }
+
+VkDeviceAddress DeviceDriver::getBufferDeviceAddressEXT (VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo) const
+{
+	return m_vk.getBufferDeviceAddressEXT(device, pInfo);
+}
+
+void DeviceDriver::resetQueryPoolEXT (VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount) const
+{
+	m_vk.resetQueryPoolEXT(device, queryPool, firstQuery, queryCount);
+}

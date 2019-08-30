@@ -216,3 +216,5 @@ virtual VkResult			getMemoryZirconHandleFUCHSIA				(VkDevice device, const VkMem
 virtual VkResult			getMemoryZirconHandlePropertiesFUCHSIA		(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, pt::ZXHandle ZirconHandle, VkMemoryZirconHandlePropertiesFUCHSIA* pMemoryZirconHandleProperties) const = 0;
 virtual VkResult			importSemaphoreZirconHandleFUCHSIA			(VkDevice device, const VkImportSemaphoreZirconHandleInfoFUCHSIA* pImportSemaphoreZirconHandleInfo) const = 0;
 virtual VkResult			getSemaphoreZirconHandleFUCHSIA				(VkDevice device, const VkSemaphoreGetZirconHandleInfoFUCHSIA* pGetZirconHandleInfo, pt::ZXHandle* pZirconHandle) const = 0;
+virtual VkDeviceAddress		getBufferDeviceAddressEXT					(VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo) const = 0;
+virtual void				resetQueryPoolEXT							(VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount) const = 0;
