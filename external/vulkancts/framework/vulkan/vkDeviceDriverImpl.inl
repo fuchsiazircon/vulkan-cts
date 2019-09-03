@@ -1032,6 +1032,16 @@ VkResult DeviceDriver::getSemaphoreFuchsiaHandleKHR (VkDevice device, const VkSe
 	return m_vk.getSemaphoreFuchsiaHandleKHR(device, pGetFuchsiaHandleInfo, pFuchsiaHandle);
 }
 
+VkDeviceAddress DeviceDriver::getBufferDeviceAddressEXT (VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo) const
+{
+	return m_vk.getBufferDeviceAddressEXT(device, pInfo);
+}
+
+void DeviceDriver::resetQueryPoolEXT (VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount) const
+{
+	m_vk.resetQueryPoolEXT(device, queryPool, firstQuery, queryCount);
+}
+
 VkResult DeviceDriver::createBufferCollectionFUCHSIA (VkDevice device, const VkBufferCollectionCreateInfoFUCHSIA* pImportInfo, const VkAllocationCallbacks* pAllocator, VkBufferCollectionFUCHSIA* pCollection) const
 {
 	return m_vk.createBufferCollectionFUCHSIA(device, pImportInfo, pAllocator, pCollection);

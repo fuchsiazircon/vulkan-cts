@@ -207,6 +207,8 @@ GetMemoryFuchsiaHandleKHRFunc					getMemoryFuchsiaHandleKHR;
 GetMemoryFuchsiaHandlePropertiesKHRFunc			getMemoryFuchsiaHandlePropertiesKHR;
 ImportSemaphoreFuchsiaHandleKHRFunc				importSemaphoreFuchsiaHandleKHR;
 GetSemaphoreFuchsiaHandleKHRFunc				getSemaphoreFuchsiaHandleKHR;
+GetBufferDeviceAddressEXTFunc					getBufferDeviceAddressEXT;
+ResetQueryPoolEXTFunc							resetQueryPoolEXT;
 CreateBufferCollectionFUCHSIAFunc				createBufferCollectionFUCHSIA;
 SetBufferCollectionConstraintsFUCHSIAFunc		setBufferCollectionConstraintsFUCHSIA;
 SetBufferCollectionBufferConstraintsFUCHSIAFunc	setBufferCollectionBufferConstraintsFUCHSIA;

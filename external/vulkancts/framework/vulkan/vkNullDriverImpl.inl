@@ -1923,6 +1923,29 @@ VKAPI_ATTR VkResult VKAPI_CALL getSemaphoreFuchsiaHandleKHR (VkDevice device, co
 	return VK_SUCCESS;
 }
 
+VKAPI_ATTR VkDeviceAddress VKAPI_CALL getBufferDeviceAddressEXT (VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo)
+{
+	DE_UNREF(device);
+	DE_UNREF(pInfo);
+	return VK_SUCCESS;
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL getPhysicalDeviceCooperativeMatrixPropertiesNV (VkPhysicalDevice physicalDevice, deUint32* pPropertyCount, VkCooperativeMatrixPropertiesNV* pProperties)
+{
+	DE_UNREF(physicalDevice);
+	DE_UNREF(pPropertyCount);
+	DE_UNREF(pProperties);
+	return VK_SUCCESS;
+}
+
+VKAPI_ATTR void VKAPI_CALL resetQueryPoolEXT (VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount)
+{
+	DE_UNREF(device);
+	DE_UNREF(queryPool);
+	DE_UNREF(firstQuery);
+	DE_UNREF(queryCount);
+}
+
 VKAPI_ATTR VkResult VKAPI_CALL setBufferCollectionConstraintsFUCHSIA (VkDevice device, VkBufferCollectionFUCHSIA collection, const VkImageCreateInfo* pImageInfo)
 {
 	DE_UNREF(device);
@@ -2067,6 +2090,7 @@ static const tcu::StaticFunctionLibrary::Entry s_instanceFunctions[] =
 	VK_NULL_FUNC_ENTRY(vkCreateIOSSurfaceMVK,								createIOSSurfaceMVK),
 	VK_NULL_FUNC_ENTRY(vkCreateMacOSSurfaceMVK,								createMacOSSurfaceMVK),
 	VK_NULL_FUNC_ENTRY(vkGetPhysicalDeviceMultisamplePropertiesEXT,			getPhysicalDeviceMultisamplePropertiesEXT),
+	VK_NULL_FUNC_ENTRY(vkGetPhysicalDeviceCooperativeMatrixPropertiesNV,	getPhysicalDeviceCooperativeMatrixPropertiesNV),
 	VK_NULL_FUNC_ENTRY(vkCreateImagePipeSurfaceFUCHSIA,						createImagePipeSurfaceFUCHSIA),
 };
 
@@ -2293,6 +2317,8 @@ static const tcu::StaticFunctionLibrary::Entry s_deviceFunctions[] =
 	VK_NULL_FUNC_ENTRY(vkGetMemoryFuchsiaHandlePropertiesKHR,			getMemoryFuchsiaHandlePropertiesKHR),
 	VK_NULL_FUNC_ENTRY(vkImportSemaphoreFuchsiaHandleKHR,				importSemaphoreFuchsiaHandleKHR),
 	VK_NULL_FUNC_ENTRY(vkGetSemaphoreFuchsiaHandleKHR,					getSemaphoreFuchsiaHandleKHR),
+	VK_NULL_FUNC_ENTRY(vkGetBufferDeviceAddressEXT,						getBufferDeviceAddressEXT),
+	VK_NULL_FUNC_ENTRY(vkResetQueryPoolEXT,								resetQueryPoolEXT),
 	VK_NULL_FUNC_ENTRY(vkCreateBufferCollectionFUCHSIA,					createBufferCollectionFUCHSIA),
 	VK_NULL_FUNC_ENTRY(vkSetBufferCollectionConstraintsFUCHSIA,			setBufferCollectionConstraintsFUCHSIA),
 	VK_NULL_FUNC_ENTRY(vkSetBufferCollectionBufferConstraintsFUCHSIA,	setBufferCollectionBufferConstraintsFUCHSIA),
