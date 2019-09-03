@@ -1,10 +1,11 @@
-#ifndef _VKTVKRUNNERTESTCASE_HPP
-#define _VKTVKRUNNERTESTCASE_HPP
+#ifndef _VKTAMBERTESTCASE_HPP
+#define _VKTAMBERTESTCASE_HPP
 /*------------------------------------------------------------------------
  * Vulkan Conformance Tests
  * ------------------------
  *
- * Copyright (c) 2018 Intel Corporation
+ * Copyright (c) 2019 Google LLC
+ * Copyright (c) 2019 The Khronos Group Inc.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,72 +21,53 @@
  *
  *//*!
  * \file
- * \brief Functional tests using vkrunner
+ * \brief Functional tests using amber
  *//*--------------------------------------------------------------------*/
 
+#include "amber/recipe.h"
 #include "tcuDefs.hpp"
 #include "tcuTestCase.hpp"
 #include "vktTestCase.hpp"
 
-struct vr_source;
-struct vr_script;
-struct vr_script_shader_code;
-
 namespace vkt
 {
-namespace vkrunner
+namespace cts_amber
 {
 
-struct TestCaseData
-{
-	std::string						categoryname;
-	std::string						filename;
-	int								num_shaders;
-	struct vr_source				*source;
-	struct vr_script				*script;
-	struct vr_script_shader_code	*shaders;
-};
-
-class VkRunnerTestInstance : public TestInstance
+class AmberTestInstance : public TestInstance
 {
 public:
-	VkRunnerTestInstance (Context& context, const TestCaseData& testCaseData)
-		: TestInstance(context),
-		  m_testCaseData(testCaseData)
+	AmberTestInstance	(Context&		context,
+						 amber::Recipe*	recipe)
+		: TestInstance(context), m_recipe(recipe)
 	{
 	}
 
 	virtual tcu::TestStatus iterate (void);
 
 private:
-	TestCaseData m_testCaseData;
+  amber::Recipe* m_recipe;
 };
 
-class VkRunnerTestCase : public TestCase
+class AmberTestCase : public TestCase
 {
 public:
-	VkRunnerTestCase (tcu::TestContext&	testCtx,
-					  const char*		categoryname,
-					  const char*		filename,
-					  const char*		name,
-					  const char*		description);
+	AmberTestCase	(tcu::TestContext&	testCtx,
+					 const char*		name,
+					 const char*		description);
 
-	~VkRunnerTestCase (void);
-
-	void addTokenReplacement(const char *token,
-							 const char *replacement);
-
-	bool getShaders();
+	virtual ~AmberTestCase (void);
 
 	virtual TestInstance* createInstance (Context& ctx) const;
 
+	bool parse(const char* category, const char* filename);
 	void initPrograms(vk::SourceCollections& programCollection) const;
 
 private:
-	TestCaseData m_testCaseData;
+	amber::Recipe* m_recipe;
 };
 
-} // vkrunner
+} // cts_amber
 } // vkt
 
-#endif // _VKTVKRUNNERTESTCASE_HPP
+#endif // _VKTAMBERTESTCASE_HPP

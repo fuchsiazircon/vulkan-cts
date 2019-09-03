@@ -36,7 +36,6 @@
 
 #include "deSTLUtil.hpp"
 #include "deMemory.h"
-#include <vkrunner/vkrunner.h>
 
 #include <set>
 
@@ -101,7 +100,8 @@ vector<string> filterExtensions (const vector<VkExtensionProperties>& extensions
 	{
 		"VK_KHR_",
 		"VK_EXT_",
-		"VK_KHX_"
+		"VK_KHX_",
+		"VK_NV_cooperative_matrix"
 	};
 
 	for (size_t extNdx = 0; extNdx < extensions.size(); extNdx++)
@@ -322,6 +322,11 @@ public:
 	VkPhysicalDeviceConditionalRenderingFeaturesEXT		conditionalRenderingFeatures;
 	VkPhysicalDeviceScalarBlockLayoutFeaturesEXT		scalarBlockLayoutFeatures;
 	VkPhysicalDeviceFloat16Int8FeaturesKHR				float16Int8Features;
+	VkPhysicalDeviceDepthClipEnableFeaturesEXT			depthClipEnableFeatures;
+	VkPhysicalDeviceBufferAddressFeaturesEXT			bufferDeviceAddressFeatures;
+	VkPhysicalDeviceCooperativeMatrixFeaturesNV			cooperativeMatrixFeatures;
+	VkPhysicalDeviceHostQueryResetFeaturesEXT			hostQueryResetFeatures;
+	VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR	uniformBufferStandardLayoutFeatures;
 
 	DeviceFeatures (const InstanceInterface&	vki,
 					const deUint32				apiVersion,
@@ -337,6 +342,7 @@ public:
 		deMemset(&descriptorIndexingFeatures, 0, sizeof(descriptorIndexingFeatures));
 		deMemset(&inlineUniformBlockFeatures, 0, sizeof(inlineUniformBlockFeatures));
 		deMemset(&float16Int8Features, 0, sizeof(float16Int8Features));
+		deMemset(&depthClipEnableFeatures, 0, sizeof(depthClipEnableFeatures));
 		deMemset(&vertexAttributeDivisorFeatures, 0, sizeof(vertexAttributeDivisorFeatures));
 		deMemset(&descriptorIndexingFeatures, 0, sizeof(descriptorIndexingFeatures));
 		deMemset(&inlineUniformBlockFeatures, 0, sizeof(inlineUniformBlockFeatures));
@@ -344,6 +350,10 @@ public:
 		deMemset(&shaderAtomicInt64Features, 0, sizeof(shaderAtomicInt64Features));
 		deMemset(&conditionalRenderingFeatures, 0, sizeof(conditionalRenderingFeatures));
 		deMemset(&scalarBlockLayoutFeatures, 0, sizeof(scalarBlockLayoutFeatures));
+		deMemset(&bufferDeviceAddressFeatures, 0, sizeof(bufferDeviceAddressFeatures));
+		deMemset(&cooperativeMatrixFeatures, 0, sizeof(cooperativeMatrixFeatures));
+		deMemset(&hostQueryResetFeatures, 0, sizeof(hostQueryResetFeatures));
+		deMemset(&uniformBufferStandardLayoutFeatures, 0, sizeof(uniformBufferStandardLayoutFeatures));
 
 		coreFeatures.sType						= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
 		samplerYCbCrConversionFeatures.sType	= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES;
@@ -360,6 +370,11 @@ public:
 		shaderAtomicInt64Features.sType			= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_ATOMIC_INT64_FEATURES_KHR;
 		conditionalRenderingFeatures.sType		= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CONDITIONAL_RENDERING_FEATURES_EXT;
 		scalarBlockLayoutFeatures.sType			= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES_EXT;
+		depthClipEnableFeatures.sType			= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_CLIP_ENABLE_FEATURES_EXT;
+		bufferDeviceAddressFeatures.sType		= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_ADDRESS_FEATURES_EXT;
+		cooperativeMatrixFeatures.sType			= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_NV;
+		hostQueryResetFeatures.sType			= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES_EXT;
+		uniformBufferStandardLayoutFeatures.sType	= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES_KHR;
 
 		vector<VkExtensionProperties> deviceExtensionProperties =
 			enumerateDeviceExtensionProperties(vki, physicalDevice, DE_NULL);
@@ -438,6 +453,31 @@ public:
 				*nextPtr	= &scalarBlockLayoutFeatures;
 				nextPtr		= &scalarBlockLayoutFeatures.pNext;
 			}
+			if (de::contains(deviceExtensions.begin(), deviceExtensions.end(), "VK_EXT_depth_clip_enable"))
+			{
+				*nextPtr	= &depthClipEnableFeatures;
+				nextPtr		= &depthClipEnableFeatures.pNext;
+			}
+			if (de::contains(deviceExtensions.begin(), deviceExtensions.end(), "VK_EXT_buffer_device_address"))
+			{
+				*nextPtr	= &bufferDeviceAddressFeatures;
+				nextPtr		= &bufferDeviceAddressFeatures.pNext;
+			}
+			if (de::contains(deviceExtensions.begin(), deviceExtensions.end(), "VK_NV_cooperative_matrix"))
+			{
+				*nextPtr	= &cooperativeMatrixFeatures;
+				nextPtr		= &cooperativeMatrixFeatures.pNext;
+			}
+			if (de::contains(deviceExtensions.begin(), deviceExtensions.end(), "VK_EXT_host_query_reset"))
+			{
+				*nextPtr	= &hostQueryResetFeatures;
+				nextPtr		= &hostQueryResetFeatures.pNext;
+			}
+			if (de::contains(deviceExtensions.begin(), deviceExtensions.end(), "VK_KHR_uniform_buffer_standard_layout"))
+			{
+				*nextPtr	= &uniformBufferStandardLayoutFeatures;
+				nextPtr		= &uniformBufferStandardLayoutFeatures.pNext;
+			}
 
 			vki.getPhysicalDeviceFeatures2(physicalDevice, &coreFeatures);
 		}
@@ -475,7 +515,12 @@ public:
 	const VkPhysicalDeviceShaderAtomicInt64FeaturesKHR&		getShaderAtomicInt64Features		(void) const	{ return m_deviceFeatures.shaderAtomicInt64Features;	}
 	const VkPhysicalDeviceConditionalRenderingFeaturesEXT&	getConditionalRenderingFeatures		(void) const	{ return m_deviceFeatures.conditionalRenderingFeatures;	}
 	const VkPhysicalDeviceScalarBlockLayoutFeaturesEXT&		getScalarBlockLayoutFeatures		(void) const	{ return m_deviceFeatures.scalarBlockLayoutFeatures;	}
+	const VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR&				getUniformBufferStandardLayoutFeatures				(void) const	{ return m_deviceFeatures.uniformBufferStandardLayoutFeatures;	}
 	const VkPhysicalDeviceFloat16Int8FeaturesKHR&			getFloat16Int8Features				(void) const	{ return m_deviceFeatures.float16Int8Features;				}
+	const VkPhysicalDeviceDepthClipEnableFeaturesEXT&		getDepthClipEnableFeatures			(void) const	{ return m_deviceFeatures.depthClipEnableFeatures;			}
+	const VkPhysicalDeviceBufferAddressFeaturesEXT&			getBufferDeviceAddressFeatures		(void) const	{ return m_deviceFeatures.bufferDeviceAddressFeatures;	}
+	const VkPhysicalDeviceCooperativeMatrixFeaturesNV&		getCooperativeMatrixFeatures		(void) const	{ return m_deviceFeatures.cooperativeMatrixFeatures;	}
+	const VkPhysicalDeviceHostQueryResetFeaturesEXT&		getHostQueryResetFeatures			(void) const	{ return m_deviceFeatures.hostQueryResetFeatures;			}
 	VkDevice												getDevice							(void) const	{ return *m_device;											}
 	const DeviceInterface&									getDeviceInterface					(void) const	{ return m_deviceInterface;									}
 	const VkPhysicalDeviceProperties&						getDeviceProperties					(void) const	{ return m_deviceProperties;								}
@@ -575,18 +620,6 @@ vk::Allocator* createAllocator (DefaultDevice* device)
 
 // Context
 
-void Context::errorCb(const char* message,
-					  void* user_data)
-{
-	Context* context = (Context*) user_data;
-
-	context->getTestContext().getLog()
-		<< tcu::TestLog::Message
-		<< message
-		<< "\n"
-		<< tcu::TestLog::EndMessage;
-}
-
 Context::Context (tcu::TestContext&				testCtx,
 				  const vk::PlatformInterface&	platformInterface,
 				  vk::BinaryCollection&			progCollection)
@@ -596,22 +629,10 @@ Context::Context (tcu::TestContext&				testCtx,
 	, m_device				(new DefaultDevice(m_platformInterface, testCtx.getCommandLine()))
 	, m_allocator			(createAllocator(m_device.get()))
 {
-	m_config = vr_config_new();
-	vr_config_set_user_data(m_config, this);
-	vr_config_set_error_cb(m_config, errorCb);
-	m_executor = vr_executor_new(m_config);
-	vr_executor_set_device(m_executor,
-						   getInstanceProc,
-						   this,
-						   getPhysicalDevice(),
-						   getUniversalQueueFamilyIndex(),
-						   getDevice());
 }
 
 Context::~Context (void)
 {
-	vr_config_free(m_config);
-	vr_executor_free(m_executor);
 }
 
 deUint32								Context::getAvailableInstanceVersion	(void) const { return m_device->getAvailableInstanceVersion();	}
@@ -641,8 +662,18 @@ const vk::VkPhysicalDeviceConditionalRenderingFeaturesEXT&
 										Context::getConditionalRenderingFeatures(void) const { return m_device->getConditionalRenderingFeatures();	}
 const vk::VkPhysicalDeviceScalarBlockLayoutFeaturesEXT&
 										Context::getScalarBlockLayoutFeatures	(void) const { return m_device->getScalarBlockLayoutFeatures();	}
+const vk::VkPhysicalDeviceUniformBufferStandardLayoutFeaturesKHR&
+										Context::getUniformBufferStandardLayoutFeatures			(void) const { return m_device->getUniformBufferStandardLayoutFeatures();	}
 const vk::VkPhysicalDeviceFloat16Int8FeaturesKHR&
 										Context::getFloat16Int8Features			(void) const { return m_device->getFloat16Int8Features();		}
+const vk::VkPhysicalDeviceDepthClipEnableFeaturesEXT&
+										Context::getDepthClipEnableFeatures		(void) const { return m_device->getDepthClipEnableFeatures();	}
+const vk::VkPhysicalDeviceBufferAddressFeaturesEXT&
+										Context::getBufferDeviceAddressFeatures	(void) const { return m_device->getBufferDeviceAddressFeatures();	}
+const vk::VkPhysicalDeviceCooperativeMatrixFeaturesNV&
+										Context::getCooperativeMatrixFeatures	(void) const { return m_device->getCooperativeMatrixFeatures();	}
+const vk::VkPhysicalDeviceHostQueryResetFeaturesEXT&
+										Context::getHostQueryResetFeatures		(void) const { return m_device->getHostQueryResetFeatures();	}
 const vk::VkPhysicalDeviceProperties&	Context::getDeviceProperties			(void) const { return m_device->getDeviceProperties();			}
 const vector<string>&					Context::getDeviceExtensions			(void) const { return m_device->getDeviceExtensions();			}
 vk::VkDevice							Context::getDevice						(void) const { return m_device->getDevice();					}
@@ -653,8 +684,6 @@ deUint32								Context::getSparseQueueFamilyIndex		(void) const { return m_devi
 vk::VkQueue								Context::getSparseQueue					(void) const { return m_device->getSparseQueue();				}
 vk::Allocator&							Context::getDefaultAllocator			(void) const { return *m_allocator;								}
 deUint32								Context::getUsedApiVersion				(void) const { return m_device->getUsedApiVersion();			}
-vr_executor*							Context::getExecutor					(void) const
-																							{ return m_executor; }
 bool									Context::contextSupports				(const deUint32 majorNum, const deUint32 minorNum, const deUint32 patchNum) const
 																							{ return m_device->getUsedApiVersion() >= VK_MAKE_VERSION(majorNum, minorNum, patchNum); }
 bool									Context::contextSupports				(const ApiVersion version) const
@@ -762,10 +791,9 @@ bool Context::requireDeviceCoreFeature (const DeviceCoreFeature requiredFeature)
 	return true;
 }
 
-void* Context::getInstanceProc (const char* name, void* user_data)
+void* Context::getInstanceProcAddr	()
 {
-	Context *context = (Context*) user_data;
-	return (void*) context->m_platformInterface.getInstanceProcAddr(context->getInstance(), name);
+	return (void*)m_platformInterface.getGetInstanceProcAddr();
 }
 
 // TestCase

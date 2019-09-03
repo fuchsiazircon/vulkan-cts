@@ -274,8 +274,8 @@ class Variable:
 		self.arraySize	= arraySize
 
 	def contains(self, big, small):
-		for i in xrange(len(big)-len(small)+1):
-			for j in xrange(len(small)):
+		for i in range(len(big)-len(small)+1):
+			for j in range(len(small)):
 				if big[i+j] != small[j]:
 					break
 			else:
@@ -399,7 +399,7 @@ class API:
 		self.extensions		= extensions
 
 def readFile (filename):
-	with open(filename, 'rb') as f:
+	with open(filename, 'rt') as f:
 		return f.read()
 
 IDENT_PTRN	= r'[a-zA-Z_][a-zA-Z0-9_]*'
@@ -1359,6 +1359,91 @@ def writeSupportedExtenions(api, filename):
 	""] + removeVersionDefines(versionSet)
 	writeInlFile(filename, INL_HEADER, lines)
 
+def writeExtensionFunctions (api, filename):
+
+	def isInstanceExtension (ext):
+		if ext.name and ext.functions:
+			if ext.functions[0].getType() == Function.TYPE_INSTANCE:
+				return True
+			else:
+				return False
+
+	def isDeviceExtension (ext):
+		if ext.name and ext.functions:
+			if ext.functions[0].getType() == Function.TYPE_DEVICE:
+				return True
+			else:
+				return False
+
+	def writeExtensionNameArrays ():
+		instanceExtensionNames = []
+		deviceExtensionNames = []
+		for ext in api.extensions:
+			if ext.name and isInstanceExtension(ext):
+				instanceExtensionNames += [ext.name]
+			elif ext.name and isDeviceExtension(ext):
+				deviceExtensionNames += [ext.name]
+		yield '::std::string instanceExtensionNames[] =\n{'
+		for instanceExtName in instanceExtensionNames:
+			if (instanceExtName == instanceExtensionNames[len(instanceExtensionNames) - 1]):
+				yield '\t"%s"' % instanceExtName
+			else:
+				yield '\t"%s",' % instanceExtName
+		yield '};\n'
+		yield '::std::string deviceExtensionNames[] =\n{'
+		for deviceExtName in deviceExtensionNames:
+			if (deviceExtName == deviceExtensionNames[len(deviceExtensionNames) - 1]):
+				yield '\t"%s"' % deviceExtName
+			else:
+				yield '\t"%s",' % deviceExtName
+		yield '};'
+
+	def writeExtensionFunctions (functionType):
+		isFirstWrite = True
+		dg_list = []	# Device groups functions need special casing, as Vulkan 1.0 keeps them in VK_KHR_device_groups whereas 1.1 moved them into VK_KHR_swapchain
+		if functionType == Function.TYPE_INSTANCE:
+			yield 'void getInstanceExtensionFunctions (deUint32 apiVersion, ::std::string extName, ::std::vector<const char*>& functions)\n{'
+			dg_list = ["vkGetPhysicalDevicePresentRectanglesKHR"]
+		elif functionType == Function.TYPE_DEVICE:
+			yield 'void getDeviceExtensionFunctions (deUint32 apiVersion, ::std::string extName, ::std::vector<const char*>& functions)\n{'
+			dg_list = ["vkGetDeviceGroupPresentCapabilitiesKHR", "vkGetDeviceGroupSurfacePresentModesKHR", "vkAcquireNextImage2KHR"]
+		for ext in api.extensions:
+			funcNames = []
+			if ext.name:
+				for func in ext.functions:
+					if func.getType() == functionType:
+						funcNames.append(func.name)
+			if (funcNames):
+				yield ('\tif (extName == "%s")' % ext.name) if isFirstWrite else  ('\telse if (extName == "%s")' % ext.name)
+				if (len(funcNames) > 0):
+					yield "\t{"
+				for funcName in funcNames:
+					if funcName in dg_list:
+						yield '\t\tif(apiVersion >= VK_API_VERSION_1_1) functions.push_back("%s");' % funcName
+					else:
+						yield '\t\tfunctions.push_back("%s");' % funcName
+				if ext.name == "VK_KHR_device_group":
+					for dg_func in dg_list:
+						yield '\t\tif(apiVersion < VK_API_VERSION_1_1) functions.push_back("%s");' % dg_func
+				if (len(funcNames) > 0):
+					yield '\t}'
+				isFirstWrite = False
+		if not isFirstWrite:
+			yield '\telse'
+			yield '\t\tDE_ASSERT("Extension name not found");\n}'
+
+	lines = ['']
+	for line in writeExtensionFunctions(Function.TYPE_INSTANCE):
+		lines += [line]
+	lines += ['']
+	for line in writeExtensionFunctions(Function.TYPE_DEVICE):
+		lines += [line]
+	lines += ['']
+	for line in writeExtensionNameArrays():
+		lines += [line]
+
+	writeInlFile(filename, INL_HEADER, lines)
+
 def writeCoreFunctionalities(api, filename):
 	functionOriginValues = ["FUNCTIONORIGIN_PLATFORM", "FUNCTIONORIGIN_INSTANCE", "FUNCTIONORIGIN_DEVICE"]
 
@@ -1438,3 +1523,4 @@ if __name__ == "__main__":
 	writeTypeUtil				(api, os.path.join(VULKAN_DIR, "vkTypeUtil.inl"))
 	writeSupportedExtenions		(api, os.path.join(VULKAN_DIR, "vkSupportedExtensions.inl"))
 	writeCoreFunctionalities	(api, os.path.join(VULKAN_DIR, "vkCoreFunctionalities.inl"))
+	writeExtensionFunctions		(api, os.path.join(VULKAN_DIR, "vkExtensionFunctions.inl"))

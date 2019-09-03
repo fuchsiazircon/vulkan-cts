@@ -203,6 +203,7 @@ virtual VkResult			getValidationCacheDataEXT					(VkDevice device, VkValidationC
 virtual VkResult			getMemoryHostPointerPropertiesEXT			(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, const void* pHostPointer, VkMemoryHostPointerPropertiesEXT* pMemoryHostPointerProperties) const;
 virtual VkResult			getAndroidHardwareBufferPropertiesANDROID	(VkDevice device, const struct pt::AndroidHardwareBufferPtr buffer, VkAndroidHardwareBufferPropertiesANDROID* pProperties) const;
 virtual VkResult			getMemoryAndroidHardwareBufferANDROID		(VkDevice device, const VkMemoryGetAndroidHardwareBufferInfoANDROID* pInfo, struct pt::AndroidHardwareBufferPtr* pBuffer) const;
+<<<<<<< HEAD   (9c1bb8 Add option --deqp-minimize-stdout)
 virtual VkResult			getMemoryFuchsiaHandleKHR					(VkDevice device, const VkMemoryGetFuchsiaHandleInfoKHR* pGetFuchsiaHandleInfo, deUint32* pFuchsiaHandle) const;
 virtual VkResult			getMemoryFuchsiaHandlePropertiesKHR			(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, deUint32 fuchsiaHandle, VkMemoryFuchsiaHandlePropertiesKHR* pMemoryFuchsiaHandleProperties) const;
 virtual VkResult			importSemaphoreFuchsiaHandleKHR				(VkDevice device, const VkImportSemaphoreFuchsiaHandleInfoKHR* pImportSemaphoreFuchsiaHandleInfo) const;
@@ -216,3 +217,7 @@ virtual VkResult			getMemoryZirconHandleFUCHSIA				(VkDevice device, const VkMem
 virtual VkResult			getMemoryZirconHandlePropertiesFUCHSIA		(VkDevice device, VkExternalMemoryHandleTypeFlagBits handleType, pt::ZXHandle ZirconHandle, VkMemoryZirconHandlePropertiesFUCHSIA* pMemoryZirconHandleProperties) const;
 virtual VkResult			importSemaphoreZirconHandleFUCHSIA			(VkDevice device, const VkImportSemaphoreZirconHandleInfoFUCHSIA* pImportSemaphoreZirconHandleInfo) const;
 virtual VkResult			getSemaphoreZirconHandleFUCHSIA				(VkDevice device, const VkSemaphoreGetZirconHandleInfoFUCHSIA* pGetZirconHandleInfo, pt::ZXHandle* pZirconHandle) const;
+=======
+virtual VkDeviceAddress		getBufferDeviceAddressEXT					(VkDevice device, const VkBufferDeviceAddressInfoEXT* pInfo) const;
+virtual void				resetQueryPoolEXT							(VkDevice device, VkQueryPool queryPool, deUint32 firstQuery, deUint32 queryCount) const;
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)

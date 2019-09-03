@@ -87,7 +87,7 @@ class SourcePackage (Source):
 	def isArchiveUpToDate (self):
 		archiveFile = os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.archiveDir, pkg.filename)
 		if os.path.exists(archiveFile):
-			return computeChecksum(readFile(archiveFile)) == self.checksum
+			return computeChecksum(readBinaryFile(archiveFile)) == self.checksum
 		else:
 			return False
 
@@ -104,7 +104,7 @@ class SourcePackage (Source):
 
 	def storeExtractedChecksum (self, checksum):
 		checksum_bytes = checksum.encode("utf-8")
-		writeFile(self.getExtractedChecksumFilePath(), checksum_bytes)
+		writeBinaryFile(self.getExtractedChecksumFilePath(), checksum_bytes)
 
 	def connectToUrl (self, url):
 		result = None
@@ -137,7 +137,7 @@ class SourcePackage (Source):
 		if not os.path.exists(os.path.dirname(dstPath)):
 			os.mkdir(os.path.dirname(dstPath))
 
-		writeFile(dstPath, data)
+		writeBinaryFile(dstPath, data)
 
 	def extract (self):
 		print("Extracting %s to %s/%s" % (self.filename, self.baseDir, self.extractDir))
@@ -190,7 +190,8 @@ class SourceFile (Source):
 	def isFileUpToDate (self):
 		file = os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.extractDir, pkg.filename)
 		if os.path.exists(file):
-			return computeChecksum(readFile(file)) == self.checksum
+			data = readFile(file)
+			return computeChecksum(data.encode('utf-8')) == self.checksum
 		else:
 			return False
 
@@ -225,7 +226,7 @@ class SourceFile (Source):
 		if not os.path.exists(os.path.dirname(dstPath)):
 			os.mkdir(os.path.dirname(dstPath))
 
-		writeFile(dstPath, data)
+		writeBinaryFile(dstPath, data)
 
 class GitRepo (Source):
 	def __init__(self, httpsUrl, sshUrl, revision, baseDir, extractDir = "src", removeTags = []):
@@ -314,23 +315,33 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
+<<<<<<< HEAD   (9c1bb8 Add option --deqp-minimize-stdout)
 		"906e5a622d53797dc6e5d5de95976033a4fd0a36",
+=======
+		"f2803c4a7f58237aa0dd9d39ccc6dea362527b96",
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)
 		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
+<<<<<<< HEAD   (9c1bb8 Add option --deqp-minimize-stdout)
 		"96909a4f94afa1af14452e7fa6d841fa04c8ae92",
 		"glslang"),
+=======
+		"137e071ca42f2c9e378d974c399a89504804a1e5",
+		"glslang",
+		removeTags = ["master-tot"]),
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)
 	GitRepo(
 		"https://github.com/KhronosGroup/SPIRV-Headers.git",
 		None,
-		"17da9f8231f78cf519b4958c2229463a63ead9e2",
+		"c4f8f65792d4bf2657ca751904c511bbcf2ac77b",
 		"spirv-headers"),
 	GitRepo(
-		"https://github.com/Igalia/vkrunner.git",
+		"https://github.com/google/amber.git",
 		None,
-		"2787f7ceaa96de8ad0c352629a4ed297da068872",
-		"vkrunner"),
+		"d26ee22dd7faab1845a531d410f7ec1db407402a",
+		"amber"),
 ]
 
 def parseArgs ():

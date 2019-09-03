@@ -99,4 +99,8 @@ m_vk.getPhysicalDeviceSurfaceCapabilities2EXT				= (GetPhysicalDeviceSurfaceCapa
 m_vk.createIOSSurfaceMVK									= (CreateIOSSurfaceMVKFunc)									GET_PROC_ADDR("vkCreateIOSSurfaceMVK");
 m_vk.createMacOSSurfaceMVK									= (CreateMacOSSurfaceMVKFunc)								GET_PROC_ADDR("vkCreateMacOSSurfaceMVK");
 m_vk.getPhysicalDeviceMultisamplePropertiesEXT				= (GetPhysicalDeviceMultisamplePropertiesEXTFunc)			GET_PROC_ADDR("vkGetPhysicalDeviceMultisamplePropertiesEXT");
+<<<<<<< HEAD   (9c1bb8 Add option --deqp-minimize-stdout)
 m_vk.createImagePipeSurfaceFUCHSIA							= (CreateImagePipeSurfaceFUCHSIAFunc)						GET_PROC_ADDR("vkCreateImagePipeSurfaceFUCHSIA");
+=======
+m_vk.getPhysicalDeviceCooperativeMatrixPropertiesNV			= (GetPhysicalDeviceCooperativeMatrixPropertiesNVFunc)		GET_PROC_ADDR("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV");
+>>>>>>> BRANCH (094b01 Whitelist 1.1.4.3 and 1.1.3.3 versions)
