@@ -1,0 +1,37 @@
+
+{
+    "facets": {
+        "fuchsia.test": {
+            "injected-services": {
+                "fuchsia.sysmem.Allocator": "fuchsia-pkg://fuchsia.com/sysmem_connector#meta/sysmem_connector.cmx",
+                "fuchsia.vulkan.loader.Loader": "fuchsia-pkg://fuchsia.com/vulkan_loader#meta/vulkan_loader.cmx"
+            }
+        }
+    },
+    "program": {
+        "args": [
+            "--deqp-caselist-file=/pkg/data/vk-list-297.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/tmp/TestResults.qpa",
+            "--deqp-log-flush=disable"
+        ],
+        "binary": "test/vulkan-cts-297"
+    },
+    "sandbox": {
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "isolated-persistent-storage",
+            "system-temp",
+            "deprecated-ambient-replace-as-executable"
+        ],
+        "services": [
+            "fuchsia.sysmem.Allocator",
+            "fuchsia.tracing.provider.Registry",
+            "fuchsia.vulkan.loader.Loader"
+        ]
+    }
+}

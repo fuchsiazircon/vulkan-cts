@@ -18,104 +18,212 @@
     dest="vk-default-1.0.2.txt"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.vert")
-    dest="vulkan/dynamic_state/VertexFetch.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/.gitignore")
+    dest="vulkan/.gitignore"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.frag")
-    dest="vulkan/dynamic_state/VertexFetch.frag"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/example/clear.amber")
+    dest="vulkan/amber/example/clear.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/ViewportArray.geom")
-    dest="vulkan/dynamic_state/ViewportArray.geom"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/continue-and-merge.amber")
+    dest="vulkan/amber/graphicsfuzz/continue-and-merge.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.vert")
-    dest="vulkan/draw/VertexFetch.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/control-flow-switch.amber")
+    dest="vulkan/amber/graphicsfuzz/control-flow-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanceIndex.vert")
-    dest="vulkan/draw/VertexFetchInstanceIndex.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/dead-struct-init.amber")
+    dest="vulkan/amber/graphicsfuzz/dead-struct-init.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.frag")
-    dest="vulkan/draw/VertexFetch.frag"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber")
+    dest="vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert")
-    dest="vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber")
+    dest="vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanced.vert")
-    dest="vulkan/draw/VertexFetchInstanced.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber")
+    dest="vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParameters.vert")
-    dest="vulkan/draw/VertexFetchShaderDrawParameters.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-distance.amber")
+    dest="vulkan/amber/graphicsfuzz/mat-array-distance.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstancedFirstInstance.vert")
-    dest="vulkan/draw/VertexFetchInstancedFirstInstance.vert"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/pow-vec4.amber")
+    dest="vulkan/amber/graphicsfuzz/pow-vec4.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/spherefilled.png")
-    dest="vulkan/data/device_group/spherefilled.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber")
+    dest="vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/while-inside-switch.amber")
+    dest="vulkan/amber/graphicsfuzz/while-inside-switch.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber")
+    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber")
+    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber")
+    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber")
+    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/brick.png")
+    dest="vulkan/data/brick.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/sphere.png")
     dest="vulkan/data/device_group/sphere.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in.png")
-    dest="vulkan/data/geometry/primitive_id_in.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/spherefilled.png")
+    dest="vulkan/data/device_group/spherefilled.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_1_end_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip.png")
+    dest="vulkan/data/geometry/line_strip.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_10.png")
-    dest="vulkan/data/geometry/vertex_count_10.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_adjacency.png")
+    dest="vulkan/data/geometry/line_strip_adjacency.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_adjacency.png")
-    dest="vulkan/data/geometry/triangles_adjacency.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_0.png")
+    dest="vulkan/data/geometry/line_strip_emit_0_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_attribute_instancing.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_uniform_instancing.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_1.png")
+    dest="vulkan/data/geometry/line_strip_emit_0_end_1.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_2.png")
     dest="vulkan/data/geometry/line_strip_emit_0_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_1.png")
-    dest="vulkan/data/geometry/vertex_out_0_geometry_out_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_1.png")
+    dest="vulkan/data/geometry/line_strip_emit_1_end_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_2.png")
+    dest="vulkan/data/geometry/line_strip_emit_1_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_1.png")
+    dest="vulkan/data/geometry/line_strip_emit_2_end_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2.png")
+    dest="vulkan/data/geometry/line_strip_emit_2_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png")
+    dest="vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines.png")
+    dest="vulkan/data/geometry/lines.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_adjacency.png")
+    dest="vulkan/data/geometry/lines_adjacency.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_points.png")
+    dest="vulkan/data/geometry/lines_to_points.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_triangles.png")
+    dest="vulkan/data/geometry/lines_to_triangles.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_0_and_128.png")
+    dest="vulkan/data/geometry/output_0_and_128.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_10.png")
+    dest="vulkan/data/geometry/output_10.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_100_and_10.png")
+    dest="vulkan/data/geometry/output_100_and_10.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_10_and_100.png")
     dest="vulkan/data/geometry/output_10_and_100.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_2.png")
-    dest="vulkan/data/geometry/vertex_out_0_geometry_out_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128.png")
+    dest="vulkan/data/geometry/output_128.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_0.png")
-    dest="vulkan/data/geometry/vertex_out_1_geometry_out_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128_and_0.png")
+    dest="vulkan/data/geometry/output_128_and_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_max.png")
+    dest="vulkan/data/geometry/output_max.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute.png")
+    dest="vulkan/data/geometry/output_vary_by_attribute.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute_instancing.png")
+    dest="vulkan/data/geometry/output_vary_by_attribute_instancing.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture.png")
+    dest="vulkan/data/geometry/output_vary_by_texture.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture_instancing.png")
+    dest="vulkan/data/geometry/output_vary_by_texture_instancing.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform.png")
+    dest="vulkan/data/geometry/output_vary_by_uniform.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform_instancing.png")
+    dest="vulkan/data/geometry/output_vary_by_uniform_instancing.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/point_size.png")
+    dest="vulkan/data/geometry/point_size.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points.png")
+    dest="vulkan/data/geometry/points.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_0.png")
+    dest="vulkan/data/geometry/points_emit_0_end_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_1.png")
+    dest="vulkan/data/geometry/points_emit_0_end_1.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_2.png")
     dest="vulkan/data/geometry/points_emit_0_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_1.png")
+    dest="vulkan/data/geometry/points_emit_1_end_1.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_2.png")
@@ -126,492 +234,416 @@
     dest="vulkan/data/geometry/points_to_lines.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_0.png")
-    dest="vulkan/data/geometry/vertex_count_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_100_and_10.png")
-    dest="vulkan/data/geometry/output_100_and_10.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_lines.png")
-    dest="vulkan/data/geometry/triangles_to_lines.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_0.png")
-    dest="vulkan/data/geometry/line_strip_emit_0_end_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_triangles.png")
-    dest="vulkan/data/geometry/lines_to_triangles.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128_and_0.png")
-    dest="vulkan/data/geometry/output_128_and_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_8.png")
-    dest="vulkan/data/geometry/vertex_count_8.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_2_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_1.png")
-    dest="vulkan/data/geometry/points_emit_1_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_9.png")
-    dest="vulkan/data/geometry/vertex_count_9.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_points.png")
-    dest="vulkan/data/geometry/triangles_to_points.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform.png")
-    dest="vulkan/data/geometry/output_vary_by_uniform.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_adjacency.png")
-    dest="vulkan/data/geometry/line_strip_adjacency.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_max.png")
-    dest="vulkan/data/geometry/output_max.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_0.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines.png")
-    dest="vulkan/data/geometry/lines.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_texture_instancing.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute.png")
-    dest="vulkan/data/geometry/output_vary_by_attribute.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_1.png")
-    dest="vulkan/data/geometry/points_emit_0_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_no_op_geometry_out_1.png")
-    dest="vulkan/data/geometry/vertex_no_op_geometry_out_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128.png")
-    dest="vulkan/data/geometry/output_128.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_10.png")
-    dest="vulkan/data/geometry/output_10.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_5.png")
-    dest="vulkan/data/geometry/vertex_count_5.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in_restarted.png")
-    dest="vulkan/data/geometry/primitive_id_in_restarted.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_6.png")
-    dest="vulkan/data/geometry/vertex_count_6.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_0_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_3.png")
-    dest="vulkan/data/geometry/vertex_count_3.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points.png")
-    dest="vulkan/data/geometry/points.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_1_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_2.png")
-    dest="vulkan/data/geometry/vertex_out_1_geometry_out_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_11.png")
-    dest="vulkan/data/geometry/vertex_count_11.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_fan.png")
-    dest="vulkan/data/geometry/triangle_fan.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_2.png")
-    dest="vulkan/data/geometry/vertex_count_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_adjacency.png")
-    dest="vulkan/data/geometry/lines_adjacency.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/point_size.png")
-    dest="vulkan/data/geometry/point_size.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_2_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_12.png")
-    dest="vulkan/data/geometry/vertex_count_12.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip.png")
-    dest="vulkan/data/geometry/line_strip.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_to_triangles.png")
+    dest="vulkan/data/geometry/points_to_triangles.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id.png")
     dest="vulkan/data/geometry/primitive_id.png"
   },
   {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in.png")
+    dest="vulkan/data/geometry/primitive_id_in.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in_restarted.png")
+    dest="vulkan/data/geometry/primitive_id_in_restarted.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_fan.png")
+    dest="vulkan/data/geometry/triangle_fan.png"
+  },
+  {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip.png")
     dest="vulkan/data/geometry/triangle_strip.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture.png")
-    dest="vulkan/data/geometry/output_vary_by_texture.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_0.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_0_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_to_triangles.png")
-    dest="vulkan/data/geometry/points_to_triangles.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_1.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_0_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_2.png")
-    dest="vulkan/data/geometry/line_strip_emit_1_end_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles.png")
-    dest="vulkan/data/geometry/triangles.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_0_and_128.png")
-    dest="vulkan/data/geometry/output_0_and_128.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_7.png")
-    dest="vulkan/data/geometry/vertex_count_7.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_points.png")
-    dest="vulkan/data/geometry/lines_to_points.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_4.png")
-    dest="vulkan/data/geometry/vertex_count_4.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_0.png")
-    dest="vulkan/data/geometry/points_emit_0_end_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_2.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_0_end_2.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_1.png")
     dest="vulkan/data/geometry/triangle_strip_emit_1_end_1.png"
   },
   {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_2.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_1_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_1.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_2_end_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_2.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_2_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_1.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_3_end_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png")
+    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles.png")
+    dest="vulkan/data/geometry/triangles.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_adjacency.png")
+    dest="vulkan/data/geometry/triangles_adjacency.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_lines.png")
+    dest="vulkan/data/geometry/triangles_to_lines.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_points.png")
+    dest="vulkan/data/geometry/triangles_to_points.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_0.png")
+    dest="vulkan/data/geometry/vertex_count_0.png"
+  },
+  {
     path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_1.png")
     dest="vulkan/data/geometry/vertex_count_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/brick.png")
-    dest="vulkan/data/brick.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_10.png")
+    dest="vulkan/data/geometry/vertex_count_10.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_11.png")
+    dest="vulkan/data/geometry/vertex_count_11.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_12.png")
+    dest="vulkan/data/geometry/vertex_count_12.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_2.png")
+    dest="vulkan/data/geometry/vertex_count_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/gl_position_ref.png")
-    dest="vulkan/data/tessellation/gl_position_ref.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_3.png")
+    dest="vulkan/data/geometry/vertex_count_3.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_4.png")
+    dest="vulkan/data/geometry/vertex_count_4.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_5.png")
+    dest="vulkan/data/geometry/vertex_count_5.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_isolines_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_isolines_ref.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_6.png")
+    dest="vulkan/data/geometry/vertex_count_6.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_7.png")
+    dest="vulkan/data/geometry/vertex_count_7.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_8.png")
+    dest="vulkan/data/geometry/vertex_count_8.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_9.png")
+    dest="vulkan/data/geometry/vertex_count_9.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_no_op_geometry_out_1.png")
+    dest="vulkan/data/geometry/vertex_no_op_geometry_out_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tcs_ref.png")
-    dest="vulkan/data/tessellation/primitive_id_tcs_ref.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_1.png")
+    dest="vulkan/data/geometry/vertex_out_0_geometry_out_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_2.png")
+    dest="vulkan/data/geometry/vertex_out_0_geometry_out_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_0.png")
+    dest="vulkan/data/geometry/vertex_out_1_geometry_out_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png")
-    dest="vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_2.png")
+    dest="vulkan/data/geometry/vertex_out_1_geometry_out_2.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/barrier_ref.png")
     dest="vulkan/data/tessellation/barrier_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_quads_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_quads_ref.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png")
-    dest="vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tes_ref.png")
-    dest="vulkan/data/tessellation/primitive_id_tes_ref.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png"
-  },
-  {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png")
     dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png")
     dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_triangles_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_triangles_ref.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png")
     dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png")
     dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png"
   },
   {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/gl_position_ref.png")
+    dest="vulkan/data/tessellation/gl_position_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png")
+    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png")
+    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png"
+  },
+  {
     path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png")
     dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png")
+    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/.gitignore")
-    dest="vulkan/.gitignore"
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png")
+    dest="vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png")
+    dest="vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tcs_ref.png")
+    dest="vulkan/data/tessellation/primitive_id_tcs_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tes_ref.png")
+    dest="vulkan/data/tessellation/primitive_id_tes_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_isolines_ref.png")
+    dest="vulkan/data/tessellation/user_defined_io_isolines_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_quads_ref.png")
+    dest="vulkan/data/tessellation/user_defined_io_quads_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_triangles_ref.png")
+    dest="vulkan/data/tessellation/user_defined_io_triangles_ref.png"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.frag")
+    dest="vulkan/draw/VertexFetch.frag"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.vert")
+    dest="vulkan/draw/VertexFetch.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanceIndex.vert")
+    dest="vulkan/draw/VertexFetchInstanceIndex.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanced.vert")
+    dest="vulkan/draw/VertexFetchInstanced.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstancedFirstInstance.vert")
+    dest="vulkan/draw/VertexFetchInstancedFirstInstance.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParameters.vert")
+    dest="vulkan/draw/VertexFetchShaderDrawParameters.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert")
+    dest="vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.frag")
+    dest="vulkan/dynamic_state/VertexFetch.frag"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.vert")
+    dest="vulkan/dynamic_state/VertexFetch.vert"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/ViewportArray.geom")
+    dest="vulkan/dynamic_state/ViewportArray.geom"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/glsl/440/linkage.test")
     dest="vulkan/glsl/440/linkage.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constant_expressions.test")
-    dest="vulkan/glsl/es310/constant_expressions.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/swizzles.test")
-    dest="vulkan/glsl/es310/swizzles.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/conversions.test")
-    dest="vulkan/glsl/es310/conversions.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/scoping.test")
-    dest="vulkan/glsl/es310/scoping.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/functions.test")
-    dest="vulkan/glsl/es310/functions.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constants.test")
-    dest="vulkan/glsl/es310/constants.test"
-  },
-  {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/linkage.test")
-    dest="vulkan/glsl/es310/linkage.test"
   },
   {
     path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/arrays.test")
@@ -620,5 +652,33 @@
   {
     path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/conditionals.test")
     dest="vulkan/glsl/es310/conditionals.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constant_expressions.test")
+    dest="vulkan/glsl/es310/constant_expressions.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constants.test")
+    dest="vulkan/glsl/es310/constants.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/conversions.test")
+    dest="vulkan/glsl/es310/conversions.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/functions.test")
+    dest="vulkan/glsl/es310/functions.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/linkage.test")
+    dest="vulkan/glsl/es310/linkage.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/scoping.test")
+    dest="vulkan/glsl/es310/scoping.test"
+  },
+  {
+    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/swizzles.test")
+    dest="vulkan/glsl/es310/swizzles.test"
   },
   ]
