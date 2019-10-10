@@ -87,7 +87,8 @@ foreach(env, magma_hardware_envs) {
 # The following command line args are provided by the cmx:
 # --deqp-caselist-file=/pkg/data/vk-default-1.1.3.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
 # To run the 1.0.2 CTS: "run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts-1.0.2.cmx"
-package("vulkan-cts") {
+package("vulkan-cts-unified") {
+  package_name = "vulkan-cts"
   deps = [
     ":copy",
     ":vulkan_cts_build_id",
@@ -121,6 +122,19 @@ package("vulkan-cts") {
     },
   ]
   resources = cts_resources
+}
+
+group("vulkan-cts") {
+  if (target_cpu == "arm64") {
+    # This takes a while to build, so only try building it on ARM64, where it's necessary.
+    deps = [
+      "split-cts:vulkan-cts-split",
+    ]
+  } else {
+    deps = [
+      ":vulkan-cts-unified",
+    ]
+  }
 }
 
 # To run on device:
