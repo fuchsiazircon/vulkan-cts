@@ -17,7 +17,10 @@ build_dir=$root_out_dir/build-vulkancts
 caselist_build_dir=$root_out_dir/build-vulkancts/cases-build
 caselist_out_dir=$root_out_dir/build-vulkancts/cases
 if [[ $target_cpu == "arm64" ]]; then
-	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
+    # Disable ShadowCallStack, since there seem to be some issues with the call
+	# stack after exceptions are caught.
+	# TODO(fxb/41627): Re-enable.
+	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8 -DCMAKE_C_FLAGS=-fno-sanitize=shadow-call-stack -DCMAKE_CXX_FLAGS=-fno-sanitize=shadow-call-stack"
 else
 	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=x86_64"
 fi
