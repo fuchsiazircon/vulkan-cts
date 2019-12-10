@@ -140,7 +140,7 @@ for current_index in range(len(cts_chunks)):
             "--deqp-caselist-file=/pkg/data/vk-list-%03d.txt",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
-            "--deqp-log-filename=/tmp/TestResults.qpa",
+            "--deqp-log-filename=/data/TestResults.qpa",
             "--deqp-log-flush=disable"
         ],
         "binary": "test/vulkan-cts-%03d"
@@ -152,7 +152,6 @@ for current_index in range(len(cts_chunks)):
         "features": [
             "vulkan",
             "isolated-persistent-storage",
-            "system-temp",
             "deprecated-ambient-replace-as-executable"
         ],
         "services": [
