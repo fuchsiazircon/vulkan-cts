@@ -17,7 +17,6 @@
         "features": [
             "vulkan",
             "isolated-persistent-storage",
-            "system-temp",
             "deprecated-ambient-replace-as-executable"
         ],
         "services": [
