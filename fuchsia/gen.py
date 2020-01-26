@@ -157,6 +157,7 @@ for current_index in range(len(cts_chunks)):
         "services": [
             "fuchsia.sysmem.Allocator",
             "fuchsia.tracing.provider.Registry",
+            "fuchsia.logger.LogSink",
             "fuchsia.vulkan.loader.Loader"
         ]
     }

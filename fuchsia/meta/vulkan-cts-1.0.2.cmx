@@ -29,6 +29,7 @@
         "services": [
             "fuchsia.sysmem.Assistant",
             "fuchsia.tracing.provider.Registry",
+            "fuchsia.logger.LogSink",
             "fuchsia.vulkan.loader.Loader"
         ]
     }
