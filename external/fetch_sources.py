@@ -320,7 +320,7 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"4b00129c4f30258b9a6406b81daca8bdb0c90b83",
+		"31897470954578c9de3738059ffc08b04939531b",
 		"glslang"),
 	GitRepo(
 		"https://github.com/KhronosGroup/SPIRV-Headers.git",
