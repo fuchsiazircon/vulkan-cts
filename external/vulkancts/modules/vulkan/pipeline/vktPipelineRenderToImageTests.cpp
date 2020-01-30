@@ -902,6 +902,11 @@ tcu::TestStatus testWithSizeReduction (Context& context, const CaseDef& caseDef)
 	VkDeviceSize					neededMemory		= static_cast<VkDeviceSize>(static_cast<float>(colorSize + depthStencilSize) * additionalMemory) + reserveForChecking;
 	VkDeviceSize					maxMemory			= getMaxDeviceHeapSize(context, caseDef) >> 2;
 
+#ifdef __Fuchsia__
+	constexpr uint64_t kMaxPinnableSizeFuchsia = 512ull * 1024 * 1024; // fxb/45016
+	maxMemory = std::min(maxMemory, kMaxPinnableSizeFuchsia);
+#endif
+
 	const VkDeviceSize				deviceMemoryBudget	= std::min(neededMemory, maxMemory);
 	bool							allocationPossible	= false;
 
