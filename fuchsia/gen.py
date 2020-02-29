@@ -151,8 +151,7 @@ for current_index in range(len(cts_chunks)):
         ],
         "features": [
             "vulkan",
-            "isolated-persistent-storage",
-            "deprecated-ambient-replace-as-executable"
+            "isolated-persistent-storage"
         ],
         "services": [
             "fuchsia.sysmem.Allocator",
