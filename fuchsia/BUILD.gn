@@ -17,7 +17,7 @@ action("build") {
   ]
   deps = [
     "//sdk:zircon_sysroot_export",
-    "//src/graphics/lib/vulkan",
+    "//src/lib/vulkan",
     "//zircon/public/lib/fdio:fdio_sdk",
   ]
 
@@ -88,6 +88,7 @@ foreach(env, magma_hardware_envs) {
 # --deqp-caselist-file=/pkg/data/vk-default-1.1.3.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
 # To run the 1.0.2 CTS: "run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts-1.0.2.cmx"
 package("vulkan-cts-unified") {
+  testonly = true
   package_name = "vulkan-cts"
   deps = [
     ":copy",
@@ -125,6 +126,7 @@ package("vulkan-cts-unified") {
 }
 
 group("vulkan-cts") {
+  testonly = true
   if (target_cpu == "arm64") {
     # This takes a while to build, so only try building it on ARM64, where it's necessary.
     deps = [
