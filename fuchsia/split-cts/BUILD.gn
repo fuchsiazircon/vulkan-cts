@@ -28,6 +28,7 @@ foreach(env, magma_hardware_envs) {
 }
 
 package("vulkan-cts-split") {
+  testonly = true
   deps = [
     "..:copy",
     "..:vulkan_cts_build_id",
@@ -5502,6 +5503,7 @@ package("vulkan-cts-split") {
 }
 
 group("split-cts") {
+  testonly = true
   deps = [
     ":vulkan-cts-split",
   ]
