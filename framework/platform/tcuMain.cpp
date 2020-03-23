@@ -41,6 +41,15 @@ int main (int argc, char** argv)
 	setvbuf(stdout, DE_NULL, _IOLBF, 4*1024);
 #endif
 
+#if defined(__Fuchsia__) && defined(__x86_64__)
+	  {
+	    const char* envvar = "INTEL_PRECISE_TRIG";
+	    const char* val = "true";
+	    printf("Setting %s=%s\n", envvar, val);
+	    setenv(envvar, val, 1 /* overwrite */);
+	  }
+#endif
+
 	try
 	{
 		tcu::CommandLine				cmdLine		(argc, argv);
