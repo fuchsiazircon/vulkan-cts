@@ -125,16 +125,42 @@ package("vulkan-cts-unified") {
   resources = cts_resources
 }
 
+# Run zircon-specific handle tests
+package("vulkan-cts-zircon") {
+  testonly = true
+  deps = [
+    ":copy",
+    ":vulkan_cts_build_id",
+  ]
+  tests = [
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-zircon"
+      environments = labeled_magma_hardware_envs
+    },
+  ]
+
+  meta = [
+    {
+      path = rebase_path("meta/vulkan-cts-zircon.cmx")
+      dest = "vulkan-cts-zircon.cmx"
+    },
+  ]
+  resources = cts_resources
+}
+
 group("vulkan-cts") {
   testonly = true
   if (target_cpu == "arm64") {
     # This takes a while to build, so only try building it on ARM64, where it's necessary.
     deps = [
       "split-cts:vulkan-cts-split",
+      ":vulkan-cts-zircon",
     ]
   } else {
     deps = [
       ":vulkan-cts-unified",
+      ":vulkan-cts-zircon",
     ]
   }
 }
