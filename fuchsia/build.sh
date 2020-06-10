@@ -26,7 +26,7 @@ else
 fi
 
 fuchsia_lib_path=$root_out_dir/$target_cpu-shared
-fuchsia_libfdio=$root_out_dir/gen/zircon/public/lib/fdio/libfdio.so
+fuchsia_libfdio=$fuchsia_lib_path/libfdio.so
 
 sysroot=$root_out_dir/sdk/exported/zircon_sysroot/arch/$target_cpu/sysroot
 
