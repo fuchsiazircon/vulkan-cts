@@ -34,32 +34,22 @@ copy("copy") {
   sources = [
     "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
   ]
-  outputs = [
-    "$root_build_dir/vulkan-cts",
-  ]
-  deps = [
-    ":build",
-  ]
+  outputs = [ "$root_build_dir/vulkan-cts" ]
+  deps = [ ":build" ]
 }
 
 build_id_entry("vulkan_cts_build_id") {
-  deps = [
-    ":copy",
-  ]
+  deps = [ ":copy" ]
   debug = "$root_build_dir/vulkan-cts"
 }
 
 build_id_entry("executor_build_id") {
-  deps = [
-    ":build",
-  ]
+  deps = [ ":build" ]
   debug = "$root_out_dir/build-vulkancts/executor/executor"
 }
 
 build_id_entry("execserver_build_id") {
-  deps = [
-    ":build",
-  ]
+  deps = [ ":build" ]
   debug = "$root_out_dir/build-vulkancts/execserver/execserver"
 }
 
@@ -154,8 +144,8 @@ group("vulkan-cts") {
   if (target_cpu == "arm64") {
     # This takes a while to build, so only try building it on ARM64, where it's necessary.
     deps = [
-      "split-cts:vulkan-cts-split",
       ":vulkan-cts-zircon",
+      "split-cts:vulkan-cts-split",
     ]
   } else {
     deps = [
@@ -176,8 +166,11 @@ package("vulkan-cts-executor") {
     ":vulkan_cts_build_id",
   ]
 
-  binary = "build-vulkancts/executor/executor"
   binaries = [
+    {
+      name = "executor"
+      source = "$root_out_dir/build-vulkancts/executor/executor"
+    },
     {
       name = "deqp-vk"
       source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
@@ -217,8 +210,11 @@ package("vulkan-cts-execserver") {
     ":vulkan_cts_build_id",
   ]
 
-  binary = "build-vulkancts/execserver/execserver"
   binaries = [
+    {
+      name = "execserver"
+      source = "$root_out_dir/build-vulkancts/execserver/execserver"
+    },
     {
       name = "deqp-vk"
       source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
