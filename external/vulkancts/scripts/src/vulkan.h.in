@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (c43d82 Protected Memory allocation tests require compatible device)
 #ifndef VULKAN_H_
 #define VULKAN_H_ 1
 
@@ -8595,3 +8596,5 @@ VKAPI_ATTR VkResult VKAPI_CALL vkGetSemaphoreZirconHandleFUCHSIA(
 #endif
 
 #endif
+=======
+>>>>>>> BRANCH (c02d55 Merge vk-gl-cts/vulkan-cts-1.2.0 into vk-gl-cts/vulkan-cts-1)

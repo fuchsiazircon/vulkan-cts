@@ -32,8 +32,16 @@ add_subdirectory(subgroups)
 add_subdirectory(ycbcr)
 add_subdirectory(protected_memory)
 add_subdirectory(memory_model)
+add_subdirectory(transform_feedback)
 add_subdirectory(util)
+<<<<<<< HEAD   (c43d82 Protected Memory allocation tests require compatible device)
 #add_subdirectory(amber)
+=======
+add_subdirectory(amber)
+add_subdirectory(imageless_framebuffer)
+add_subdirectory(descriptor_indexing)
+add_subdirectory(fragment_shader_interlock)
+>>>>>>> BRANCH (c02d55 Merge vk-gl-cts/vulkan-cts-1.2.0 into vk-gl-cts/vulkan-cts-1)
 
 include_directories(
 	api
@@ -68,8 +76,16 @@ include_directories(
 	ycbcr
 	protected_memory
 	memory_model
+	transform_feedback
 	util
+<<<<<<< HEAD   (c43d82 Protected Memory allocation tests require compatible device)
 	#amber
+=======
+	amber
+	imageless_framebuffer
+	descriptor_indexing
+	fragment_shader_interlock
+>>>>>>> BRANCH (c02d55 Merge vk-gl-cts/vulkan-cts-1.2.0 into vk-gl-cts/vulkan-cts-1)
 	)
 
 set(DEQP_VK_SRCS
@@ -86,6 +102,8 @@ set(DEQP_VK_SRCS
 	vktTestGroupUtil.hpp
 	vktInfoTests.cpp
 	vktInfoTests.hpp
+	vktCustomInstancesDevices.cpp
+	vktCustomInstancesDevices.hpp
 	)
 
 set(DEQP_VK_LIBS
@@ -124,7 +142,15 @@ set(DEQP_VK_LIBS
 	deqp-vk-ycbcr
 	deqp-vk-protected-memory
 	deqp-vk-memory-model
+<<<<<<< HEAD   (c43d82 Protected Memory allocation tests require compatible device)
 	#deqp-vk-amber
+=======
+	deqp-vk-amber
+	deqp-vk-imageless-framebuffer
+	deqp-vk-transform-feedback
+	deqp-vk-descriptor-indexing
+	deqp-vk-fragment-shader-interlock
+>>>>>>> BRANCH (c02d55 Merge vk-gl-cts/vulkan-cts-1.2.0 into vk-gl-cts/vulkan-cts-1)
 	)
 
 if (DE_COMPILER_IS_MSC AND (DE_PTR_SIZE EQUAL 4))

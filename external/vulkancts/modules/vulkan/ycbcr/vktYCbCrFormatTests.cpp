@@ -23,6 +23,7 @@
 
 #include "vktYCbCrFormatTests.hpp"
 #include "vktTestCaseUtil.hpp"
+#include "vktCustomInstancesDevices.hpp"
 #include "vktTestGroupUtil.hpp"
 #include "vktShaderExecutor.hpp"
 #include "vktYCbCrUtil.hpp"
@@ -53,10 +54,6 @@ namespace ycbcr
 namespace
 {
 
-// \todo [2017-05-24 pyry] Extend:
-// * VK_IMAGE_TILING_LINEAR
-// * Other shader types
-
 using namespace vk;
 using namespace shaderexecutor;
 
@@ -68,9 +65,6 @@ using de::MovePtr;
 using de::UniquePtr;
 using std::vector;
 using std::string;
-
-typedef de::SharedPtr<Allocation>				AllocationSp;
-typedef de::SharedPtr<vk::Unique<VkBuffer> >	VkBufferSp;
 
 Move<VkImage> createTestImage (const DeviceInterface&	vkd,
 							   VkDevice					device,
@@ -294,7 +288,7 @@ void checkSupport (Context& context, const TestParameters params)
 
 	if (params.useArrayLayers)
 	{
-		if (!isDeviceExtensionSupported(context.getUsedApiVersion(), context.getDeviceExtensions(), "VK_EXT_ycbcr_image_arrays"))
+		if (!context.isDeviceFunctionalitySupported("VK_EXT_ycbcr_image_arrays"))
 			TCU_THROW(NotSupportedError, "VK_EXT_ycbcr_image_arrays is not supported");
 
 		VkImageFormatProperties properties = getPhysicalDeviceImageFormatProperties(context.getInstanceInterface(), context.getPhysicalDevice(),
@@ -427,15 +421,45 @@ tcu::TestStatus testFormat (Context& context, TestParameters params)
 		},
 	};
 	VkResult				propsResult;
-	const PlatformInterface&		vkp			= context.getPlatformInterface();
-	const Unique<VkInstance>		instance		(createInstanceWithExtension(vkp, context.getUsedApiVersion(), "VK_KHR_get_physical_device_properties2"));
-	const InstanceDriver			vki			(vkp, *instance);
+	const CustomInstance			instance	(createCustomInstanceWithExtension(context, "VK_KHR_get_physical_device_properties2"));
+	const InstanceDriver&			vki			(instance.getDriver());
 
 	// Verify that a yuv image consumes at least one descriptor
 	propsResult = vki.getPhysicalDeviceImageFormatProperties2(context.getPhysicalDevice(), &imageFormatInfo, &extProperties);
 
 	TCU_CHECK(propsResult == VK_SUCCESS);
 	TCU_CHECK(ycbcrProperties.combinedImageSamplerDescriptorCount >= 1);
+
+	// Zero fill unused layer
+	if (params.useArrayLayers)
+	{
+		fillZero(&imageData);
+
+		if (mappedMemory)
+		{
+			fillImageMemory(vkd,
+							device,
+							context.getUniversalQueueFamilyIndex(),
+							*image,
+							allocations,
+							imageData,
+							(VkAccessFlags)VK_ACCESS_SHADER_READ_BIT,
+							VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+							0);
+		}
+		else
+		{
+			uploadImage(vkd,
+						device,
+						context.getUniversalQueueFamilyIndex(),
+						context.getDefaultAllocator(),
+						*image,
+						imageData,
+						(VkAccessFlags)VK_ACCESS_SHADER_READ_BIT,
+						VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+						0);
+		}
+	}
 
 	// Prepare texture data
 	fillGradient(&imageData, Vec4(0.0f), Vec4(1.0f));
@@ -550,19 +574,15 @@ void initPrograms (SourceCollections& dst, TestParameters params)
 
 void populatePerFormatGroup (tcu::TestCaseGroup* group, VkFormat format)
 {
-	const UVec2	size	(66, 32);
-	const struct
+	const UVec2				size			(66, 32);
+	const glu::ShaderType	shaderTypes[]	=
 	{
-		const char*		name;
-		glu::ShaderType	value;
-	} shaderTypes[] =
-	{
-		{ "vertex",			glu::SHADERTYPE_VERTEX },
-		{ "fragment",		glu::SHADERTYPE_FRAGMENT },
-		{ "geometry",		glu::SHADERTYPE_GEOMETRY },
-		{ "tess_control",	glu::SHADERTYPE_TESSELLATION_CONTROL },
-		{ "tess_eval",		glu::SHADERTYPE_TESSELLATION_EVALUATION },
-		{ "compute",		glu::SHADERTYPE_COMPUTE }
+		glu::SHADERTYPE_VERTEX,
+		glu::SHADERTYPE_FRAGMENT,
+		glu::SHADERTYPE_GEOMETRY,
+		glu::SHADERTYPE_TESSELLATION_CONTROL,
+		glu::SHADERTYPE_TESSELLATION_EVALUATION,
+		glu::SHADERTYPE_COMPUTE
 	};
 	const struct
 	{
@@ -574,14 +594,13 @@ void populatePerFormatGroup (tcu::TestCaseGroup* group, VkFormat format)
 		{ "linear",		VK_IMAGE_TILING_LINEAR }
 	};
 
-	for (int shaderTypeNdx = 0; shaderTypeNdx < DE_LENGTH_OF_ARRAY(shaderTypes); shaderTypeNdx++)
+	for (glu::ShaderType shaderType : shaderTypes)
 	for (int tilingNdx = 0; tilingNdx < DE_LENGTH_OF_ARRAY(tilings); tilingNdx++)
 	for (int useArrayLayers = 0; useArrayLayers < 2; useArrayLayers++)
 	{
 		const VkImageTiling		tiling			= tilings[tilingNdx].value;
 		const char* const		tilingName		= tilings[tilingNdx].name;
-		const glu::ShaderType	shaderType		= shaderTypes[shaderTypeNdx].value;
-		const char* const		shaderTypeName	= shaderTypes[shaderTypeNdx].name;
+		const char* const		shaderTypeName	= glu::getShaderTypeName(shaderType);
 		const string			name			= string(shaderTypeName) + "_" + tilingName + ((useArrayLayers) ? "_array" : "");
 
 		addFunctionCaseWithPrograms(group, name, "", checkSupport, initPrograms, testFormat, TestParameters(format, size, 0u, tiling, shaderType, false, useArrayLayers));
