@@ -238,7 +238,7 @@ class GitRepo (Source):
 
 	def detectProtocol(self, cmdProtocol = None):
 		# reuse parent repo protocol
-		proc = subprocess.Popen(['git', 'ls-remote', '--get-url', 'origin'], stdout=subprocess.PIPE)
+		proc = subprocess.Popen(['git', 'ls-remote', '--get-url', 'origin'], stdout=subprocess.PIPE, universal_newlines=True)
 		(stdout, stderr) = proc.communicate()
 
 		if proc.returncode != 0:
@@ -277,7 +277,7 @@ class GitRepo (Source):
 		fullDstPath = os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir)
 
 		url = self.selectUrl(cmdProtocol)
-		if not os.path.exists(fullDstPath):
+		if not os.path.exists(os.path.join(fullDstPath, '.git')):
 			execute(["git", "clone", "--no-checkout", url, fullDstPath])
 
 		pushWorkingDir(fullDstPath)
@@ -315,22 +315,22 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
-		"cafb758b201d2bbabaff76f90b99b9030326a414",
+		"34be23373b9e73694c3b214ba857283bad65aedb",
 		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"31897470954578c9de3738059ffc08b04939531b",
+		"15c381f2b064b1a78fc1f997e01687843085efa5",
 		"glslang"),
 	GitRepo(
 		"https://github.com/KhronosGroup/SPIRV-Headers.git",
 		None,
-		"c4f8f65792d4bf2657ca751904c511bbcf2ac77b",
+		"f8bf11a0253a32375c32cad92c841237b96696c0",
 		"spirv-headers"),
 	GitRepo(
 		"https://github.com/google/amber.git",
 		None,
-		"d26ee22dd7faab1845a531d410f7ec1db407402a",
+		"0556811aeaad846f4bacbbd03e05e61fbfe1e545",
 		"amber"),
 ]
 

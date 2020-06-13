@@ -24,18 +24,12 @@
 
 #include <string>
 
-#ifdef USE_AMBER
-#include <amber/amber.h>
-#endif
-
-#include "tcuDefs.hpp"
-
+#include "vktTestGroupUtil.hpp"
 #ifdef USE_AMBER
 #include "vktAmberTestCase.hpp"
 #endif
 
 #include "vktSpvAsmSignedIntCompareTests.hpp"
-#include "vktTestGroupUtil.hpp"
 
 namespace vkt
 {
@@ -51,8 +45,8 @@ void createSignedIntCompareTests (tcu::TestCaseGroup* tests, const char* data_di
 
 	// Shader test files are saved in <path>/external/vulkancts/data/vulkan/amber/<data_dir>/<basename>.amber
 	struct Case {
-		const char *basename;
-		const char *description;
+		const char* basename;
+		const char* description;
 	};
 	const Case cases[] =
 	{
@@ -66,20 +60,10 @@ void createSignedIntCompareTests (tcu::TestCaseGroup* tests, const char* data_di
 
 	for (unsigned i = 0; i < sizeof(cases)/sizeof(cases[0]) ; ++i)
 	{
+		std::string					file		= std::string(cases[i].basename) + ".amber";
+		cts_amber::AmberTestCase	*testCase	= cts_amber::createAmberTestCase(testCtx, cases[i].basename, cases[i].description, data_dir, file);
 
-		cts_amber::AmberTestCase *testCase = new cts_amber::AmberTestCase(testCtx, cases[i].basename, cases[i].description);
-		// Make sure the input can be parsed before we use it.
-		std::string file = std::string(cases[i].basename) + ".amber";
-		if (testCase->parse(data_dir, file.c_str()))
-		{
-			tests->addChild(testCase);
-		}
-		else
-		{
-			delete testCase;
-			std::string message = "Failed to parse Amber test " + file + ". Check log for details";
-			TCU_THROW(Exception, message.c_str());
-		}
+		tests->addChild(testCase);
 	}
 #endif
 }

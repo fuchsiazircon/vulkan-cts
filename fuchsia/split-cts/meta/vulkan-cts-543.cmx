@@ -1,0 +1,36 @@
+
+{
+    "facets": {
+        "fuchsia.test": {
+            "system-services": [
+                "fuchsia.sysmem.Allocator",
+                "fuchsia.vulkan.loader.Loader"
+            ]
+        }
+    },
+    "program": {
+        "args": [
+            "--deqp-caselist-file=/pkg/data/vk-list-543.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/data/TestResults.qpa",
+            "--deqp-log-flush=disable"
+        ],
+        "binary": "test/vulkan-cts-543"
+    },
+    "sandbox": {
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "vulkan",
+            "isolated-persistent-storage"
+        ],
+        "services": [
+            "fuchsia.sysmem.Allocator",
+            "fuchsia.tracing.provider.Registry",
+            "fuchsia.logger.LogSink",
+            "fuchsia.vulkan.loader.Loader"
+        ]
+    }
+}

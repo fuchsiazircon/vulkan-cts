@@ -13,20 +13,8 @@ out_file.write("""\
 
   cts_resources = [
   {
-    path=rebase_path("../external/vulkancts/mustpass/1.1.4/vk-default.txt")
-    dest="vk-default-1.1.4.txt"
-  },
-  {
-    path=rebase_path("../external/vulkancts/mustpass/1.1.3/vk-default.txt")
-    dest="vk-default-1.1.3.txt"
-  },
-  {
-    path=rebase_path("../external/vulkancts/mustpass/1.1.2/vk-default.txt")
-    dest="vk-default-1.1.2.txt"
-  },
-  {
-    path=rebase_path("../external/vulkancts/mustpass/1.0.2/vk-default.txt")
-    dest="vk-default-1.0.2.txt"
+    path=rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
+    dest="vk-default.txt"
   },
 """)
 
@@ -45,7 +33,7 @@ for file in sorted(file_lines):
 out_file.write("  ]\n")
 out_file.close()
 
-cts_version = "1.1.4"
+cts_version = "master"
 dirs_to_delete = ["data", "meta"]
 for dir_delete in dirs_to_delete:
   assert (os.path.isdir(os.path.join("split-cts", dir_delete)))

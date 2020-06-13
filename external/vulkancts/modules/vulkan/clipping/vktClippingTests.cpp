@@ -386,7 +386,7 @@ void initPrograms (SourceCollections& programCollection, const LineOrientation l
 
 void initProgramsPointSize (SourceCollections& programCollection)
 {
-	addSimplePrograms(programCollection, 0.75f * RENDER_SIZE);
+	addSimplePrograms(programCollection, 0.75f * static_cast<float>(RENDER_SIZE));
 }
 
 //! Primitives fully inside the clip volume.
@@ -560,21 +560,25 @@ tcu::TestStatus testPrimitivesDepthClamp (Context& context, const VkPrimitiveTop
 			caseMinPixels[1] = caseMinPixels[3] = 2;
 			break;
 
-		case VK_PRIMITIVE_TOPOLOGY_LINE_LIST:
-		case VK_PRIMITIVE_TOPOLOGY_LINE_STRIP:
 		case VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY:
 		case VK_PRIMITIVE_TOPOLOGY_LINE_STRIP_WITH_ADJACENCY:
+			requireFeatures(context.getInstanceInterface(), context.getPhysicalDevice(), FEATURE_GEOMETRY_SHADER);
+			// Fallthrough
+		case VK_PRIMITIVE_TOPOLOGY_LINE_LIST:
+		case VK_PRIMITIVE_TOPOLOGY_LINE_STRIP:
 			caseMinPixels[0] = regionPixels;
 			caseMinPixels[1] = RENDER_SIZE - 2;
 			caseMinPixels[2] = regionPixels;
 			caseMinPixels[3] = 2 * (RENDER_SIZE - 2);
 			break;
 
+		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY:
+		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP_WITH_ADJACENCY:
+			requireFeatures(context.getInstanceInterface(), context.getPhysicalDevice(), FEATURE_GEOMETRY_SHADER);
+			// Fallthrough
 		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST:
 		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP:
 		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN:
-		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY:
-		case VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP_WITH_ADJACENCY:
 			caseMinPixels[0] = caseMinPixels[1] = caseMinPixels[2] = caseMinPixels[3] = regionPixels;
 			break;
 
@@ -609,7 +613,7 @@ tcu::TestStatus testPrimitivesDepthClamp (Context& context, const VkPrimitiveTop
 //! Primitives partially outside the clip volume, but depth clipped with explicit depth clip control
 tcu::TestStatus testPrimitivesDepthClip (Context& context, const VkPrimitiveTopology topology)
 {
-	if (!context.getDepthClipEnableFeatures().depthClipEnable)
+	if (!context.getDepthClipEnableFeaturesEXT().depthClipEnable)
 		throw tcu::NotSupportedError("VK_EXT_depth_clip_enable not supported");
 
 	std::vector<VulkanShader> shaders;
@@ -739,7 +743,7 @@ tcu::TestStatus testLargePoints (Context& context)
 
 	bool pointClippingOutside = true;
 
-	if (isDeviceExtensionSupported(context.getUsedApiVersion(), context.getDeviceExtensions(), "VK_KHR_maintenance2"))
+	if (context.isDeviceFunctionalitySupported("VK_KHR_maintenance2"))
 	{
 		VkPointClippingBehavior clippingBehavior = getClippingBehavior(context.getInstanceInterface(), context.getPhysicalDevice());
 

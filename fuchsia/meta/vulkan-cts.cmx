@@ -9,7 +9,7 @@
     },
     "program": {
         "args": [
-            "--deqp-caselist-file=/pkg/data/vk-default-1.1.4.txt",
+            "--deqp-caselist-file=/pkg/data/vk-default.txt",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
