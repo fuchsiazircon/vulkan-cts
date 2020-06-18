@@ -21,7 +21,7 @@ set(DEUTIL_LIBS debase dethread depool)
 
 if (DE_OS_IS_FUCHSIA)
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deFuchsiaProcess.cc)
-	include_directories("${FUCHSIA_ROOT}/zircon/system/ulib/fdio/include")
+	include_directories("${FUCHSIA_ROOT}/sdk/lib/fdio/include")
 	set(DEUTIL_LIBS ${DEUTIL_LIBS} ${FUCHSIA_LIBFDIO} zircon)
 else ()
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deProcess.c)
