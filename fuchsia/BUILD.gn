@@ -17,8 +17,8 @@ action("build") {
   ]
   deps = [
     "//sdk:zircon_sysroot_export",
+    "//sdk/lib/fdio:fdio_sdk",
     "//src/lib/vulkan",
-    "//zircon/public/lib/fdio:fdio_sdk",
   ]
 
   depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
