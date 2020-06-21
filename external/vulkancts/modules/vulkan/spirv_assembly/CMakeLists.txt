@@ -11,6 +11,8 @@ set(DEQP_VK_SPIRV_ASSEMBLY_SRCS
 	vktSpvAsm16bitStorageTests.hpp
 	vktSpvAsmFloatControlsTests.cpp
 	vktSpvAsmFloatControlsTests.hpp
+	vktSpvAsmFromHlslTests.cpp
+	vktSpvAsmFromHlslTests.hpp
 	vktSpvAsmUboMatrixPaddingTests.cpp
 	vktSpvAsmUboMatrixPaddingTests.hpp
 	vktSpvAsmCompositeInsertTests.cpp
@@ -33,6 +35,8 @@ set(DEQP_VK_SPIRV_ASSEMBLY_SRCS
 	vktSpvAsmPointerParameterTests.hpp
 	vktSpvAsmSignedIntCompareTests.cpp
 	vktSpvAsmSignedIntCompareTests.hpp
+	vktSpvAsm64bitCompareTests.cpp
+	vktSpvAsm64bitCompareTests.hpp
 	vktSpvAsmTypeTests.cpp
 	vktSpvAsmTypeTests.hpp
 	vktSpvAsmTests.cpp
@@ -43,6 +47,8 @@ set(DEQP_VK_SPIRV_ASSEMBLY_SRCS
 	vktSpvAsmVariableInitTests.hpp
 	vktSpvAsmVariablePointersTests.cpp
 	vktSpvAsmVariablePointersTests.hpp
+	vktSpvAsmSpirvVersion1p4Tests.cpp
+	vktSpvAsmSpirvVersion1p4Tests.hpp
 	vktSpvAsmSpirvVersionTests.cpp
 	vktSpvAsmSpirvVersionTests.hpp
 	vktSpvAsmLoopDepLenTests.cpp
@@ -53,6 +59,12 @@ set(DEQP_VK_SPIRV_ASSEMBLY_SRCS
 	vktSpvAsmVaryingNameTests.hpp
 	vktSpvAsmWorkgroupMemoryTests.cpp
 	vktSpvAsmWorkgroupMemoryTests.hpp
+	vktSpvAsmNonSemanticInfoTests.cpp
+	vktSpvAsmNonSemanticInfoTests.hpp
+	vktSpvAsmPtrAccessChainTests.cpp
+	vktSpvAsmPtrAccessChainTests.hpp
+	vktSpvAsmFloatControlsExtensionlessTests.cpp
+	vktSpvAsmFloatControlsExtensionlessTests.hpp
 	)
 
 set(DEQP_VK_SPIRV_ASSEMBLY_LIBS
