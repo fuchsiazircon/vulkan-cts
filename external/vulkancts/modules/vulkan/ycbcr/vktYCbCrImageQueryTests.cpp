@@ -67,9 +67,6 @@ using de::UniquePtr;
 using std::vector;
 using std::string;
 
-typedef de::SharedPtr<Allocation>				AllocationSp;
-typedef de::SharedPtr<vk::Unique<VkBuffer> >	VkBufferSp;
-
 enum QueryType
 {
 	QUERY_TYPE_IMAGE_SIZE_LOD,			// OpImageQuerySizeLod
@@ -350,7 +347,7 @@ void bindImage (const DeviceInterface& vkd,
 
 UVec2 getMaxPlaneDivisor (const PlanarFormatDescription& formatDesc)
 {
-	UVec2	maxDivisor	(1u, 1u);
+	UVec2	maxDivisor	(formatDesc.blockWidth, formatDesc.blockHeight);
 
 	for (deUint32 ndx = 0; ndx < formatDesc.numPlanes; ++ndx)
 	{
@@ -791,6 +788,9 @@ void populateQueryGroup (tcu::TestCaseGroup* group, QueryType query)
 		const glu::ShaderType	shaderType	= (glu::ShaderType)shaderTypeNdx;
 
 		if (query == QUERY_TYPE_IMAGE_LOD && shaderType != glu::SHADERTYPE_FRAGMENT)
+			continue;
+
+		if (!executorSupported(shaderType))
 			continue;
 
 		addTestGroup(group, glu::getShaderTypeName(shaderType), "", populateQueryInShaderGroup, QueryGroupParams(query, shaderType));
