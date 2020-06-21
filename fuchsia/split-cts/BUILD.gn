@@ -2134,6 +2134,751 @@ package("vulkan-cts-split") {
       dest = "vulkan-cts-419"
       environments = labeled_magma_hardware_envs
     },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-420"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-421"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-422"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-423"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-424"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-425"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-426"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-427"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-428"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-429"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-430"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-431"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-432"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-433"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-434"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-435"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-436"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-437"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-438"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-439"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-440"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-441"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-442"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-443"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-444"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-445"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-446"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-447"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-448"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-449"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-450"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-451"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-452"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-453"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-454"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-455"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-456"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-457"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-458"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-459"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-460"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-461"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-462"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-463"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-464"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-465"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-466"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-467"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-468"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-469"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-470"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-471"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-472"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-473"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-474"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-475"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-476"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-477"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-478"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-479"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-480"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-481"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-482"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-483"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-484"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-485"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-486"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-487"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-488"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-489"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-490"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-491"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-492"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-493"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-494"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-495"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-496"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-497"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-498"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-499"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-500"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-501"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-502"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-503"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-504"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-505"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-506"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-507"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-508"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-509"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-510"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-511"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-512"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-513"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-514"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-515"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-516"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-517"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-518"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-519"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-520"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-521"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-522"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-523"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-524"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-525"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-526"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-527"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-528"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-529"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-530"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-531"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-532"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-533"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-534"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-535"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-536"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-537"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-538"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-539"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-540"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-541"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-542"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-543"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-544"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-545"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-546"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-547"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-548"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-549"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-550"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-551"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-552"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-553"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-554"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-555"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-556"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-557"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-558"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-559"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-560"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-561"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-562"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-563"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-564"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-565"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-566"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-567"
+      environments = labeled_magma_hardware_envs
+    },
+    {
+      name = "vulkan-cts"
+      dest = "vulkan-cts-568"
+      environments = labeled_magma_hardware_envs
+    },
   ]
   meta = [
     {
@@ -3815,6 +4560,602 @@ package("vulkan-cts-split") {
     {
       path = rebase_path("meta/vulkan-cts-419.cmx")
       dest = "vulkan-cts-419.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-420.cmx")
+      dest = "vulkan-cts-420.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-421.cmx")
+      dest = "vulkan-cts-421.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-422.cmx")
+      dest = "vulkan-cts-422.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-423.cmx")
+      dest = "vulkan-cts-423.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-424.cmx")
+      dest = "vulkan-cts-424.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-425.cmx")
+      dest = "vulkan-cts-425.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-426.cmx")
+      dest = "vulkan-cts-426.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-427.cmx")
+      dest = "vulkan-cts-427.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-428.cmx")
+      dest = "vulkan-cts-428.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-429.cmx")
+      dest = "vulkan-cts-429.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-430.cmx")
+      dest = "vulkan-cts-430.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-431.cmx")
+      dest = "vulkan-cts-431.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-432.cmx")
+      dest = "vulkan-cts-432.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-433.cmx")
+      dest = "vulkan-cts-433.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-434.cmx")
+      dest = "vulkan-cts-434.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-435.cmx")
+      dest = "vulkan-cts-435.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-436.cmx")
+      dest = "vulkan-cts-436.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-437.cmx")
+      dest = "vulkan-cts-437.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-438.cmx")
+      dest = "vulkan-cts-438.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-439.cmx")
+      dest = "vulkan-cts-439.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-440.cmx")
+      dest = "vulkan-cts-440.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-441.cmx")
+      dest = "vulkan-cts-441.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-442.cmx")
+      dest = "vulkan-cts-442.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-443.cmx")
+      dest = "vulkan-cts-443.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-444.cmx")
+      dest = "vulkan-cts-444.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-445.cmx")
+      dest = "vulkan-cts-445.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-446.cmx")
+      dest = "vulkan-cts-446.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-447.cmx")
+      dest = "vulkan-cts-447.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-448.cmx")
+      dest = "vulkan-cts-448.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-449.cmx")
+      dest = "vulkan-cts-449.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-450.cmx")
+      dest = "vulkan-cts-450.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-451.cmx")
+      dest = "vulkan-cts-451.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-452.cmx")
+      dest = "vulkan-cts-452.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-453.cmx")
+      dest = "vulkan-cts-453.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-454.cmx")
+      dest = "vulkan-cts-454.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-455.cmx")
+      dest = "vulkan-cts-455.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-456.cmx")
+      dest = "vulkan-cts-456.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-457.cmx")
+      dest = "vulkan-cts-457.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-458.cmx")
+      dest = "vulkan-cts-458.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-459.cmx")
+      dest = "vulkan-cts-459.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-460.cmx")
+      dest = "vulkan-cts-460.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-461.cmx")
+      dest = "vulkan-cts-461.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-462.cmx")
+      dest = "vulkan-cts-462.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-463.cmx")
+      dest = "vulkan-cts-463.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-464.cmx")
+      dest = "vulkan-cts-464.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-465.cmx")
+      dest = "vulkan-cts-465.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-466.cmx")
+      dest = "vulkan-cts-466.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-467.cmx")
+      dest = "vulkan-cts-467.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-468.cmx")
+      dest = "vulkan-cts-468.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-469.cmx")
+      dest = "vulkan-cts-469.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-470.cmx")
+      dest = "vulkan-cts-470.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-471.cmx")
+      dest = "vulkan-cts-471.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-472.cmx")
+      dest = "vulkan-cts-472.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-473.cmx")
+      dest = "vulkan-cts-473.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-474.cmx")
+      dest = "vulkan-cts-474.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-475.cmx")
+      dest = "vulkan-cts-475.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-476.cmx")
+      dest = "vulkan-cts-476.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-477.cmx")
+      dest = "vulkan-cts-477.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-478.cmx")
+      dest = "vulkan-cts-478.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-479.cmx")
+      dest = "vulkan-cts-479.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-480.cmx")
+      dest = "vulkan-cts-480.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-481.cmx")
+      dest = "vulkan-cts-481.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-482.cmx")
+      dest = "vulkan-cts-482.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-483.cmx")
+      dest = "vulkan-cts-483.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-484.cmx")
+      dest = "vulkan-cts-484.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-485.cmx")
+      dest = "vulkan-cts-485.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-486.cmx")
+      dest = "vulkan-cts-486.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-487.cmx")
+      dest = "vulkan-cts-487.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-488.cmx")
+      dest = "vulkan-cts-488.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-489.cmx")
+      dest = "vulkan-cts-489.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-490.cmx")
+      dest = "vulkan-cts-490.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-491.cmx")
+      dest = "vulkan-cts-491.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-492.cmx")
+      dest = "vulkan-cts-492.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-493.cmx")
+      dest = "vulkan-cts-493.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-494.cmx")
+      dest = "vulkan-cts-494.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-495.cmx")
+      dest = "vulkan-cts-495.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-496.cmx")
+      dest = "vulkan-cts-496.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-497.cmx")
+      dest = "vulkan-cts-497.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-498.cmx")
+      dest = "vulkan-cts-498.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-499.cmx")
+      dest = "vulkan-cts-499.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-500.cmx")
+      dest = "vulkan-cts-500.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-501.cmx")
+      dest = "vulkan-cts-501.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-502.cmx")
+      dest = "vulkan-cts-502.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-503.cmx")
+      dest = "vulkan-cts-503.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-504.cmx")
+      dest = "vulkan-cts-504.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-505.cmx")
+      dest = "vulkan-cts-505.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-506.cmx")
+      dest = "vulkan-cts-506.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-507.cmx")
+      dest = "vulkan-cts-507.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-508.cmx")
+      dest = "vulkan-cts-508.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-509.cmx")
+      dest = "vulkan-cts-509.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-510.cmx")
+      dest = "vulkan-cts-510.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-511.cmx")
+      dest = "vulkan-cts-511.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-512.cmx")
+      dest = "vulkan-cts-512.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-513.cmx")
+      dest = "vulkan-cts-513.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-514.cmx")
+      dest = "vulkan-cts-514.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-515.cmx")
+      dest = "vulkan-cts-515.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-516.cmx")
+      dest = "vulkan-cts-516.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-517.cmx")
+      dest = "vulkan-cts-517.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-518.cmx")
+      dest = "vulkan-cts-518.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-519.cmx")
+      dest = "vulkan-cts-519.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-520.cmx")
+      dest = "vulkan-cts-520.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-521.cmx")
+      dest = "vulkan-cts-521.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-522.cmx")
+      dest = "vulkan-cts-522.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-523.cmx")
+      dest = "vulkan-cts-523.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-524.cmx")
+      dest = "vulkan-cts-524.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-525.cmx")
+      dest = "vulkan-cts-525.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-526.cmx")
+      dest = "vulkan-cts-526.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-527.cmx")
+      dest = "vulkan-cts-527.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-528.cmx")
+      dest = "vulkan-cts-528.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-529.cmx")
+      dest = "vulkan-cts-529.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-530.cmx")
+      dest = "vulkan-cts-530.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-531.cmx")
+      dest = "vulkan-cts-531.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-532.cmx")
+      dest = "vulkan-cts-532.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-533.cmx")
+      dest = "vulkan-cts-533.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-534.cmx")
+      dest = "vulkan-cts-534.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-535.cmx")
+      dest = "vulkan-cts-535.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-536.cmx")
+      dest = "vulkan-cts-536.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-537.cmx")
+      dest = "vulkan-cts-537.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-538.cmx")
+      dest = "vulkan-cts-538.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-539.cmx")
+      dest = "vulkan-cts-539.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-540.cmx")
+      dest = "vulkan-cts-540.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-541.cmx")
+      dest = "vulkan-cts-541.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-542.cmx")
+      dest = "vulkan-cts-542.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-543.cmx")
+      dest = "vulkan-cts-543.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-544.cmx")
+      dest = "vulkan-cts-544.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-545.cmx")
+      dest = "vulkan-cts-545.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-546.cmx")
+      dest = "vulkan-cts-546.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-547.cmx")
+      dest = "vulkan-cts-547.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-548.cmx")
+      dest = "vulkan-cts-548.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-549.cmx")
+      dest = "vulkan-cts-549.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-550.cmx")
+      dest = "vulkan-cts-550.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-551.cmx")
+      dest = "vulkan-cts-551.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-552.cmx")
+      dest = "vulkan-cts-552.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-553.cmx")
+      dest = "vulkan-cts-553.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-554.cmx")
+      dest = "vulkan-cts-554.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-555.cmx")
+      dest = "vulkan-cts-555.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-556.cmx")
+      dest = "vulkan-cts-556.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-557.cmx")
+      dest = "vulkan-cts-557.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-558.cmx")
+      dest = "vulkan-cts-558.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-559.cmx")
+      dest = "vulkan-cts-559.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-560.cmx")
+      dest = "vulkan-cts-560.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-561.cmx")
+      dest = "vulkan-cts-561.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-562.cmx")
+      dest = "vulkan-cts-562.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-563.cmx")
+      dest = "vulkan-cts-563.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-564.cmx")
+      dest = "vulkan-cts-564.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-565.cmx")
+      dest = "vulkan-cts-565.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-566.cmx")
+      dest = "vulkan-cts-566.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-567.cmx")
+      dest = "vulkan-cts-567.cmx"
+    },
+    {
+      path = rebase_path("meta/vulkan-cts-568.cmx")
+      dest = "vulkan-cts-568.cmx"
     },
   ]
   resources = [
@@ -5498,12 +6839,607 @@ package("vulkan-cts-split") {
       path = rebase_path("data/vulkan-419.txt")
       dest = "vk-list-419.txt"
     },
+    {
+      path = rebase_path("data/vulkan-420.txt")
+      dest = "vk-list-420.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-421.txt")
+      dest = "vk-list-421.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-422.txt")
+      dest = "vk-list-422.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-423.txt")
+      dest = "vk-list-423.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-424.txt")
+      dest = "vk-list-424.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-425.txt")
+      dest = "vk-list-425.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-426.txt")
+      dest = "vk-list-426.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-427.txt")
+      dest = "vk-list-427.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-428.txt")
+      dest = "vk-list-428.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-429.txt")
+      dest = "vk-list-429.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-430.txt")
+      dest = "vk-list-430.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-431.txt")
+      dest = "vk-list-431.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-432.txt")
+      dest = "vk-list-432.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-433.txt")
+      dest = "vk-list-433.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-434.txt")
+      dest = "vk-list-434.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-435.txt")
+      dest = "vk-list-435.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-436.txt")
+      dest = "vk-list-436.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-437.txt")
+      dest = "vk-list-437.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-438.txt")
+      dest = "vk-list-438.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-439.txt")
+      dest = "vk-list-439.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-440.txt")
+      dest = "vk-list-440.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-441.txt")
+      dest = "vk-list-441.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-442.txt")
+      dest = "vk-list-442.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-443.txt")
+      dest = "vk-list-443.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-444.txt")
+      dest = "vk-list-444.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-445.txt")
+      dest = "vk-list-445.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-446.txt")
+      dest = "vk-list-446.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-447.txt")
+      dest = "vk-list-447.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-448.txt")
+      dest = "vk-list-448.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-449.txt")
+      dest = "vk-list-449.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-450.txt")
+      dest = "vk-list-450.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-451.txt")
+      dest = "vk-list-451.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-452.txt")
+      dest = "vk-list-452.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-453.txt")
+      dest = "vk-list-453.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-454.txt")
+      dest = "vk-list-454.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-455.txt")
+      dest = "vk-list-455.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-456.txt")
+      dest = "vk-list-456.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-457.txt")
+      dest = "vk-list-457.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-458.txt")
+      dest = "vk-list-458.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-459.txt")
+      dest = "vk-list-459.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-460.txt")
+      dest = "vk-list-460.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-461.txt")
+      dest = "vk-list-461.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-462.txt")
+      dest = "vk-list-462.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-463.txt")
+      dest = "vk-list-463.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-464.txt")
+      dest = "vk-list-464.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-465.txt")
+      dest = "vk-list-465.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-466.txt")
+      dest = "vk-list-466.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-467.txt")
+      dest = "vk-list-467.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-468.txt")
+      dest = "vk-list-468.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-469.txt")
+      dest = "vk-list-469.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-470.txt")
+      dest = "vk-list-470.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-471.txt")
+      dest = "vk-list-471.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-472.txt")
+      dest = "vk-list-472.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-473.txt")
+      dest = "vk-list-473.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-474.txt")
+      dest = "vk-list-474.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-475.txt")
+      dest = "vk-list-475.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-476.txt")
+      dest = "vk-list-476.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-477.txt")
+      dest = "vk-list-477.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-478.txt")
+      dest = "vk-list-478.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-479.txt")
+      dest = "vk-list-479.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-480.txt")
+      dest = "vk-list-480.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-481.txt")
+      dest = "vk-list-481.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-482.txt")
+      dest = "vk-list-482.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-483.txt")
+      dest = "vk-list-483.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-484.txt")
+      dest = "vk-list-484.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-485.txt")
+      dest = "vk-list-485.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-486.txt")
+      dest = "vk-list-486.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-487.txt")
+      dest = "vk-list-487.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-488.txt")
+      dest = "vk-list-488.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-489.txt")
+      dest = "vk-list-489.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-490.txt")
+      dest = "vk-list-490.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-491.txt")
+      dest = "vk-list-491.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-492.txt")
+      dest = "vk-list-492.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-493.txt")
+      dest = "vk-list-493.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-494.txt")
+      dest = "vk-list-494.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-495.txt")
+      dest = "vk-list-495.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-496.txt")
+      dest = "vk-list-496.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-497.txt")
+      dest = "vk-list-497.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-498.txt")
+      dest = "vk-list-498.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-499.txt")
+      dest = "vk-list-499.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-500.txt")
+      dest = "vk-list-500.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-501.txt")
+      dest = "vk-list-501.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-502.txt")
+      dest = "vk-list-502.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-503.txt")
+      dest = "vk-list-503.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-504.txt")
+      dest = "vk-list-504.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-505.txt")
+      dest = "vk-list-505.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-506.txt")
+      dest = "vk-list-506.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-507.txt")
+      dest = "vk-list-507.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-508.txt")
+      dest = "vk-list-508.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-509.txt")
+      dest = "vk-list-509.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-510.txt")
+      dest = "vk-list-510.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-511.txt")
+      dest = "vk-list-511.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-512.txt")
+      dest = "vk-list-512.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-513.txt")
+      dest = "vk-list-513.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-514.txt")
+      dest = "vk-list-514.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-515.txt")
+      dest = "vk-list-515.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-516.txt")
+      dest = "vk-list-516.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-517.txt")
+      dest = "vk-list-517.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-518.txt")
+      dest = "vk-list-518.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-519.txt")
+      dest = "vk-list-519.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-520.txt")
+      dest = "vk-list-520.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-521.txt")
+      dest = "vk-list-521.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-522.txt")
+      dest = "vk-list-522.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-523.txt")
+      dest = "vk-list-523.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-524.txt")
+      dest = "vk-list-524.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-525.txt")
+      dest = "vk-list-525.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-526.txt")
+      dest = "vk-list-526.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-527.txt")
+      dest = "vk-list-527.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-528.txt")
+      dest = "vk-list-528.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-529.txt")
+      dest = "vk-list-529.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-530.txt")
+      dest = "vk-list-530.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-531.txt")
+      dest = "vk-list-531.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-532.txt")
+      dest = "vk-list-532.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-533.txt")
+      dest = "vk-list-533.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-534.txt")
+      dest = "vk-list-534.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-535.txt")
+      dest = "vk-list-535.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-536.txt")
+      dest = "vk-list-536.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-537.txt")
+      dest = "vk-list-537.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-538.txt")
+      dest = "vk-list-538.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-539.txt")
+      dest = "vk-list-539.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-540.txt")
+      dest = "vk-list-540.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-541.txt")
+      dest = "vk-list-541.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-542.txt")
+      dest = "vk-list-542.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-543.txt")
+      dest = "vk-list-543.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-544.txt")
+      dest = "vk-list-544.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-545.txt")
+      dest = "vk-list-545.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-546.txt")
+      dest = "vk-list-546.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-547.txt")
+      dest = "vk-list-547.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-548.txt")
+      dest = "vk-list-548.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-549.txt")
+      dest = "vk-list-549.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-550.txt")
+      dest = "vk-list-550.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-551.txt")
+      dest = "vk-list-551.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-552.txt")
+      dest = "vk-list-552.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-553.txt")
+      dest = "vk-list-553.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-554.txt")
+      dest = "vk-list-554.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-555.txt")
+      dest = "vk-list-555.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-556.txt")
+      dest = "vk-list-556.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-557.txt")
+      dest = "vk-list-557.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-558.txt")
+      dest = "vk-list-558.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-559.txt")
+      dest = "vk-list-559.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-560.txt")
+      dest = "vk-list-560.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-561.txt")
+      dest = "vk-list-561.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-562.txt")
+      dest = "vk-list-562.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-563.txt")
+      dest = "vk-list-563.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-564.txt")
+      dest = "vk-list-564.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-565.txt")
+      dest = "vk-list-565.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-566.txt")
+      dest = "vk-list-566.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-567.txt")
+      dest = "vk-list-567.txt"
+    },
+    {
+      path = rebase_path("data/vulkan-568.txt")
+      dest = "vk-list-568.txt"
+    },
   ]
   resources += cts_resources
 }
 
 group("split-cts") {
-  testonly = true
   deps = [
     ":vulkan-cts-split",
   ]

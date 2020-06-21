@@ -1,3 +1,4 @@
+
 {
     "facets": {
         "fuchsia.test": {
@@ -10,6 +11,7 @@
     "program": {
         "args": [
             "--deqp-caselist-file=/pkg/data/vk-list-184.txt",
+            "--deqp-archive-dir=/pkg/data",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
