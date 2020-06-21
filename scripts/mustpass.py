@@ -43,7 +43,7 @@ class Project:
 		self.copyright	= copyright
 
 class Configuration:
-	def __init__ (self, name, filters, glconfig = None, rotation = None, surfacetype = None, required = False, runtime = None):
+	def __init__ (self, name, filters, glconfig = None, rotation = None, surfacetype = None, required = False, runtime = None, runByDefault = True):
 		self.name				= name
 		self.glconfig			= glconfig
 		self.rotation			= rotation
@@ -51,6 +51,7 @@ class Configuration:
 		self.required			= required
 		self.filters			= filters
 		self.expectedRuntime	= runtime
+		self.runByDefault		= runByDefault
 
 class Package:
 	def __init__ (self, module, configurations):
@@ -292,9 +293,9 @@ def genSpecXML (mustpass):
 
 		for config in package.configurations:
 			configElem = ElementTree.SubElement(packageElem, "Configuration",
-												name			= config.name,
 												caseListFile	= getCaseListFileName(package, config),
-												commandLine		= getCommandLine(config))
+												commandLine		= getCommandLine(config),
+												name			= config.name)
 
 	return mustpassElem
 
@@ -313,10 +314,20 @@ def genAndroidTestXml (mustpass):
 
 	# add in metadata option for component name
 	ElementTree.SubElement(configElement, "option", name="test-suite-tag", value="cts")
-	ElementTree.SubElement(configElement, "option", name="config-descriptor:metadata", key="component", value="deqp")
+	ElementTree.SubElement(configElement, "option", key="component", name="config-descriptor:metadata", value="deqp")
+	ElementTree.SubElement(configElement, "option", key="parameter", name="config-descriptor:metadata", value="not_instant_app")
+	ElementTree.SubElement(configElement, "option", key="parameter", name="config-descriptor:metadata", value="multi_abi")
+	ElementTree.SubElement(configElement, "option", key="parameter", name="config-descriptor:metadata", value="secondary_user")
+	controllerElement = ElementTree.SubElement(configElement, "object")
+	controllerElement.set("class", "com.android.tradefed.testtype.suite.module.TestFailureModuleController")
+	controllerElement.set("type", "module_controller")
+	addOptionElement(controllerElement, "screenshot-on-failure", "false")
 
 	for package in mustpass.packages:
 		for config in package.configurations:
+			if not config.runByDefault:
+				continue
+
 			testElement = ElementTree.SubElement(configElement, "test")
 			testElement.set("class", RUNNER_CLASS)
 			addOptionElement(testElement, "deqp-package", package.module.name)
