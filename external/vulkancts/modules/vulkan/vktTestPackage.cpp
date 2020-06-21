@@ -92,6 +92,12 @@
 #include "vktAmberExampleTests.hpp"
 #include "vktAmberGraphicsFuzzTests.hpp"
 #endif
+#include "vktImagelessFramebufferTests.hpp"
+#include "vktTransformFeedbackTests.hpp"
+#include "vktDescriptorIndexingTests.hpp"
+#include "vktImagelessFramebufferTests.hpp"
+#include "vktFragmentShaderInterlockTests.hpp"
+#include "vktShaderClockTests.hpp"
 
 #include <vector>
 #include <sstream>
@@ -196,6 +202,7 @@ public:
 	virtual tcu::TestNode::IterateResult		iterate				(tcu::TestCase* testCase);
 
 private:
+	bool										spirvVersionSupported(vk::SpirvVersion);
 	vk::BinaryCollection						m_progCollection;
 	vk::BinaryRegistryReader					m_prebuiltBinRegistry;
 
@@ -236,7 +243,7 @@ TestCaseExecutor::~TestCaseExecutor (void)
 
 void TestCaseExecutor::init (tcu::TestCase* testCase, const std::string& casePath)
 {
-	const TestCase*				vktCase						= dynamic_cast<TestCase*>(testCase);
+	TestCase*					vktCase						= dynamic_cast<TestCase*>(testCase);
 	tcu::TestLog&				log							= m_context.getTestContext().getLog();
 	const deUint32				usedVulkanVersion			= m_context.getUsedApiVersion();
 	const vk::SpirvVersion		baselineSpirvVersion		= vk::getBaselineSpirvVersion(usedVulkanVersion);
@@ -254,12 +261,14 @@ void TestCaseExecutor::init (tcu::TestCase* testCase, const std::string& casePat
 
 	vktCase->checkSupport(m_context);
 
+	vktCase->delayedInit();
+
 	m_progCollection.clear();
 	vktCase->initPrograms(sourceProgs);
 
 	for (vk::GlslSourceCollection::Iterator progIter = sourceProgs.glslSources.begin(); progIter != sourceProgs.glslSources.end(); ++progIter)
 	{
-		if (progIter.getProgram().buildOptions.targetVersion > vk::getMaxSpirvVersionForGlsl(m_context.getUsedApiVersion()))
+		if (!spirvVersionSupported(progIter.getProgram().buildOptions.targetVersion))
 			TCU_THROW(NotSupportedError, "Shader requires SPIR-V higher than available");
 
 		const vk::ProgramBinary* const binProg = buildProgram<glu::ShaderProgramInfo, vk::GlslSourceCollection::Iterator>(casePath, progIter, m_prebuiltBinRegistry, log, &m_progCollection, commandLine);
@@ -283,7 +292,7 @@ void TestCaseExecutor::init (tcu::TestCase* testCase, const std::string& casePat
 
 	for (vk::HlslSourceCollection::Iterator progIter = sourceProgs.hlslSources.begin(); progIter != sourceProgs.hlslSources.end(); ++progIter)
 	{
-		if (progIter.getProgram().buildOptions.targetVersion > vk::getMaxSpirvVersionForGlsl(m_context.getUsedApiVersion()))
+		if (!spirvVersionSupported(progIter.getProgram().buildOptions.targetVersion))
 			TCU_THROW(NotSupportedError, "Shader requires SPIR-V higher than available");
 
 		const vk::ProgramBinary* const binProg = buildProgram<glu::ShaderProgramInfo, vk::HlslSourceCollection::Iterator>(casePath, progIter, m_prebuiltBinRegistry, log, &m_progCollection, commandLine);
@@ -307,7 +316,7 @@ void TestCaseExecutor::init (tcu::TestCase* testCase, const std::string& casePat
 
 	for (vk::SpirVAsmCollection::Iterator asmIterator = sourceProgs.spirvAsmSources.begin(); asmIterator != sourceProgs.spirvAsmSources.end(); ++asmIterator)
 	{
-		if (asmIterator.getProgram().buildOptions.targetVersion > vk::getMaxSpirvVersionForAsm(m_context.getUsedApiVersion()))
+		if (!spirvVersionSupported(asmIterator.getProgram().buildOptions.targetVersion))
 			TCU_THROW(NotSupportedError, "Shader requires SPIR-V higher than available");
 
 		buildProgram<vk::SpirVProgramInfo, vk::SpirVAsmCollection::Iterator>(casePath, asmIterator, m_prebuiltBinRegistry, log, &m_progCollection, commandLine);
@@ -317,6 +326,7 @@ void TestCaseExecutor::init (tcu::TestCase* testCase, const std::string& casePat
 
 	DE_ASSERT(!m_instance);
 	m_instance = vktCase->createInstance(m_context);
+	m_context.resultSetOnValidation(false);
 }
 
 void TestCaseExecutor::deinit (tcu::TestCase*)
@@ -328,38 +338,7 @@ void TestCaseExecutor::deinit (tcu::TestCase*)
 
 	// Collect and report any debug messages
 	if (m_debugReportRecorder)
-	{
-		// \note We are not logging INFORMATION and DEBUG messages
-		static const vk::VkDebugReportFlagsEXT			errorFlags		= vk::VK_DEBUG_REPORT_ERROR_BIT_EXT;
-		static const vk::VkDebugReportFlagsEXT			logFlags		= errorFlags
-																		| vk::VK_DEBUG_REPORT_WARNING_BIT_EXT
-																		| vk::VK_DEBUG_REPORT_PERFORMANCE_WARNING_BIT_EXT;
-
-		typedef vk::DebugReportRecorder::MessageList	DebugMessages;
-
-		const DebugMessages&	messages	= m_debugReportRecorder->getMessages();
-		tcu::TestLog&			log			= m_context.getTestContext().getLog();
-
-		if (messages.begin() != messages.end())
-		{
-			const tcu::ScopedLogSection	section		(log, "DebugMessages", "Debug Messages");
-			int							numErrors	= 0;
-
-			for (DebugMessages::const_iterator curMsg = messages.begin(); curMsg != messages.end(); ++curMsg)
-			{
-				if ((curMsg->flags & logFlags) != 0)
-					log << tcu::TestLog::Message << *curMsg << tcu::TestLog::EndMessage;
-
-				if ((curMsg->flags & errorFlags) != 0)
-					numErrors += 1;
-			}
-
-			m_debugReportRecorder->clearMessages();
-
-			if (numErrors > 0)
-				m_context.getTestContext().setTestResult(QP_TEST_RESULT_INTERNAL_ERROR, (de::toString(numErrors) + " API usage errors found").c_str());
-		}
-	}
+		collectAndReportDebugMessages(*m_debugReportRecorder, m_context);
 }
 
 tcu::TestNode::IterateResult TestCaseExecutor::iterate (tcu::TestCase*)
@@ -370,13 +349,27 @@ tcu::TestNode::IterateResult TestCaseExecutor::iterate (tcu::TestCase*)
 
 	if (result.isComplete())
 	{
-		// Vulkan tests shouldn't set result directly
-		DE_ASSERT(m_context.getTestContext().getTestResult() == QP_TEST_RESULT_LAST);
-		m_context.getTestContext().setTestResult(result.getCode(), result.getDescription().c_str());
+		// Vulkan tests shouldn't set result directly except when using a debug report messenger to catch validation errors.
+		DE_ASSERT(m_context.getTestContext().getTestResult() == QP_TEST_RESULT_LAST || m_context.resultSetOnValidation());
+
+		// Override result if not set previously by a debug report messenger.
+		if (!m_context.resultSetOnValidation())
+			m_context.getTestContext().setTestResult(result.getCode(), result.getDescription().c_str());
 		return tcu::TestNode::STOP;
 	}
 	else
 		return tcu::TestNode::CONTINUE;
+}
+
+bool TestCaseExecutor::spirvVersionSupported (vk::SpirvVersion spirvVersion)
+{
+	if (spirvVersion <= vk::getMaxSpirvVersionForVulkan(m_context.getUsedApiVersion()))
+		return true;
+
+	if (spirvVersion <= vk::SPIRV_VERSION_1_4)
+		return m_context.isDeviceFunctionalitySupported("VK_KHR_spirv_1_4");
+
+	return false;
 }
 
 // GLSL shader tests
@@ -431,6 +424,7 @@ void createGlslTests (tcu::TestCaseGroup* glslTests)
 	// ShaderRenderCase-based tests
 	glslTests->addChild(sr::createDerivateTests			(testCtx));
 	glslTests->addChild(sr::createDiscardTests			(testCtx));
+	glslTests->addChild(sr::createDemoteTests			(testCtx));
 	glslTests->addChild(sr::createIndexingTests			(testCtx));
 	glslTests->addChild(sr::createLimitTests			(testCtx));
 	glslTests->addChild(sr::createLoopTests				(testCtx));
@@ -447,6 +441,7 @@ void createGlslTests (tcu::TestCaseGroup* glslTests)
 	glslTests->addChild(shaderexecutor::createBuiltinTests				(testCtx));
 	glslTests->addChild(shaderexecutor::createOpaqueTypeIndexingTests	(testCtx));
 	glslTests->addChild(shaderexecutor::createAtomicOperationTests		(testCtx));
+	glslTests->addChild(shaderexecutor::createShaderClockTests			(testCtx));
 }
 
 // TestPackage
@@ -504,6 +499,10 @@ void TestPackage::init (void)
 	addChild(cts_amber::createExampleTests		(m_testCtx));
 	addChild(cts_amber::createGraphicsFuzzTests	(m_testCtx));
 #endif
+	addChild(imageless::createTests				(m_testCtx));
+	addChild(TransformFeedback::createTests		(m_testCtx));
+	addChild(DescriptorIndexing::createTests	(m_testCtx));
+	addChild(FragmentShaderInterlock::createTests(m_testCtx));
 }
 
 } // vkt

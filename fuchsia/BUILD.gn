@@ -89,23 +89,12 @@ package("vulkan-cts-unified") {
       name = "vulkan-cts"
       environments = labeled_magma_hardware_envs
     },
-    {
-      # This executable is the same as above, but allows runtests to recognize that a second test
-      # exists (if disabled wasn't here).
-      name = "vulkan-cts"
-      dest = "vulkan-cts-1.0.2"
-      disabled = true
-    },
   ]
 
   meta = [
     {
       path = rebase_path("meta/vulkan-cts.cmx")
       dest = "vulkan-cts.cmx"
-    },
-    {
-      path = rebase_path("meta/vulkan-cts-1.0.2.cmx")
-      dest = "vulkan-cts-1.0.2.cmx"
     },
     {
       path = rebase_path("meta/vulkan-cts-no-args.cmx")

@@ -26,6 +26,8 @@
 #include "vktPipelineMultisampleTests.hpp"
 #include "vktPipelineMultisampleImageTests.hpp"
 #include "vktPipelineMultisampleSampleLocationsExtTests.hpp"
+#include "vktPipelineMultisampleMixedAttachmentSamplesTests.hpp"
+#include "vktPipelineMultisampleShaderFragmentMaskTests.hpp"
 #include "vktPipelineClearUtil.hpp"
 #include "vktPipelineImageUtil.hpp"
 #include "vktPipelineVertexUtil.hpp"
@@ -90,7 +92,10 @@ enum RenderType
 	RENDER_TYPE_COPY_SAMPLES		= 1u,
 
 	// render first with only depth/stencil and then with color + depth/stencil
-	RENDER_TYPE_DEPTHSTENCIL_ONLY	= 2u
+	RENDER_TYPE_DEPTHSTENCIL_ONLY	= 2u,
+
+	// render using color attachment at location 1 and location 0 set as unused
+	RENDER_TYPE_UNUSED_ATTACHMENT	= 3u
 };
 
 enum ImageBackingMode
@@ -105,12 +110,6 @@ struct MultisampleTestParams
 	float				pointSize;
 	ImageBackingMode	backingMode;
 };
-
-void checkLargePointsSupport (Context& context, VkPrimitiveTopology topology, float pointSize)
-{
-	if (topology == VK_PRIMITIVE_TOPOLOGY_POINT_LIST && pointSize > 1.0f && !context.getDeviceFeatures().largePoints)
-		TCU_THROW(NotSupportedError, "Large points feature not supported.");
-}
 
 void									initMultisamplePrograms				(SourceCollections& sources, MultisampleTestParams params);
 bool									isSupportedSampleCount				(const InstanceInterface& instanceInterface, VkPhysicalDevice physicalDevice, VkSampleCountFlagBits rasterizationSamples);
@@ -138,6 +137,7 @@ public:
 
 	virtual void								initPrograms						(SourceCollections& programCollection) const;
 	virtual TestInstance*						createInstance						(Context& context) const;
+	virtual void								checkSupport						(Context& context) const;
 
 protected:
 	virtual TestInstance*						createMultisampleTestInstance		(Context&										context,
@@ -191,11 +191,13 @@ public:
 																					 float					minSampleShading,
 																					 GeometryType			geometryType,
 																					 float					pointSize,
-																					 ImageBackingMode		backingMode);
+																					 ImageBackingMode		backingMode,
+																					 const bool				minSampleShadingEnabled = true);
 	virtual										~MinSampleShadingTest				(void) {}
 
 protected:
 	virtual void								initPrograms						(SourceCollections& programCollection) const;
+	virtual void								checkSupport						(Context& context) const;
 	virtual TestInstance*						createMultisampleTestInstance		(Context&										context,
 																					 VkPrimitiveTopology							topology,
 																					 float											pointSize,
@@ -203,10 +205,13 @@ protected:
 																					 const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
 																					 const VkPipelineColorBlendAttachmentState&		colorBlendState) const;
 
-	static VkPipelineMultisampleStateCreateInfo	getMinSampleShadingStateParams		(VkSampleCountFlagBits rasterizationSamples, float minSampleShading);
+	static VkPipelineMultisampleStateCreateInfo	getMinSampleShadingStateParams		(VkSampleCountFlagBits	rasterizationSamples,
+																					 float					minSampleShading,
+																					 bool					minSampleShadingEnabled);
 
 	const float									m_pointSize;
 	const ImageBackingMode						m_backingMode;
+	const bool									m_minSampleShadingEnabled;
 };
 
 class SampleMaskTest : public MultisampleTest
@@ -248,6 +253,7 @@ public:
 	virtual										~AlphaToOneTest					(void) {}
 
 protected:
+	virtual void								checkSupport					(Context& context) const;
 	virtual TestInstance*						createMultisampleTestInstance	(Context&										context,
 																				 VkPrimitiveTopology							topology,
 																				 float											pointSize,
@@ -313,6 +319,34 @@ protected:
 	const ImageBackingMode						m_backingMode;
 };
 
+class AlphaToCoverageColorUnusedAttachmentTest : public MultisampleTest
+{
+public:
+												AlphaToCoverageColorUnusedAttachmentTest	(tcu::TestContext&		testContext,
+																							 const std::string&		name,
+																							 const std::string&		description,
+																							 VkSampleCountFlagBits	rasterizationSamples,
+																							 GeometryType			geometryType,
+																							 ImageBackingMode		backingMode);
+
+	virtual										~AlphaToCoverageColorUnusedAttachmentTest	(void) {}
+
+protected:
+	virtual void								initPrograms								(SourceCollections& programCollection) const;
+
+	virtual TestInstance*						createMultisampleTestInstance				(Context&										context,
+																							 VkPrimitiveTopology							topology,
+																							 float											pointSize,
+																							 const std::vector<Vertex4RGBA>&				vertices,
+																							 const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																							 const VkPipelineColorBlendAttachmentState&		colorBlendState) const;
+
+	static VkPipelineMultisampleStateCreateInfo	getStateParams								(VkSampleCountFlagBits rasterizationSamples);
+
+	GeometryType								m_geometryType;
+	const ImageBackingMode						m_backingMode;
+};
+
 class SampleMaskWithDepthTestTest : public vkt::TestCase
 {
 public:
@@ -326,6 +360,7 @@ public:
 
 	void										initPrograms					(SourceCollections&		programCollection)	const;
 	TestInstance*								createInstance					(Context&				context)			const;
+	virtual void								checkSupport					(Context&				context)			const;
 private:
 	const VkSampleCountFlagBits					m_rasterizationSamples;
 	const bool									m_enablePostDepthCoverage;
@@ -493,6 +528,23 @@ protected:
 	const ImageBackingMode						m_backingMode;
 };
 
+class MinSampleShadingDisabledInstance : public MinSampleShadingInstance
+{
+public:
+												MinSampleShadingDisabledInstance	(Context&										context,
+																					 VkPrimitiveTopology							topology,
+																					 float											pointSize,
+																					 const std::vector<Vertex4RGBA>&				vertices,
+																					 const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																					 const VkPipelineColorBlendAttachmentState&		blendState,
+																					 ImageBackingMode								backingMode);
+	virtual										~MinSampleShadingDisabledInstance	(void) {}
+
+protected:
+	virtual tcu::TestStatus						verifySampleShadedImage				(const std::vector<tcu::TextureLevel>&	sampleShadedImages,
+																					 const tcu::ConstPixelBufferAccess&		noSampleshadingImage);
+};
+
 class SampleMaskInstance : public vkt::TestInstance
 {
 public:
@@ -589,6 +641,32 @@ protected:
 	virtual tcu::TestStatus						verifyImage									(const tcu::ConstPixelBufferAccess& result);
 	const VkFormat								m_colorFormat;
 	const VkFormat								m_depthStencilFormat;
+	const tcu::IVec2							m_renderSize;
+	const VkPrimitiveTopology					m_primitiveTopology;
+	const std::vector<Vertex4RGBA>				m_vertices;
+	const VkPipelineMultisampleStateCreateInfo	m_multisampleStateParams;
+	const VkPipelineColorBlendAttachmentState	m_colorBlendState;
+	const GeometryType							m_geometryType;
+	const ImageBackingMode						m_backingMode;
+};
+
+class AlphaToCoverageColorUnusedAttachmentInstance : public vkt::TestInstance
+{
+public:
+												AlphaToCoverageColorUnusedAttachmentInstance	(Context&										context,
+																								 VkPrimitiveTopology							topology,
+																								 const std::vector<Vertex4RGBA>&				vertices,
+																								 const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																								 const VkPipelineColorBlendAttachmentState&		blendState,
+																								 GeometryType									geometryType,
+																								 ImageBackingMode								backingMode);
+	virtual										~AlphaToCoverageColorUnusedAttachmentInstance	(void) {}
+
+	virtual tcu::TestStatus						iterate											(void);
+
+protected:
+	virtual tcu::TestStatus						verifyImage										(const tcu::ConstPixelBufferAccess& result);
+	const VkFormat								m_colorFormat;
 	const tcu::IVec2							m_renderSize;
 	const VkPrimitiveTopology					m_primitiveTopology;
 	const std::vector<Vertex4RGBA>				m_vertices;
@@ -733,6 +811,37 @@ void initSampleShadingPrograms (SourceCollections& sources, MultisampleTestParam
 		sources.glslSources.add("quad_vert") << glu::VertexSource(vertexSource);
 		sources.glslSources.add("copy_sample_frag") << glu::FragmentSource(fragmentSource);
 	}
+}
+
+void initAlphaToCoverageColorUnusedAttachmentPrograms (SourceCollections& sources)
+{
+	std::ostringstream vertexSource;
+
+	vertexSource <<
+		"#version 310 es\n"
+		"layout(location = 0) in vec4 position;\n"
+		"layout(location = 1) in vec4 color;\n"
+		"layout(location = 0) out highp vec4 vtxColor;\n"
+		"void main (void)\n"
+		"{\n"
+		"	gl_Position = position;\n"
+		"	vtxColor = color;\n"
+		"}\n";
+
+	// Location 0 is unused, but the alpha for coverage is written there. Location 1 has no alpha channel.
+	static const char* fragmentSource =
+		"#version 310 es\n"
+		"layout(location = 0) in highp vec4 vtxColor;\n"
+		"layout(location = 0) out highp vec4 fragColor0;\n"
+		"layout(location = 1) out highp vec3 fragColor1;\n"
+		"void main (void)\n"
+		"{\n"
+		"	fragColor0 = vtxColor;\n"
+		"	fragColor1 = vtxColor.rgb;\n"
+		"}\n";
+
+	sources.glslSources.add("color_vert") << glu::VertexSource(vertexSource.str());
+	sources.glslSources.add("color_frag") << glu::FragmentSource(fragmentSource);
 }
 
 bool isSupportedSampleCount (const InstanceInterface& instanceInterface, VkPhysicalDevice physicalDevice, VkSampleCountFlagBits rasterizationSamples)
@@ -1006,6 +1115,11 @@ TestInstance* MultisampleTest::createInstance (Context& context) const
 	return createMultisampleTestInstance(context, getPrimitiveTopology(m_geometryType), m_pointSize, generateVertices(m_geometryType), m_multisampleStateParams, m_colorBlendState);
 }
 
+void MultisampleTest::checkSupport (Context& context) const
+{
+	if (m_geometryType == GEOMETRY_TYPE_OPAQUE_POINT && m_pointSize > 1.0f)
+		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_LARGE_POINTS);
+}
 
 // RasterizationSamplesTest
 
@@ -1061,11 +1175,20 @@ MinSampleShadingTest::MinSampleShadingTest (tcu::TestContext&		testContext,
 											float					minSampleShading,
 											GeometryType			geometryType,
 											float					pointSize,
-											ImageBackingMode		backingMode)
-	: MultisampleTest	(testContext, name, description, getMinSampleShadingStateParams(rasterizationSamples, minSampleShading), getDefaultColorBlendAttachmentState(), geometryType, pointSize, backingMode)
-	, m_pointSize		(pointSize)
-	, m_backingMode		(backingMode)
+											ImageBackingMode		backingMode,
+											const bool				minSampleShadingEnabled)
+	: MultisampleTest			(testContext, name, description, getMinSampleShadingStateParams(rasterizationSamples, minSampleShading, minSampleShadingEnabled), getDefaultColorBlendAttachmentState(), geometryType, pointSize, backingMode)
+	, m_pointSize				(pointSize)
+	, m_backingMode				(backingMode)
+	, m_minSampleShadingEnabled	(minSampleShadingEnabled)
 {
+}
+
+void MinSampleShadingTest::checkSupport (Context& context) const
+{
+	MultisampleTest::checkSupport(context);
+
+	context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_SAMPLE_RATE_SHADING);
 }
 
 void MinSampleShadingTest::initPrograms (SourceCollections& programCollection) const
@@ -1081,10 +1204,13 @@ TestInstance* MinSampleShadingTest::createMultisampleTestInstance (Context&					
 																   const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
 																   const VkPipelineColorBlendAttachmentState&	colorBlendState) const
 {
-	return new MinSampleShadingInstance(context, topology, pointSize, vertices, multisampleStateParams, colorBlendState, m_backingMode);
+	if (m_minSampleShadingEnabled)
+		return new MinSampleShadingInstance(context, topology, pointSize, vertices, multisampleStateParams, colorBlendState, m_backingMode);
+	else
+		return new MinSampleShadingDisabledInstance(context, topology, pointSize, vertices, multisampleStateParams, colorBlendState, m_backingMode);
 }
 
-VkPipelineMultisampleStateCreateInfo MinSampleShadingTest::getMinSampleShadingStateParams (VkSampleCountFlagBits rasterizationSamples, float minSampleShading)
+VkPipelineMultisampleStateCreateInfo MinSampleShadingTest::getMinSampleShadingStateParams (VkSampleCountFlagBits rasterizationSamples, float minSampleShading, bool minSampleShadingEnabled)
 {
 	const VkPipelineMultisampleStateCreateInfo multisampleStateParams =
 	{
@@ -1092,7 +1218,7 @@ VkPipelineMultisampleStateCreateInfo MinSampleShadingTest::getMinSampleShadingSt
 		DE_NULL,													// const void*								pNext;
 		0u,															// VkPipelineMultisampleStateCreateFlags	flags;
 		rasterizationSamples,										// VkSampleCountFlagBits					rasterizationSamples;
-		true,														// VkBool32									sampleShadingEnable;
+		minSampleShadingEnabled ? VK_TRUE : VK_FALSE,				// VkBool32									sampleShadingEnable;
 		minSampleShading,											// float									minSampleShading;
 		DE_NULL,													// const VkSampleMask*						pSampleMask;
 		false,														//  VkBool32								alphaToCoverageEnable;
@@ -1158,6 +1284,13 @@ AlphaToOneTest::AlphaToOneTest (tcu::TestContext&		testContext,
 	: MultisampleTest	(testContext, name, description, getAlphaToOneStateParams(rasterizationSamples), getAlphaToOneBlendState(), GEOMETRY_TYPE_GRADIENT_QUAD, 1.0f, backingMode)
 	, m_backingMode(backingMode)
 {
+}
+
+void AlphaToOneTest::checkSupport (Context& context) const
+{
+	MultisampleTest::checkSupport(context);
+
+	context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_ALPHA_TO_ONE);
 }
 
 TestInstance* AlphaToOneTest::createMultisampleTestInstance (Context&										context,
@@ -1294,6 +1427,54 @@ VkPipelineMultisampleStateCreateInfo AlphaToCoverageNoColorAttachmentTest::getSt
 	return multisampleStateParams;
 }
 
+// AlphaToCoverageColorUnusedAttachmentTest
+
+AlphaToCoverageColorUnusedAttachmentTest::AlphaToCoverageColorUnusedAttachmentTest (tcu::TestContext&		testContext,
+																					const std::string&		name,
+																					const std::string&		description,
+																					VkSampleCountFlagBits	rasterizationSamples,
+																					GeometryType			geometryType,
+																					ImageBackingMode		backingMode)
+	: MultisampleTest	(testContext, name, description, getStateParams(rasterizationSamples), getDefaultColorBlendAttachmentState(), geometryType, 1.0f, backingMode)
+	, m_geometryType	(geometryType)
+	, m_backingMode		(backingMode)
+{
+}
+
+void AlphaToCoverageColorUnusedAttachmentTest::initPrograms (SourceCollections& programCollection) const
+{
+	initAlphaToCoverageColorUnusedAttachmentPrograms(programCollection);
+}
+
+TestInstance* AlphaToCoverageColorUnusedAttachmentTest::createMultisampleTestInstance (Context&										context,
+																					   VkPrimitiveTopology							topology,
+																					   float										pointSize,
+																					   const std::vector<Vertex4RGBA>&				vertices,
+																					   const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																					   const VkPipelineColorBlendAttachmentState&	colorBlendState) const
+{
+	DE_UNREF(pointSize);
+	return new AlphaToCoverageColorUnusedAttachmentInstance(context, topology, vertices, multisampleStateParams, colorBlendState, m_geometryType, m_backingMode);
+}
+
+VkPipelineMultisampleStateCreateInfo AlphaToCoverageColorUnusedAttachmentTest::getStateParams (VkSampleCountFlagBits rasterizationSamples)
+{
+	const VkPipelineMultisampleStateCreateInfo multisampleStateParams =
+	{
+		VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,	// VkStructureType							sType;
+		DE_NULL,													// const void*								pNext;
+		0u,															// VkPipelineMultisampleStateCreateFlags	flags;
+		rasterizationSamples,										// VkSampleCountFlagBits					rasterizationSamples;
+		false,														// VkBool32									sampleShadingEnable;
+		0.0f,														// float									minSampleShading;
+		DE_NULL,													// const VkSampleMask*						pSampleMask;
+		true,														// VkBool32									alphaToCoverageEnable;
+		false														// VkBool32									alphaToOneEnable;
+	};
+
+	return multisampleStateParams;
+}
+
 // SampleMaskWithDepthTestTest
 
 SampleMaskWithDepthTestTest::SampleMaskWithDepthTestTest (tcu::TestContext&					testContext,
@@ -1305,6 +1486,14 @@ SampleMaskWithDepthTestTest::SampleMaskWithDepthTestTest (tcu::TestContext&					
 	, m_rasterizationSamples	(rasterizationSamples)
 	, m_enablePostDepthCoverage	(enablePostDepthCoverage)
 {
+}
+
+void SampleMaskWithDepthTestTest::checkSupport (Context& context) const
+{
+	if (!context.getDeviceProperties().limits.standardSampleLocations)
+		TCU_THROW(NotSupportedError, "standardSampleLocations required");
+
+	context.requireDeviceFunctionality("VK_EXT_post_depth_coverage");
 }
 
 void SampleMaskWithDepthTestTest::initPrograms (SourceCollections& programCollection) const
@@ -1369,8 +1558,6 @@ RasterizationSamplesInstance::RasterizationSamplesInstance (Context&										co
 	, m_fullQuadVertices	(generateVertices(GEOMETRY_TYPE_OPAQUE_QUAD_NONZERO_DEPTH))
 	, m_modeFlags			(modeFlags)
 {
-	checkLargePointsSupport(context, topology, pointSize);
-
 	if (m_modeFlags != 0)
 	{
 		const bool		useDepth			= (m_modeFlags & TEST_MODE_DEPTH_BIT) != 0;
@@ -1476,14 +1663,7 @@ MinSampleShadingInstance::MinSampleShadingInstance (Context&									context,
 	, m_colorBlendState			(colorBlendState)
 	, m_backingMode				(backingMode)
 {
-	checkLargePointsSupport(context, topology, pointSize);
-
-	VkPhysicalDeviceFeatures deviceFeatures;
-
-	m_context.getInstanceInterface().getPhysicalDeviceFeatures(m_context.getPhysicalDevice(), &deviceFeatures);
-
-	if (!deviceFeatures.sampleRateShading)
-		throw tcu::NotSupportedError("Sample shading is not supported");
+	DE_UNREF(pointSize);
 }
 
 tcu::TestStatus MinSampleShadingInstance::iterate (void)
@@ -1593,6 +1773,70 @@ tcu::TestStatus MinSampleShadingInstance::verifySampleShadedImage (const std::ve
 	return tcu::TestStatus::pass("Got proper count of unique colors");
 }
 
+MinSampleShadingDisabledInstance::MinSampleShadingDisabledInstance	(Context&										context,
+																	 VkPrimitiveTopology							topology,
+																	 float											pointSize,
+																	 const std::vector<Vertex4RGBA>&				vertices,
+																	 const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																	 const VkPipelineColorBlendAttachmentState&		blendState,
+																	 ImageBackingMode								backingMode)
+	: MinSampleShadingInstance	(context, topology, pointSize, vertices, multisampleStateParams, blendState, backingMode)
+{
+}
+
+tcu::TestStatus MinSampleShadingDisabledInstance::verifySampleShadedImage	(const std::vector<tcu::TextureLevel>&	sampleShadedImages,
+																			 const tcu::ConstPixelBufferAccess&		noSampleshadingImage)
+{
+	const deUint32		samplesCount		= (int)sampleShadedImages.size();
+	const deUint32		width				= noSampleshadingImage.getWidth();
+	const deUint32		height				= noSampleshadingImage.getHeight();
+	const deUint32		depth				= noSampleshadingImage.getDepth();
+	const tcu::UVec4	zeroPixel			= tcu::UVec4();
+	bool				anyPixelCovered		= false;
+
+	DE_ASSERT(depth == 1);
+	DE_UNREF(depth);
+
+	for (deUint32 y = 0; y < height; ++y)
+	for (deUint32 x = 0; x < width; ++x)
+	{
+		const tcu::UVec4	noSampleShadingValue	= noSampleshadingImage.getPixelUint(x, y);
+
+		if (noSampleShadingValue == zeroPixel)
+			continue;
+
+		anyPixelCovered = true;
+		tcu::UVec4	sampleShadingValue	= tcu::UVec4();
+
+		// Collect histogram of occurrences or each pixel across all samples
+		for (size_t i = 0; i < samplesCount; ++i)
+		{
+			const tcu::UVec4	sampleShadedValue	= sampleShadedImages[i].getAccess().getPixelUint(x, y);
+
+			sampleShadingValue += sampleShadedValue;
+		}
+
+		sampleShadingValue = sampleShadingValue / samplesCount;
+
+		if (sampleShadingValue.w() != 255)
+		{
+			return tcu::TestStatus::fail("Invalid Alpha channel value");
+		}
+
+		if (sampleShadingValue != noSampleShadingValue)
+		{
+			return tcu::TestStatus::fail("Invalid color");
+		}
+	}
+
+	if (!anyPixelCovered)
+	{
+		return tcu::TestStatus::fail("Did not get any covered pixel, cannot test minSampleShadingDisabled");
+	}
+
+	return tcu::TestStatus::pass("Got proper count of unique colors");
+}
+
 SampleMaskInstance::SampleMaskInstance (Context&										context,
 										VkPrimitiveTopology								topology,
 										float											pointSize,
@@ -1609,7 +1853,7 @@ SampleMaskInstance::SampleMaskInstance (Context&										context,
 	, m_colorBlendState			(blendState)
 	, m_backingMode				(backingMode)
 {
-	checkLargePointsSupport(context, topology, pointSize);
+	DE_UNREF(pointSize);
 }
 
 tcu::TestStatus SampleMaskInstance::iterate (void)
@@ -1764,12 +2008,6 @@ AlphaToOneInstance::AlphaToOneInstance (Context&									context,
 	, m_colorBlendState			(blendState)
 	, m_backingMode				(backingMode)
 {
-	VkPhysicalDeviceFeatures deviceFeatures;
-
-	context.getInstanceInterface().getPhysicalDeviceFeatures(context.getPhysicalDevice(), &deviceFeatures);
-
-	if (!deviceFeatures.alphaToOne)
-		throw tcu::NotSupportedError("Alpha-to-one is not supported");
 }
 
 tcu::TestStatus AlphaToOneInstance::iterate	(void)
@@ -1944,6 +2182,61 @@ tcu::TestStatus AlphaToCoverageNoColorAttachmentInstance::verifyImage (const tcu
 	return tcu::TestStatus::pass("Pass");
 }
 
+// AlphaToCoverageColorUnusedAttachmentInstance
+
+AlphaToCoverageColorUnusedAttachmentInstance::AlphaToCoverageColorUnusedAttachmentInstance (Context&									context,
+																							VkPrimitiveTopology							topology,
+																							const std::vector<Vertex4RGBA>&				vertices,
+																							const VkPipelineMultisampleStateCreateInfo&	multisampleStateParams,
+																							const VkPipelineColorBlendAttachmentState&	blendState,
+																							GeometryType								geometryType,
+																							ImageBackingMode							backingMode)
+	: vkt::TestInstance			(context)
+	, m_colorFormat				(VK_FORMAT_R5G6B5_UNORM_PACK16)
+	, m_renderSize				(32, 32)
+	, m_primitiveTopology		(topology)
+	, m_vertices				(vertices)
+	, m_multisampleStateParams	(multisampleStateParams)
+	, m_colorBlendState			(blendState)
+	, m_geometryType			(geometryType)
+	, m_backingMode				(backingMode)
+{
+}
+
+tcu::TestStatus AlphaToCoverageColorUnusedAttachmentInstance::iterate (void)
+{
+	DE_ASSERT(m_multisampleStateParams.alphaToCoverageEnable);
+
+	de::MovePtr<tcu::TextureLevel>	result;
+	MultisampleRenderer				renderer	(m_context, m_colorFormat, m_renderSize, m_primitiveTopology, m_vertices, m_multisampleStateParams, m_colorBlendState, RENDER_TYPE_UNUSED_ATTACHMENT, m_backingMode);
+
+	result = renderer.render();
+
+	return verifyImage(result->getAccess());
+}
+
+tcu::TestStatus AlphaToCoverageColorUnusedAttachmentInstance::verifyImage (const tcu::ConstPixelBufferAccess&	result)
+{
+	for (int y = 0; y < m_renderSize.y(); y++)
+	{
+		for (int x = 0; x < m_renderSize.x(); x++)
+		{
+			// Quad color gets written to color buffer at location 1, and the alpha value to location 0 which is unused.
+			// The coverage should still be affected by the alpha written to location 0.
+			if ((m_geometryType == GEOMETRY_TYPE_OPAQUE_QUAD && result.getPixel(x, y).x() < 1.0f)
+				|| (m_geometryType == GEOMETRY_TYPE_INVISIBLE_QUAD && result.getPixel(x, y).x() > 0.0f))
+			{
+				// Log result image when failing.
+				m_context.getTestContext().getLog() << tcu::TestLog::ImageSet("Result", "Result image") << tcu::TestLog::Image("Rendered", "Rendered image", result) << tcu::TestLog::EndImageSet;
+
+				return tcu::TestStatus::fail("Fail");
+			}
+		}
+	}
+
+	return tcu::TestStatus::pass("Pass");
+}
+
 // SampleMaskWithDepthTestInstance
 
 SampleMaskWithDepthTestInstance::SampleMaskWithDepthTestInstance (Context&						context,
@@ -1966,14 +2259,6 @@ SampleMaskWithDepthTestInstance::SampleMaskWithDepthTestInstance (Context&						
 	, m_imageBackingMode		(IMAGE_BACKING_MODE_REGULAR)
 	, m_depthClearValue			(0.667f)
 {
-	if (!m_context.getDeviceProperties().limits.standardSampleLocations)
-		TCU_THROW(NotSupportedError, "standardSampleLocations required");
-
-	std::vector<VkExtensionProperties> supportedExtensions = enumerateDeviceExtensionProperties(context.getInstanceInterface(), context.getPhysicalDevice(), DE_NULL);
-
-	if (!isExtensionSupported(supportedExtensions, RequiredExtension("VK_EXT_post_depth_coverage")))
-		TCU_THROW(NotSupportedError, "VK_EXT_post_depth_coverage not supported");
-
 	m_refCoverageAfterDepthTest[VK_SAMPLE_COUNT_2_BIT]	= SampleCoverage(1u, 1u);	// !< Sample coverage of the diagonally halved pixel,
 	m_refCoverageAfterDepthTest[VK_SAMPLE_COUNT_4_BIT]	= SampleCoverage(2u, 2u);	// !< with max possible subPixelPrecisionBits threshold
 	m_refCoverageAfterDepthTest[VK_SAMPLE_COUNT_8_BIT]	= SampleCoverage(2u, 6u);	// !<
@@ -2171,7 +2456,7 @@ void MultisampleRenderer::initialize (Context&									context,
 	const VkImageCreateFlags		imageCreateFlags		= sparse ? (VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT) : 0u;
 	const VkSharingMode				sharingMode				= (sparse && context.getUniversalQueueFamilyIndex() != context.getSparseQueueFamilyIndex()) ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE;
 	Allocator&						memAlloc				= m_context.getDefaultAllocator();
-	const bool						usesResolveImage		= m_renderType == RENDER_TYPE_RESOLVE || m_renderType == RENDER_TYPE_DEPTHSTENCIL_ONLY;
+	const bool						usesResolveImage		= m_renderType == RENDER_TYPE_RESOLVE || m_renderType == RENDER_TYPE_DEPTHSTENCIL_ONLY || m_renderType == RENDER_TYPE_UNUSED_ATTACHMENT;
 
 	if (sparse)
 	{
@@ -2516,6 +2801,30 @@ void MultisampleRenderer::initialize (Context&									context,
 			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL			// VkImageLayout	layout;
 		};
 
+		const VkAttachmentReference colorAttachmentReferencesUnusedAttachment[] =
+		{
+			{
+				VK_ATTACHMENT_UNUSED,		// deUint32			attachment
+				VK_IMAGE_LAYOUT_UNDEFINED	// VkImageLayout	layout
+			},
+			{
+				0u,											// deUint32			attachment
+				VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL	// VkImageLayout	layout
+			}
+		};
+
+		const VkAttachmentReference resolveAttachmentReferencesUnusedAttachment[] =
+		{
+			{
+				VK_ATTACHMENT_UNUSED,		// deUint32			attachment
+				VK_IMAGE_LAYOUT_UNDEFINED	// VkImageLayout	layout
+			},
+			{
+				resolveAttachmentIndex,						// deUint32			attachment
+				VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL	// VkImageLayout	layout
+			}
+		};
+
 		std::vector<VkAttachmentReference> perSampleAttachmentReferences(m_perSampleImages.size());
 		if (m_renderType == RENDER_TYPE_COPY_SAMPLES)
 		{
@@ -2583,6 +2892,24 @@ void MultisampleRenderer::initialize (Context&									context,
 				subpassDescriptions.push_back(subpassDescription0);
 				subpassDescriptions.push_back(subpassDescription1);
 				subpassDependencies.push_back(subpassDependency);
+		}
+		else if (m_renderType == RENDER_TYPE_UNUSED_ATTACHMENT)
+		{
+			const VkSubpassDescription renderSubpassDescription =
+			{
+				0u,												// VkSubpassDescriptionFlags	flags
+				VK_PIPELINE_BIND_POINT_GRAPHICS,				// VkPipelineBindPoint			pipelineBindPoint
+				0u,												// deUint32						inputAttachmentCount
+				DE_NULL,										// const VkAttachmentReference*	pInputAttachments
+				2u,												// deUint32						colorAttachmentCount
+				colorAttachmentReferencesUnusedAttachment,		// const VkAttachmentReference*	pColorAttachments
+				resolveAttachmentReferencesUnusedAttachment,	// const VkAttachmentReference*	pResolveAttachments
+				DE_NULL,										// const VkAttachmentReference*	pDepthStencilAttachment
+				0u,												// deUint32						preserveAttachmentCount
+				DE_NULL											// const VkAttachmentReference*	pPreserveAttachments
+			};
+
+			subpassDescriptions.push_back(renderSubpassDescription);
 		}
 		else
 		{
@@ -2796,8 +3123,15 @@ void MultisampleRenderer::initialize (Context&									context,
 			vertexInputAttributeDescriptions								// const VkVertexInputAttributeDescription*	pVertexAttributeDescriptions;
 		};
 
-		const std::vector<VkViewport>	viewports	(1, makeViewport(m_renderSize));
-		const std::vector<VkRect2D>		scissors	(1, makeRect2D(m_renderSize));
+		const std::vector<VkViewport>	viewports		(1, makeViewport(m_renderSize));
+		const std::vector<VkRect2D>		scissors		(1, makeRect2D(m_renderSize));
+
+		const deUint32					attachmentCount	= m_renderType == RENDER_TYPE_UNUSED_ATTACHMENT ? 2u : 1u;
+
+		std::vector<VkPipelineColorBlendAttachmentState> attachments;
+
+		for (deUint32 attachmentIdx = 0; attachmentIdx < attachmentCount; attachmentIdx++)
+			attachments.push_back(m_colorBlendState);
 
 		const VkPipelineColorBlendStateCreateInfo colorBlendStateParams =
 		{
@@ -2806,8 +3140,8 @@ void MultisampleRenderer::initialize (Context&									context,
 			0u,															// VkPipelineColorBlendStateCreateFlags			flags;
 			false,														// VkBool32										logicOpEnable;
 			VK_LOGIC_OP_COPY,											// VkLogicOp									logicOp;
-			1u,															// deUint32										attachmentCount;
-			&m_colorBlendState,											// const VkPipelineColorBlendAttachmentState*	pAttachments;
+			attachmentCount,											// deUint32										attachmentCount;
+			attachments.data(),											// const VkPipelineColorBlendAttachmentState*	pAttachments;
 			{ 0.0f, 0.0f, 0.0f, 0.0f }									// float										blendConstants[4];
 		};
 
@@ -3207,7 +3541,7 @@ de::MovePtr<tcu::TextureLevel> MultisampleRenderer::render (void)
 
 	submitCommandsAndWait(vk, vkDevice, queue, m_cmdBuffer.get());
 
-	if (m_renderType == RENDER_TYPE_RESOLVE || m_renderType == RENDER_TYPE_DEPTHSTENCIL_ONLY)
+	if (m_renderType == RENDER_TYPE_RESOLVE || m_renderType == RENDER_TYPE_DEPTHSTENCIL_ONLY || m_renderType == RENDER_TYPE_UNUSED_ATTACHMENT)
 	{
 		return readColorAttachment(vk, vkDevice, queue, queueFamilyIndex, m_context.getDefaultAllocator(), *m_resolveImage, m_colorFormat, m_renderSize.cast<deUint32>());
 	}
@@ -3313,37 +3647,91 @@ tcu::TestCaseGroup* createMultisampleTests (tcu::TestContext& testCtx)
 			{ "min_1_0",	1.0f }
 		};
 
-		de::MovePtr<tcu::TestCaseGroup> minSampleShadingTests(new tcu::TestCaseGroup(testCtx, "min_sample_shading", ""));
-
-		for (int configNdx = 0; configNdx < DE_LENGTH_OF_ARRAY(testConfigs); configNdx++)
 		{
-			const TestConfig&				testConfig				= testConfigs[configNdx];
-			de::MovePtr<tcu::TestCaseGroup>	minShadingValueTests	(new tcu::TestCaseGroup(testCtx, testConfigs[configNdx].name, ""));
+			de::MovePtr<tcu::TestCaseGroup> minSampleShadingTests(new tcu::TestCaseGroup(testCtx, "min_sample_shading", ""));
 
-			for (int samplesNdx = 0; samplesNdx < DE_LENGTH_OF_ARRAY(samples); samplesNdx++)
+			for (int configNdx = 0; configNdx < DE_LENGTH_OF_ARRAY(testConfigs); configNdx++)
 			{
-				std::ostringstream caseName;
-				caseName << "samples_" << samples[samplesNdx];
+				const TestConfig&				testConfig				= testConfigs[configNdx];
+				de::MovePtr<tcu::TestCaseGroup>	minShadingValueTests	(new tcu::TestCaseGroup(testCtx, testConfigs[configNdx].name, ""));
 
-				de::MovePtr<tcu::TestCaseGroup> samplesTests	(new tcu::TestCaseGroup(testCtx, caseName.str().c_str(), ""));
+				for (int samplesNdx = 0; samplesNdx < DE_LENGTH_OF_ARRAY(samples); samplesNdx++)
+				{
+					std::ostringstream caseName;
+					caseName << "samples_" << samples[samplesNdx];
 
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_triangle", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_TRIANGLE, 1.0f, IMAGE_BACKING_MODE_REGULAR));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_line", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_LINE, 1.0f, IMAGE_BACKING_MODE_REGULAR));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_1px", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 1.0f, IMAGE_BACKING_MODE_REGULAR));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 3.0f, IMAGE_BACKING_MODE_REGULAR));
+					de::MovePtr<tcu::TestCaseGroup> samplesTests	(new tcu::TestCaseGroup(testCtx, caseName.str().c_str(), ""));
 
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_triangle_sparse", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_TRIANGLE, 1.0f, IMAGE_BACKING_MODE_SPARSE));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_line_sparse", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_LINE, 1.0f, IMAGE_BACKING_MODE_SPARSE));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_1px_sparse", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 1.0f, IMAGE_BACKING_MODE_SPARSE));
-				samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_sparse", "", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 3.0f, IMAGE_BACKING_MODE_SPARSE));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_triangle",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_TRIANGLE, 1.0f, IMAGE_BACKING_MODE_REGULAR));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_line",		"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_LINE, 1.0f, IMAGE_BACKING_MODE_REGULAR));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_1px",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 1.0f, IMAGE_BACKING_MODE_REGULAR));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point",		"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 3.0f, IMAGE_BACKING_MODE_REGULAR));
 
-				minShadingValueTests->addChild(samplesTests.release());
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_triangle_sparse",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_TRIANGLE, 1.0f, IMAGE_BACKING_MODE_SPARSE));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_line_sparse",		"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_LINE, 1.0f, IMAGE_BACKING_MODE_SPARSE));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_1px_sparse",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 1.0f, IMAGE_BACKING_MODE_SPARSE));
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "primitive_point_sparse",		"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_POINT, 3.0f, IMAGE_BACKING_MODE_SPARSE));
+
+					minShadingValueTests->addChild(samplesTests.release());
+				}
+
+				minSampleShadingTests->addChild(minShadingValueTests.release());
 			}
 
-			minSampleShadingTests->addChild(minShadingValueTests.release());
+			multisampleTests->addChild(minSampleShadingTests.release());
 		}
 
-		multisampleTests->addChild(minSampleShadingTests.release());
+		{
+			de::MovePtr<tcu::TestCaseGroup> minSampleShadingTests(new tcu::TestCaseGroup(testCtx, "min_sample_shading_enabled", ""));
+
+			for (int configNdx = 0; configNdx < DE_LENGTH_OF_ARRAY(testConfigs); configNdx++)
+			{
+				const TestConfig&				testConfig				= testConfigs[configNdx];
+				de::MovePtr<tcu::TestCaseGroup>	minShadingValueTests	(new tcu::TestCaseGroup(testCtx, testConfigs[configNdx].name, ""));
+
+				for (int samplesNdx = 0; samplesNdx < DE_LENGTH_OF_ARRAY(samples); samplesNdx++)
+				{
+					std::ostringstream caseName;
+					caseName << "samples_" << samples[samplesNdx];
+
+					de::MovePtr<tcu::TestCaseGroup> samplesTests	(new tcu::TestCaseGroup(testCtx, caseName.str().c_str(), ""));
+
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "quad",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_QUAD, 1.0f, IMAGE_BACKING_MODE_REGULAR, true));
+
+					minShadingValueTests->addChild(samplesTests.release());
+				}
+
+				minSampleShadingTests->addChild(minShadingValueTests.release());
+			}
+
+			multisampleTests->addChild(minSampleShadingTests.release());
+		}
+
+		{
+			de::MovePtr<tcu::TestCaseGroup> minSampleShadingTests(new tcu::TestCaseGroup(testCtx, "min_sample_shading_disabled", ""));
+
+			for (int configNdx = 0; configNdx < DE_LENGTH_OF_ARRAY(testConfigs); configNdx++)
+			{
+				const TestConfig&				testConfig				= testConfigs[configNdx];
+				de::MovePtr<tcu::TestCaseGroup>	minShadingValueTests	(new tcu::TestCaseGroup(testCtx, testConfigs[configNdx].name, ""));
+
+				for (int samplesNdx = 0; samplesNdx < DE_LENGTH_OF_ARRAY(samples); samplesNdx++)
+				{
+					std::ostringstream caseName;
+					caseName << "samples_" << samples[samplesNdx];
+
+					de::MovePtr<tcu::TestCaseGroup> samplesTests	(new tcu::TestCaseGroup(testCtx, caseName.str().c_str(), ""));
+
+					samplesTests->addChild(new MinSampleShadingTest(testCtx, "quad",	"", samples[samplesNdx], testConfig.minSampleShading, GEOMETRY_TYPE_OPAQUE_QUAD, 1.0f, IMAGE_BACKING_MODE_REGULAR, false));
+
+					minShadingValueTests->addChild(samplesTests.release());
+				}
+
+				minSampleShadingTests->addChild(minShadingValueTests.release());
+			}
+
+			multisampleTests->addChild(minSampleShadingTests.release());
+		}
 	}
 
 	// SampleMask tests
@@ -3463,6 +3851,28 @@ tcu::TestCaseGroup* createMultisampleTests (tcu::TestContext& testCtx)
 		multisampleTests->addChild(alphaToCoverageNoColorAttachmentTests.release());
 	}
 
+	// AlphaToCoverageEnable with unused color attachment:
+	// Set color output at location 0 as unused, but use the alpha write to control coverage for rendering to color buffer at location 1.
+	{
+		de::MovePtr<tcu::TestCaseGroup> alphaToCoverageColorUnusedAttachmentTests (new tcu::TestCaseGroup(testCtx, "alpha_to_coverage_unused_attachment", ""));
+
+		for (int samplesNdx = 0; samplesNdx < DE_LENGTH_OF_ARRAY(samples); samplesNdx++)
+		{
+			std::ostringstream caseName;
+			caseName << "samples_" << samples[samplesNdx];
+
+			de::MovePtr<tcu::TestCaseGroup> samplesTests	(new tcu::TestCaseGroup(testCtx, caseName.str().c_str(), ""));
+
+			samplesTests->addChild(new AlphaToCoverageColorUnusedAttachmentTest(testCtx, "alpha_opaque", "", samples[samplesNdx], GEOMETRY_TYPE_OPAQUE_QUAD, IMAGE_BACKING_MODE_REGULAR));
+			samplesTests->addChild(new AlphaToCoverageColorUnusedAttachmentTest(testCtx, "alpha_opaque_sparse", "", samples[samplesNdx], GEOMETRY_TYPE_OPAQUE_QUAD, IMAGE_BACKING_MODE_SPARSE));
+			samplesTests->addChild(new AlphaToCoverageColorUnusedAttachmentTest(testCtx, "alpha_invisible", "", samples[samplesNdx], GEOMETRY_TYPE_INVISIBLE_QUAD, IMAGE_BACKING_MODE_REGULAR));
+			samplesTests->addChild(new AlphaToCoverageColorUnusedAttachmentTest(testCtx, "alpha_invisible_sparse", "", samples[samplesNdx], GEOMETRY_TYPE_INVISIBLE_QUAD, IMAGE_BACKING_MODE_SPARSE));
+
+			alphaToCoverageColorUnusedAttachmentTests->addChild(samplesTests.release());
+		}
+		multisampleTests->addChild(alphaToCoverageColorUnusedAttachmentTests.release());
+	}
+
 	// Sampling from a multisampled image texture (texelFetch)
 	{
 		multisampleTests->addChild(createMultisampleSampledImageTests(testCtx));
@@ -3476,6 +3886,12 @@ tcu::TestCaseGroup* createMultisampleTests (tcu::TestContext& testCtx)
 	// VK_EXT_sample_locations
 	{
 		multisampleTests->addChild(createMultisampleSampleLocationsExtTests(testCtx));
+	}
+
+	// VK_AMD_mixed_attachment samples and VK_AMD_shader_fragment_mask
+	{
+		multisampleTests->addChild(createMultisampleMixedAttachmentSamplesTests(testCtx));
+		multisampleTests->addChild(createMultisampleShaderFragmentMaskTests(testCtx));
 	}
 
 	// Sample mask with and without vk_ext_post_depth_coverage
