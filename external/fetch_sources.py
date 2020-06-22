@@ -328,9 +328,9 @@ PACKAGES = [
 		"f8bf11a0253a32375c32cad92c841237b96696c0",
 		"spirv-headers"),
 	GitRepo(
-		"https://github.com/google/amber.git",
+		"https://github.com/cdotstout/amber.git",
 		None,
-		"0556811aeaad846f4bacbbd03e05e61fbfe1e545",
+		"vulkan-cts-1.2.1",
 		"amber"),
 ]
 

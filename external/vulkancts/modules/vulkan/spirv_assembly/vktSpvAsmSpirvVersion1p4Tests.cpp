@@ -24,18 +24,14 @@
 
 #include <string>
 #include <vector>
-#ifdef USE_AMBER
 #include <amber/amber.h>
-#endif
 
 #include "tcuDefs.hpp"
 
 #include "vkDefs.hpp"
 #include "vktTestGroupUtil.hpp"
 #include "vktTestCase.hpp"
-#ifdef USE_AMBER
 #include "vktAmberTestCase.hpp"
-#endif
 #include "vktSpvAsmSpirvVersion1p4Tests.hpp"
 #include "vktTestGroupUtil.hpp"
 
@@ -75,7 +71,6 @@ struct CaseGroup
 
 void addTestsForAmberFiles (tcu::TestCaseGroup* tests, CaseGroup group)
 {
-#ifdef USE_AMBER
 	tcu::TestContext& testCtx = tests->getTestContext();
 	const std::string data_dir(group.data_dir);
 	const std::string subdir(group.subdir);
@@ -117,7 +112,6 @@ void addTestsForAmberFiles (tcu::TestCaseGroup* tests, CaseGroup group)
 		testCase->setSpirVAsmBuildOptions(asm_options);
 		tests->addChild(testCase);
 	}
-#endif
 }
 
 } // anonymous
