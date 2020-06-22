@@ -1,3 +1,4 @@
+<<<<<<< HEAD   (910ffd [alln][fdio] Move //zircon/system/ulib/fdio to //sdk/lib/fdi)
 #ifndef VULKAN_H_
 #define VULKAN_H_ 1
 
@@ -8595,3 +8596,5 @@ VKAPI_ATTR VkResult VKAPI_CALL vkGetSemaphoreZirconHandleFUCHSIA(
 #endif
 
 #endif
+=======
+>>>>>>> BRANCH (e16599 Fixes advanced blending tests support check)

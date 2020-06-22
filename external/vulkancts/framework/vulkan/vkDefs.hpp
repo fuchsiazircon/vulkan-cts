@@ -107,6 +107,8 @@ enum SpirvVersion
 	SPIRV_VERSION_1_1	= 1,	//!< SPIR-V 1.1
 	SPIRV_VERSION_1_2	= 2,	//!< SPIR-V 1.2
 	SPIRV_VERSION_1_3	= 3,	//!< SPIR-V 1.3
+	SPIRV_VERSION_1_4	= 4,	//!< SPIR-V 1.4
+	SPIRV_VERSION_1_5	= 5,	//!< SPIR-V 1.5
 
 	SPIRV_VERSION_LAST
 };
@@ -127,7 +129,6 @@ enum Type
 	TYPE_XLIB = 0,
 	TYPE_XCB,
 	TYPE_WAYLAND,
-	TYPE_MIR,
 	TYPE_ANDROID,
 	TYPE_WIN32,
 	TYPE_MACOS,
@@ -167,6 +168,11 @@ typedef VKAPI_ATTR VkBool32	(VKAPI_CALL* PFN_vkDebugReportCallbackEXT)			(VkDebu
 																				 const char*				pLayerPrefix,
 																				 const char*				pMessage,
 																				 void*						pUserData);
+
+typedef VKAPI_ATTR VkBool32 (VKAPI_CALL *PFN_vkDebugUtilsMessengerCallbackEXT)	(VkDebugUtilsMessageSeverityFlagBitsEXT				messageSeverity,
+																				 VkDebugUtilsMessageTypeFlagsEXT					messageTypes,
+																				 const struct VkDebugUtilsMessengerCallbackDataEXT*	pCallbackData,
+																				 void*												pUserData);
 
 #include "vkStructTypes.inl"
 
