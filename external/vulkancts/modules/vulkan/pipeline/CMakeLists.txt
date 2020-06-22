@@ -105,7 +105,7 @@ set(DEQP_VK_PIPELINE_LIBS
 	tcutil
 	vkutil
 	referencerenderer
-	#libamber - Fuchsia removed
+	libamber
 	)
 
 PCH(DEQP_VK_PIPELINE_SRCS ../pch.cpp)

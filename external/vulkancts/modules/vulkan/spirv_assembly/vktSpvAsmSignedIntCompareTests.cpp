@@ -25,9 +25,7 @@
 #include <string>
 
 #include "vktTestGroupUtil.hpp"
-#ifdef USE_AMBER
 #include "vktAmberTestCase.hpp"
-#endif
 
 #include "vktSpvAsmSignedIntCompareTests.hpp"
 
@@ -40,7 +38,6 @@ namespace
 
 void createSignedIntCompareTests (tcu::TestCaseGroup* tests, const char* data_dir)
 {
-#ifdef USE_AMBER
 	tcu::TestContext& testCtx = tests->getTestContext();
 
 	// Shader test files are saved in <path>/external/vulkancts/data/vulkan/amber/<data_dir>/<basename>.amber
@@ -65,7 +62,6 @@ void createSignedIntCompareTests (tcu::TestCaseGroup* tests, const char* data_di
 
 		tests->addChild(testCase);
 	}
-#endif
 }
 
 } // anonymous

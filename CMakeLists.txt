@@ -98,8 +98,8 @@ endif()
 include_directories(${SPIRV_INCLUDE_PATH})
 
 # Amber
-#add_subdirectory(external/amber)
-#include_directories(external/amber)
+add_subdirectory(external/amber)
+include_directories(external/amber)
 
 # RenderDoc API
 include_directories(external/renderdoc/src)
