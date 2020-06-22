@@ -4251,7 +4251,6 @@ void createRasterizationTests (tcu::TestCaseGroup* rasterizationTests)
 		}
 	}
 
-#ifdef USE_AMBER
 	// .provoking_vertex
 	{
 		tcu::TestCaseGroup* const	provokingVertex		= new tcu::TestCaseGroup(testCtx, "provoking_vertex", "Test provoking vertex");
@@ -4285,7 +4284,6 @@ void createRasterizationTests (tcu::TestCaseGroup* rasterizationTests)
 			provokingVertex->addChild(testCase);
 		}
 	}
-#endif
 }
 
 } // anonymous

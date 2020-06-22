@@ -11,7 +11,7 @@ set(DEQP_VK_RASTERIZATION_SRCS
 set(DEQP_VK_RASTERIZATION_LIBS
 	tcutil
 	vkutil
-	#libamber - Fuchsia removed
+	libamber
 	)
 
 include_directories("../../../../../external/amber/src/include")
