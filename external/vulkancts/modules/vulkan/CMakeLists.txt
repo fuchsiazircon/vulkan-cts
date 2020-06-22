@@ -34,7 +34,7 @@ add_subdirectory(protected_memory)
 add_subdirectory(memory_model)
 add_subdirectory(transform_feedback)
 add_subdirectory(util)
-#add_subdirectory(amber) - removed on Fuchsia
+add_subdirectory(amber)
 add_subdirectory(imageless_framebuffer)
 add_subdirectory(descriptor_indexing)
 add_subdirectory(fragment_shader_interlock)
@@ -74,7 +74,7 @@ include_directories(
 	memory_model
 	transform_feedback
 	util
-	#amber - removed on Fuchsia
+	amber
 	imageless_framebuffer
 	descriptor_indexing
 	fragment_shader_interlock
@@ -134,7 +134,7 @@ set(DEQP_VK_LIBS
 	deqp-vk-ycbcr
 	deqp-vk-protected-memory
 	deqp-vk-memory-model
-	#deqp-vk-amber - removed on Fuchsia
+	deqp-vk-amber
 	deqp-vk-imageless-framebuffer
 	deqp-vk-transform-feedback
 	deqp-vk-descriptor-indexing
