@@ -27,6 +27,7 @@
 #include "tcuApp.hpp"
 #include "tcuResource.hpp"
 #include "tcuTestLog.hpp"
+#include "tcuTestSessionExecutor.hpp"
 #include "deUniquePtr.hpp"
 
 #include <cstdio>
@@ -40,6 +41,7 @@ int main (int argc, char** argv)
 	// Set stdout to line-buffered mode (will be fully buffered by default if stdout is pipe).
 	setvbuf(stdout, DE_NULL, _IOLBF, 4*1024);
 #endif
+	int result = 0;
 
 	try
 	{
@@ -59,11 +61,17 @@ int main (int argc, char** argv)
 			if (!app->iterate())
 				break;
 		}
+		fprintf(stderr, "After iterate\n");
+		if (cmdLine.getRunMode() == tcu::RUNMODE_EXECUTE) {
+			if (app->getResult().numFailed > 0)
+			{
+				result = 1;
+			}
+		}
 	}
 	catch (const std::exception& e)
 	{
 		tcu::die("%s", e.what());
 	}
-
-	return 0;
+	return result;
 }
