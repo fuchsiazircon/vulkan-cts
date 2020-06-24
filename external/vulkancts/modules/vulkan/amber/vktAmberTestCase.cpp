@@ -23,9 +23,11 @@
  *//*--------------------------------------------------------------------*/
 
 #include <amber/amber.h>
+#include "amber/recipe.h"
 
 #include <iostream>
 
+#include "deDefs.hpp"
 #include "deUniquePtr.hpp"
 #include "deFilePath.hpp"
 #include "vktTestCaseUtil.hpp"
@@ -34,16 +36,20 @@
 #include "vktAmberHelper.hpp"
 #include "tcuResource.hpp"
 #include "tcuTestLog.hpp"
+#include "vkSpirVProgram.hpp"
 
 namespace vkt
 {
 namespace cts_amber
 {
 
-AmberTestCase::AmberTestCase (tcu::TestContext& testCtx,
-							  const char*		name,
-							  const char*		description)
-	: TestCase(testCtx, name, description)
+AmberTestCase::AmberTestCase (tcu::TestContext&		testCtx,
+							  const char*			name,
+							  const char*			description,
+							  const std::string&	readFilename)
+	: TestCase(testCtx, name, description),
+	  m_recipe(DE_NULL),
+	  m_readFilename(readFilename)
 {
 }
 
@@ -57,13 +63,105 @@ TestInstance* AmberTestCase::createInstance(Context& ctx) const
 	return new AmberTestInstance(ctx, m_recipe);
 }
 
-bool AmberTestCase::parse(const char* category, const char* filename)
+static amber::EngineConfig* createEngineConfig(Context& ctx)
 {
-	std::string readFilename("vulkan/amber/");
-	readFilename.append(category);
-	readFilename.append("/");
-	readFilename.append(filename);
+	amber::EngineConfig*	vkConfig = GetVulkanConfig(ctx.getInstance(),
+			ctx.getPhysicalDevice(), ctx.getDevice(), &ctx.getDeviceFeatures(),
+			&ctx.getDeviceFeatures2(), ctx.getInstanceExtensions(),
+			ctx.getDeviceExtensions(), ctx.getUniversalQueueFamilyIndex(),
+			ctx.getUniversalQueue(), ctx.getInstanceProcAddr());
 
+	return vkConfig;
+}
+
+// Returns true if the given feature is supported by the device.
+// Throws an internal error If the feature is not recognized at all.
+static bool isFeatureSupported(const vkt::Context& ctx, const std::string& feature)
+{
+	if (feature == "Features.shaderInt16")
+		return ctx.getDeviceFeatures().shaderInt16;
+	if (feature == "Features.shaderInt64")
+		return ctx.getDeviceFeatures().shaderInt64;
+	if (feature == "Features.tessellationShader")
+		return ctx.getDeviceFeatures().tessellationShader;
+	if (feature == "Features.geometryShader")
+		return ctx.getDeviceFeatures().geometryShader;
+	if (feature == "Features.vertexPipelineStoresAndAtomics")
+		return ctx.getDeviceFeatures().vertexPipelineStoresAndAtomics;
+	if (feature == "VariablePointerFeatures.variablePointersStorageBuffer")
+		return ctx.getVariablePointersFeatures().variablePointersStorageBuffer;
+	if (feature == "VariablePointerFeatures.variablePointers")
+		return ctx.getVariablePointersFeatures().variablePointers;
+
+	std::string message = std::string("Unexpected feature name: ") + feature;
+	TCU_THROW(InternalError, message.c_str());
+}
+
+void AmberTestCase::delayedInit(void)
+{
+	// Make sure the input can be parsed before we use it.
+	if (!parse(m_readFilename))
+	{
+		std::string message = "Failed to parse Amber file: " + m_readFilename;
+		TCU_THROW(InternalError, message.c_str());
+	}
+}
+
+void AmberTestCase::checkSupport(Context& ctx) const
+{
+	// Check for instance and device extensions as declared by the test code.
+	if (m_required_extensions.size())
+	{
+		std::set<std::string> device_extensions(ctx.getDeviceExtensions().begin(),
+												ctx.getDeviceExtensions().end());
+		std::set<std::string> instance_extensions(ctx.getInstanceExtensions().begin(),
+												  ctx.getInstanceExtensions().end());
+		std::string missing;
+		for (std::set<std::string>::iterator iter = m_required_extensions.begin();
+			 iter != m_required_extensions.end();
+			 ++iter)
+		{
+			const std::string extension = *iter;
+			if ((device_extensions.count(extension) == 0) &&
+				(instance_extensions.count(extension) == 0))
+			{
+				missing += " " + extension;
+			}
+		}
+		if (missing.size() > 0)
+		{
+			std::string message("Test requires unsupported extensions:");
+			message += missing;
+			TCU_THROW(NotSupportedError, message.c_str());
+		}
+	}
+
+	// Check for required features.  Do this after extensions are checked because
+	// some feature checks are only valid when corresponding extensions are enabled.
+	if (m_required_features.size())
+	{
+		std::string missing;
+		for (std::set<std::string>::iterator iter = m_required_features.begin();
+			 iter != m_required_features.end();
+			 ++iter)
+		{
+			const std::string feature = *iter;
+			if (!isFeatureSupported(ctx, feature))
+			{
+				missing += " " + feature;
+			}
+		}
+		if (missing.size() > 0)
+		{
+			std::string message("Test requires unsupported features:");
+			message += missing;
+			TCU_THROW(NotSupportedError, message.c_str());
+		}
+	}
+}
+
+bool AmberTestCase::parse(const std::string& readFilename)
+{
 	std::string script = ShaderSourceProvider::getSource(m_testCtx.getArchive(), readFilename.c_str());
 	if (script.empty())
 		return false;
@@ -72,6 +170,9 @@ bool AmberTestCase::parse(const char* category, const char* filename)
 
 	amber::Amber am;
 	amber::Result r = am.Parse(script, m_recipe);
+
+	m_recipe->SetFenceTimeout(1000 * 60 * 10); // 10 minutes
+
 	if (!r.IsSuccess())
 	{
 		getTestContext().getLog()
@@ -102,7 +203,7 @@ void AmberTestCase::initPrograms(vk::SourceCollections& programCollection) const
 
 		if (shader.format == amber::kShaderFormatSpirvAsm)
 		{
-			programCollection.spirvAsmSources.add(shader.shader_name) << shader.shader_source;
+			programCollection.spirvAsmSources.add(shader.shader_name) << shader.shader_source << m_asm_options;
 		}
 		else if (shader.format == amber::kShaderFormatGlsl)
 		{
@@ -152,7 +253,28 @@ void AmberTestCase::initPrograms(vk::SourceCollections& programCollection) const
 
 tcu::TestStatus AmberTestInstance::iterate (void)
 {
-	amber::ShaderMap shaderMap;
+	amber::Amber		am;
+	amber::Options		amber_options;
+	amber::ShaderMap	shaderMap;
+	amber::Result		r;
+
+	amber_options.engine			= amber::kEngineTypeVulkan;
+	amber_options.config			= createEngineConfig(m_context);
+	amber_options.delegate			= DE_NULL;
+	amber_options.execution_type	= amber::ExecutionType::kExecute;
+
+	// Check for extensions as declared by the Amber script itself.  Throw an internal
+	// error if that's more demanding.
+	r = am.AreAllRequirementsSupported(m_recipe, &amber_options);
+	if (!r.IsSuccess())
+	{
+		// dEQP does not to rely on external code to determine whether
+		// a test is supported.  So throw an internal error here instead
+		// of a NotSupportedError.  If an Amber test is not supported, then
+		// you must override this method and throw a NotSupported exception
+		// before reach here.
+		TCU_THROW(InternalError, r.Error().c_str());
+	}
 
 	std::vector<amber::ShaderInfo> shaders = m_recipe->GetShaderInfo();
 	for (size_t i = 0; i < shaders.size(); ++i)
@@ -173,20 +295,7 @@ tcu::TestStatus AmberTestInstance::iterate (void)
 		shaderMap[shader.shader_name] = data;
 	}
 
-	amber::EngineConfig*	vkConfig = GetVulkanConfig(m_context.getInstance(),
-			m_context.getPhysicalDevice(), m_context.getDevice(), &m_context.getDeviceFeatures(),
-			&m_context.getDeviceFeatures2(), m_context.getInstanceExtensions(),
-			m_context.getDeviceExtensions(), m_context.getUniversalQueueFamilyIndex(),
-			m_context.getUniversalQueue(), m_context.getInstanceProcAddr());
-
-	amber::Amber						am;
-	amber::Options						amber_options;
-	amber_options.engine				= amber::kEngineTypeVulkan;
-	amber_options.config				= vkConfig;
-	amber_options.delegate				= DE_NULL;
-	amber_options.pipeline_create_only	= false;
-
-	amber::Result r = am.ExecuteWithShaderData(m_recipe, &amber_options, shaderMap);
+	r = am.ExecuteWithShaderData(m_recipe, &amber_options, shaderMap);
 	if (!r.IsSuccess()) {
 		m_context.getTestContext().getLog()
 			<< tcu::TestLog::Message
@@ -195,9 +304,22 @@ tcu::TestStatus AmberTestInstance::iterate (void)
 			<< tcu::TestLog::EndMessage;
 	}
 
-	delete vkConfig;
+	delete amber_options.config;
 
 	return r.IsSuccess() ? tcu::TestStatus::pass("Pass") :tcu::TestStatus::fail("Fail");
+}
+
+void AmberTestCase::setSpirVAsmBuildOptions(const vk::SpirVAsmBuildOptions& asm_options)
+{
+	m_asm_options = asm_options;
+}
+
+void AmberTestCase::addRequirement(const std::string& requirement)
+{
+	if (requirement.find(".") != std::string::npos)
+		m_required_features.insert(requirement);
+	else
+		m_required_extensions.insert(requirement);
 }
 
 } // cts_amber
