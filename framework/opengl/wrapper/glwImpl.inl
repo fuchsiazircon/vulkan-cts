@@ -1,7 +1,7 @@
 /* WARNING: This is auto-generated file. Do not modify, since changes will
  * be lost! Modify the generating script instead.
  *
- * Generated from Khronos GL API description (gl.xml) revision b7aee529f02340247e45621e9dbd054817d39c71.
+ * Generated from Khronos GL API description (gl.xml) revision 9d534f9312e56c72df763207e449c6719576fd54.
  */
 
 void glwActiveShaderProgram (GLuint pipeline, GLuint program)
@@ -1738,6 +1738,14 @@ void glwFramebufferTexture2D (GLenum target, GLenum attachment, GLenum textarget
 	if (!gl)
 		return;
 	gl->framebufferTexture2D(target, attachment, textarget, texture, level);
+}
+
+void glwFramebufferTexture2DMultisampleEXT (GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLsizei samples)
+{
+	const glw::Functions* gl = glw::getCurrentThreadFunctions();
+	if (!gl)
+		return;
+	gl->framebufferTexture2DMultisampleEXT(target, attachment, textarget, texture, level, samples);
 }
 
 void glwFramebufferTexture3D (GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLint zoffset)
@@ -5146,6 +5154,14 @@ void glwRenderbufferStorageMultisample (GLenum target, GLsizei samples, GLenum i
 	if (!gl)
 		return;
 	gl->renderbufferStorageMultisample(target, samples, internalformat, width, height);
+}
+
+void glwRenderbufferStorageMultisampleEXT (GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height)
+{
+	const glw::Functions* gl = glw::getCurrentThreadFunctions();
+	if (!gl)
+		return;
+	gl->renderbufferStorageMultisampleEXT(target, samples, internalformat, width, height);
 }
 
 void glwResumeTransformFeedback (void)

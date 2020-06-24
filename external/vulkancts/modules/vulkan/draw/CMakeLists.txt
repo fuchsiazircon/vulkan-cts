@@ -19,6 +19,8 @@ set(DEQP_VK_DRAW_SRCS
 	vktDrawShaderViewportIndexTests.cpp
 	vktDrawSimpleTest.hpp
 	vktDrawSimpleTest.cpp
+	vktDrawConcurrentTests.hpp
+	vktDrawConcurrentTests.cpp
 	vktDrawNegativeViewportHeightTests.hpp
 	vktDrawNegativeViewportHeightTests.cpp
 	vktDrawBaseClass.hpp
@@ -36,6 +38,10 @@ set(DEQP_VK_DRAW_SRCS
 	vktDrawDifferingInterpolationTests.cpp
 	vktDrawScissorTests.hpp
 	vktDrawScissorTests.cpp
+	vktDrawMultipleInterpolationTests.hpp
+	vktDrawMultipleInterpolationTests.cpp
+	vktDrawDiscardRectanglesTests.hpp
+	vktDrawDiscardRectanglesTests.cpp
 )
 
 set(DEQP_VK_DRAW_LIBS
