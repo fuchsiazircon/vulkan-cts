@@ -13,6 +13,7 @@
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/tmp/TestResults.qpa",
+	    "--deqp-archive-dir=/pkg/data",
             "--deqp-log-flush=disable"
         ],
         "binary": "test/vulkan-cts-zircon"
