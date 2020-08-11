@@ -31,6 +31,7 @@ package("vulkan-cts-split") {
   testonly = true
   deps = [
     "..:copy",
+    "..:strip",
     "..:vulkan_cts_build_id",
   ]
   tests = [
@@ -7441,7 +7442,5 @@ package("vulkan-cts-split") {
 
 group("split-cts") {
   testonly = true
-  deps = [
-    ":vulkan-cts-split",
-  ]
+  deps = [ ":vulkan-cts-split" ]
 }

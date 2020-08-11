@@ -7,40 +7,63 @@ import("//build/package.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
 import("resources.gni")
 
-action("build") {
-  script = "build.sh"
-  args = [
-    rebase_path(root_out_dir),
-    current_cpu,
-    host_cpu,
-    host_os,
-  ]
-  deps = [
-    "//sdk:zircon_sysroot_export",
-    "//sdk/lib/fdio:fdio_sdk",
-    "//src/lib/vulkan",
-  ]
+# Only have a copy of the action in one toolchain to ensure we don't do build multiple times for no reason.
+if (current_toolchain == target_toolchain) {
+  action("build") {
+    script = "build.sh"
+    args = [
+      rebase_path(root_out_dir),
+      current_cpu,
+      host_cpu,
+      host_os,
+    ]
+    deps = [
+      "//build/unification/lib/sysroot",
+      "//sdk:zircon_sysroot_export",
+      "//sdk/lib/fdio:fdio_sdk",
+      "//src/lib/vulkan",
+    ]
 
-  depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
-  outputs = [
-    "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
-    "$root_out_dir/build-vulkancts/executor/executor",
-    "$root_out_dir/build-vulkancts/execserver/execserver",
-    "$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml",
-  ]
-}
+    depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
+    outputs = [
+      "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
+      "$root_out_dir/build-vulkancts/executor/executor",
+      "$root_out_dir/build-vulkancts/execserver/execserver",
+      "$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml",
+    ]
+  }
 
-copy("copy") {
-  sources = [
-    "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
-  ]
-  outputs = [ "$root_build_dir/vulkan-cts" ]
-  deps = [ ":build" ]
-}
+  copy("copy") {
+    sources = [
+      "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
+    ]
+    outputs = [ "$root_build_dir/exe.unstripped/vulkan-cts" ]
+    deps = [ ":build" ]
+  }
 
-build_id_entry("vulkan_cts_build_id") {
-  deps = [ ":copy" ]
-  debug = "$root_build_dir/vulkan-cts"
+  action("strip") {
+    script = "//prebuilt/third_party/clang/${host_platform}/bin/llvm-objcopy"
+
+    args = [
+      "--strip-sections",
+      "build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
+      "vulkan-cts",
+    ]
+    outputs = [ "$root_build_dir/vulkan-cts" ]
+    sources = [
+      "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
+    ]
+    deps = [ ":build" ]
+  }
+
+  build_id_entry("vulkan_cts_build_id") {
+    deps = [
+      ":copy",
+      ":strip",
+    ]
+    debug = "$root_build_dir/exe.unstripped/vulkan-cts"
+    stripped = "$root_build_dir/vulkan-cts"
+  }
 }
 
 build_id_entry("executor_build_id") {
@@ -82,6 +105,7 @@ package("vulkan-cts-unified") {
   package_name = "vulkan-cts"
   deps = [
     ":copy",
+    ":strip",
     ":vulkan_cts_build_id",
   ]
   tests = [
@@ -109,6 +133,7 @@ package("vulkan-cts-zircon") {
   testonly = true
   deps = [
     ":copy",
+    ":strip",
     ":vulkan_cts_build_id",
   ]
   tests = [
