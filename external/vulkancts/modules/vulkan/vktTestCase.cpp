@@ -69,6 +69,7 @@ vector<string> filterExtensions (const vector<VkExtensionProperties>& extensions
 		"VK_AMD_mixed_attachment_samples",
 		"VK_AMD_shader_fragment_mask",
 		"VK_AMD_buffer_marker",
+		"VK_FUCHSIA_",
 	};
 
 	for (size_t extNdx = 0; extNdx < extensions.size(); extNdx++)
