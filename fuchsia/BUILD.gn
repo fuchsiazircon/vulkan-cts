@@ -81,8 +81,9 @@ build_id_entry("execserver_build_id") {
 # that the Vulkan CTS will not be run in the general test pipeline;
 # the label will be keyed on so that the suite may be run in a special
 # builder.
-labeled_magma_hardware_envs = []
-foreach(env, magma_hardware_envs) {
+hardware_envs = magma_hardware_envs + [ aemu_env ]
+labeled_hardware_envs = []
+foreach(env, hardware_envs) {
   labeled_env = {
   }  # Clear from previous iteration.
   labeled_env = {
@@ -93,7 +94,7 @@ foreach(env, magma_hardware_envs) {
       tags = [ "vulkan-cts" ]
     }
   }
-  labeled_magma_hardware_envs += [ labeled_env ]
+  labeled_hardware_envs += [ labeled_env ]
 }
 
 # To run on device: run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts.cmx
@@ -111,7 +112,7 @@ package("vulkan-cts-unified") {
   tests = [
     {
       name = "vulkan-cts"
-      environments = labeled_magma_hardware_envs
+      environments = labeled_hardware_envs
     },
   ]
 
@@ -140,7 +141,7 @@ package("vulkan-cts-zircon") {
     {
       name = "vulkan-cts"
       dest = "vulkan-cts-zircon"
-      environments = labeled_magma_hardware_envs
+      environments = labeled_hardware_envs
     },
   ]
 
