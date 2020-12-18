@@ -1,4 +1,3 @@
-
 {
     "facets": {
         "fuchsia.test": {
@@ -17,20 +16,20 @@
             "--deqp-log-filename=/data/TestResults.qpa",
             "--deqp-log-flush=disable"
         ],
-        "binary": "test/vulkan-cts-398"
+        "binary": "test/vulkan-cts"
     },
     "sandbox": {
         "dev": [
             "class/framebuffer"
         ],
         "features": [
-            "vulkan",
-            "isolated-persistent-storage"
+            "isolated-persistent-storage",
+            "vulkan"
         ],
         "services": [
+            "fuchsia.logger.LogSink",
             "fuchsia.sysmem.Allocator",
             "fuchsia.tracing.provider.Registry",
-            "fuchsia.logger.LogSink",
             "fuchsia.vulkan.loader.Loader"
         ]
     }

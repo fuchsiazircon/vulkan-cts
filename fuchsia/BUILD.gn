@@ -5,6 +5,7 @@
 import("//build/build_id.gni")
 import("//build/package.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
+import("//src/sys/build/fuchsia_test_package.gni")
 import("resources.gni")
 
 # Only have a copy of the action in one toolchain to ensure we don't do build multiple times for no reason.
@@ -17,6 +18,7 @@ if (current_toolchain == target_toolchain) {
       host_cpu,
       host_os,
     ]
+
     # This action writes to many files in the build-vulkancts directory. In addition, CMake reads
     # from a ton of files everywhere on the system.
     # TODO(fxbug.dev/71971): Fix.
@@ -100,61 +102,35 @@ foreach(env, hardware_envs) {
   labeled_hardware_envs += [ labeled_env ]
 }
 
-# To run on device: run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts.cmx
-# The following command line args are provided by the cmx:
-# --deqp-caselist-file=/pkg/data/vk-default-1.1.3.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
-# To run the 1.0.2 CTS: "run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts-1.0.2.cmx"
-package("vulkan-cts-unified") {
-  testonly = true
-  package_name = "vulkan-cts"
-  deps = [
-    ":copy",
-    ":strip",
-    ":vulkan_cts_build_id",
-  ]
-  tests = [
-    {
-      name = "vulkan-cts"
-      environments = labeled_hardware_envs
-    },
-  ]
+# C++ binaries implicitly use a set of shared libraries like ld.so.1. Adding them as deps to the
+# resource allows the fuchsia_package to discover and package them. This list is mainly assembled
+# from the variant_target template in //build/config/BUILDCONFIG.gn.
+cpp_binary_deps = [
+  "//build/toolchain/runtime:shared-libc++-deps",
+  "//build/unification/lib/sysroot:sysroot",
+  "//sdk/lib/fdio",
+  "//src/zircon/lib/zircon",
+  "//zircon/public/sysroot:cpp_binary_deps",
+  "//zircon/public/sysroot:crt1_deps",
+]
 
-  meta = [
-    {
-      path = rebase_path("meta/vulkan-cts.cmx")
-      dest = "vulkan-cts.cmx"
-    },
-    {
-      path = rebase_path("meta/vulkan-cts-no-args.cmx")
-      dest = "vulkan-cts-no-args.cmx"
-    },
-  ]
-  resources = cts_resources
+resource("vulkan-cts-executable") {
+  deps = [ ":strip" ]
+  data_deps = [ "//src/lib/vulkan" ] + cpp_binary_deps
+
+  sources = [ "$root_build_dir/vulkan-cts" ]
+  outputs = [ "test/vulkan-cts" ]
 }
 
-# Run zircon-specific handle tests
-package("vulkan-cts-zircon") {
-  testonly = true
-  deps = [
-    ":copy",
-    ":strip",
-    ":vulkan_cts_build_id",
-  ]
-  tests = [
-    {
-      name = "vulkan-cts"
-      dest = "vulkan-cts-zircon"
-      environments = labeled_hardware_envs
-    },
-  ]
+resource_group("cts-resources") {
+  files = cts_resources
+}
 
-  meta = [
-    {
-      path = rebase_path("meta/vulkan-cts-zircon.cmx")
-      dest = "vulkan-cts-zircon.cmx"
-    },
+group("cts-deps") {
+  deps = [
+    ":cts-resources",
+    ":vulkan-cts-executable",
   ]
-  resources = cts_resources
 }
 
 group("vulkan-cts") {
@@ -173,78 +149,48 @@ group("vulkan-cts") {
   }
 }
 
-# To run on device:
-# run vulkan-cts-executor --start-server=/pkg/bin/execserver --testset=dEQP-VK.* --caselistdir=/pkg/data/cases --out=/data/TestLog.qpa --info=/data/infolog.txt --binaryname=/pkg/bin/deqp-vk --workdir=/data
-# Note: the list of cases may include tests that aren't in vk-default.txt "mustpass".
-package("vulkan-cts-executor") {
-  deps = [
-    ":build",
-    ":execserver_build_id",
-    ":executor_build_id",
-    ":vulkan_cts_build_id",
-  ]
-
-  binaries = [
-    {
-      name = "executor"
-      source = "$root_out_dir/build-vulkancts/executor/executor"
-    },
-    {
-      name = "deqp-vk"
-      source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
-    },
-    {
-      name = "execserver"
-      source = "$root_out_dir/build-vulkancts/execserver/execserver"
-    },
-  ]
-  meta = [
-    {
-      path = rebase_path("meta/vulkan-cts-executor.cmx")
-      dest = "vulkan-cts-executor.cmx"
-    },
-  ]
-  resources = cts_resources
+# To run on device: run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts.cmx
+# The following command line args are provided by the cmx:
+# --deqp-caselist-file=/pkg/data/vk-default-1.1.3.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
+fuchsia_component("vulkan-cts-component") {
+  component_name = "vulkan-cts"
+  testonly = true
+  manifest = "meta/vulkan-cts.cmx"
+  deps = [ ":cts-deps" ]
 }
 
-# On device:
-# run vulkan-cts-execserver
-# Run on host:
-# executor/executor --connect=192.168.42.80 --testset=dEQP-VK.* --caselistdir=cases/ --binaryname=/pkg/bin/deqp-vk --workdir=/data --cmdline="--deqp-log-images=disable --deqp-log-shader-sources=disable"
-# Note: the list of cases may include tests that aren't in vk-default.txt "mustpass".
-package("vulkan-cts-execserver") {
-  deps = [
-    ":build",
-    ":execserver_build_id",
-    ":executor_build_id",
-    ":vulkan_cts_build_id",
-  ]
+fuchsia_component("vulkan-cts-zircon-component") {
+  testonly = true
+  component_name = "vulkan-cts-zircon"
+  manifest = "meta/vulkan-cts-zircon.cmx"
+  deps = [ ":cts-deps" ]
+}
 
-  binaries = [
-    {
-      name = "execserver"
-      source = "$root_out_dir/build-vulkancts/execserver/execserver"
-    },
-    {
-      name = "deqp-vk"
-      source = "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk"
-    },
-  ]
-  meta = [
-    {
-      path = rebase_path("meta/vulkan-cts-execserver.cmx")
-      dest = "vulkan-cts-execserver.cmx"
-    },
-  ]
-  resources = cts_resources
+fuchsia_component("vulkan-cts-no-args") {
+  testonly = true
+  manifest = "meta/vulkan-cts-no-args.cmx"
+  deps = [ ":cts-deps" ]
+}
+
+fuchsia_test_package("vulkan-cts-unified") {
+  test_components = [ ":vulkan-cts-component" ]
+  deps = [ ":vulkan-cts-no-args" ]
+  test_specs = {
+    environments = labeled_hardware_envs
+  }
+}
+
+fuchsia_test_package("vulkan-cts-zircon") {
+  test_components = [ ":vulkan-cts-zircon-component" ]
+  test_specs = {
+    environments = labeled_hardware_envs
+  }
 }
 
 group("fuchsia") {
   testonly = true
   public_deps = [
     ":vulkan-cts",
-    ":vulkan-cts-execserver",
-    ":vulkan-cts-executor",
-    "//garnet/packages/prod:vulkan",
+    "//src/graphics/bundles:vulkan",
   ]
 }

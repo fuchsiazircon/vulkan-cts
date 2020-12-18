@@ -1,1432 +1,1798 @@
 ### NOTE: This file auto-generated from gen.py
 
-  cts_resources = [
+cts_resources = [
   {
-    path=rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
-    dest="vk-default.txt"
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
+    dest = "data/vk-default.txt"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/.gitignore")
-    dest="vulkan/.gitignore"
+    source = rebase_path("../external/vulkancts/data/vulkan/.gitignore")
+    dest = "data/vulkan/.gitignore"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/example/clear.amber")
-    dest="vulkan/amber/example/clear.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/example/clear.amber")
+    dest = "data/vulkan/amber/example/clear.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/access-new-vector-inside-if-condition.amber")
-    dest="vulkan/amber/graphicsfuzz/access-new-vector-inside-if-condition.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/access-new-vector-inside-if-condition.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/access-new-vector-inside-if-condition.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/always-false-if-in-do-while.amber")
-    dest="vulkan/amber/graphicsfuzz/always-false-if-in-do-while.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/always-false-if-in-do-while.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/always-false-if-in-do-while.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/always-false-if-with-discard-return.amber")
-    dest="vulkan/amber/graphicsfuzz/always-false-if-with-discard-return.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/always-false-if-with-discard-return.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/always-false-if-with-discard-return.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/barrier-in-loop-with-break.amber")
-    dest="vulkan/amber/graphicsfuzz/barrier-in-loop-with-break.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/barrier-in-loop-with-break.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/barrier-in-loop-with-break.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/break-in-do-while-with-nested-if.amber")
-    dest="vulkan/amber/graphicsfuzz/break-in-do-while-with-nested-if.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/break-in-do-while-with-nested-if.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/break-in-do-while-with-nested-if.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/call-if-while-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/call-if-while-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/call-if-while-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/call-if-while-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/color-write-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/color-write-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/color-write-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/color-write-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/complex-nested-loops-and-call.amber")
-    dest="vulkan/amber/graphicsfuzz/complex-nested-loops-and-call.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/complex-nested-loops-and-call.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/complex-nested-loops-and-call.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/conditional-return-in-infinite-while.amber")
-    dest="vulkan/amber/graphicsfuzz/conditional-return-in-infinite-while.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/conditional-return-in-infinite-while.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/conditional-return-in-infinite-while.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/continue-and-merge.amber")
-    dest="vulkan/amber/graphicsfuzz/continue-and-merge.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/continue-and-merge.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/continue-and-merge.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/control-flow-in-function.amber")
-    dest="vulkan/amber/graphicsfuzz/control-flow-in-function.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/control-flow-in-function.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/control-flow-in-function.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/control-flow-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/control-flow-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/control-flow-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/control-flow-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/dead-barriers-in-loops.amber")
-    dest="vulkan/amber/graphicsfuzz/dead-barriers-in-loops.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/dead-barriers-in-loops.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/dead-barriers-in-loops.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/dead-struct-init.amber")
-    dest="vulkan/amber/graphicsfuzz/dead-struct-init.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/dead-struct-init.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/dead-struct-init.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/disc-and-add-in-func-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/disc-and-add-in-func-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/disc-and-add-in-func-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/disc-and-add-in-func-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-continue-return.amber")
-    dest="vulkan/amber/graphicsfuzz/discard-continue-return.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-continue-return.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/discard-continue-return.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-array-manipulating-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/discard-in-array-manipulating-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-array-manipulating-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/discard-in-array-manipulating-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-loop-in-function.amber")
-    dest="vulkan/amber/graphicsfuzz/discard-in-loop-in-function.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-loop-in-function.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/discard-in-loop-in-function.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/discard-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/discard-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/discard-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/discards-in-control-flow.amber")
-    dest="vulkan/amber/graphicsfuzz/discards-in-control-flow.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/discards-in-control-flow.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/discards-in-control-flow.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber")
-    dest="vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-with-always-true-if.amber")
-    dest="vulkan/amber/graphicsfuzz/do-while-with-always-true-if.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-with-always-true-if.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/do-while-with-always-true-if.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/early-return-and-barrier.amber")
-    dest="vulkan/amber/graphicsfuzz/early-return-and-barrier.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/early-return-and-barrier.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/early-return-and-barrier.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-condition-always-false.amber")
-    dest="vulkan/amber/graphicsfuzz/for-condition-always-false.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-condition-always-false.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/for-condition-always-false.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-loop-with-return.amber")
-    dest="vulkan/amber/graphicsfuzz/for-loop-with-return.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-loop-with-return.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/for-loop-with-return.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-with-ifs-and-return.amber")
-    dest="vulkan/amber/graphicsfuzz/for-with-ifs-and-return.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-with-ifs-and-return.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/for-with-ifs-and-return.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber")
-    dest="vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/fragcoord-control-flow-2.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber")
-    dest="vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/fragcoord-control-flow.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/if-and-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/if-and-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/if-and-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/if-and-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/index.txt")
-    dest="vulkan/amber/graphicsfuzz/index.txt"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/index.txt")
+    dest = "data/vulkan/amber/graphicsfuzz/index.txt"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/int-mat2-struct.amber")
-    dest="vulkan/amber/graphicsfuzz/int-mat2-struct.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/int-mat2-struct.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/int-mat2-struct.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-call-discard.amber")
-    dest="vulkan/amber/graphicsfuzz/loop-call-discard.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-call-discard.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/loop-call-discard.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-dead-if-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/loop-dead-if-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-dead-if-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/loop-dead-if-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-nested-ifs.amber")
-    dest="vulkan/amber/graphicsfuzz/loop-nested-ifs.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/loop-nested-ifs.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/loop-nested-ifs.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/loops-breaks-returns.amber")
-    dest="vulkan/amber/graphicsfuzz/loops-breaks-returns.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/loops-breaks-returns.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/loops-breaks-returns.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/loops-ifs-continues-call.amber")
-    dest="vulkan/amber/graphicsfuzz/loops-ifs-continues-call.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/loops-ifs-continues-call.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/loops-ifs-continues-call.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber")
-    dest="vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/mat-array-deep-control-flow.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-distance.amber")
-    dest="vulkan/amber/graphicsfuzz/mat-array-distance.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-array-distance.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/mat-array-distance.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-mul-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/mat-mul-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/mat-mul-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/mat-mul-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/matrices-and-return-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/matrices-and-return-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/matrices-and-return-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/matrices-and-return-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/max-mix-conditional-discard.amber")
-    dest="vulkan/amber/graphicsfuzz/max-mix-conditional-discard.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/max-mix-conditional-discard.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/max-mix-conditional-discard.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/mix-floor-add.amber")
-    dest="vulkan/amber/graphicsfuzz/mix-floor-add.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/mix-floor-add.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/mix-floor-add.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/modf-gl-color.amber")
-    dest="vulkan/amber/graphicsfuzz/modf-gl-color.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/modf-gl-color.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/modf-gl-color.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/modf-temp-modf-color.amber")
-    dest="vulkan/amber/graphicsfuzz/modf-temp-modf-color.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/modf-temp-modf-color.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/modf-temp-modf-color.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-for-loops-with-return.amber")
-    dest="vulkan/amber/graphicsfuzz/nested-for-loops-with-return.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-for-loops-with-return.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/nested-for-loops-with-return.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-ifs-and-return-in-for-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/nested-ifs-and-return-in-for-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-ifs-and-return-in-for-loop.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/nested-ifs-and-return-in-for-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-loops-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/nested-loops-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/nested-loops-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/nested-loops-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/pow-vec4.amber")
-    dest="vulkan/amber/graphicsfuzz/pow-vec4.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/pow-vec4.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/pow-vec4.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-before-writing-wrong-color.amber")
-    dest="vulkan/amber/graphicsfuzz/return-before-writing-wrong-color.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-before-writing-wrong-color.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/return-before-writing-wrong-color.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-float-from-while-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/return-float-from-while-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-float-from-while-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/return-float-from-while-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-in-loop-in-function.amber")
-    dest="vulkan/amber/graphicsfuzz/return-in-loop-in-function.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/return-in-loop-in-function.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/return-in-loop-in-function.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/returned-boolean-in-vector.amber")
-    dest="vulkan/amber/graphicsfuzz/returned-boolean-in-vector.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/returned-boolean-in-vector.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/returned-boolean-in-vector.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/similar-nested-ifs.amber")
-    dest="vulkan/amber/graphicsfuzz/similar-nested-ifs.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/similar-nested-ifs.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/similar-nested-ifs.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/smoothstep-after-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/smoothstep-after-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/smoothstep-after-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/smoothstep-after-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-and-unreachable-infinite-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/struct-and-unreachable-infinite-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-and-unreachable-infinite-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/struct-and-unreachable-infinite-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-controlled-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/struct-controlled-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-controlled-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/struct-controlled-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-used-as-temporary.amber")
-    dest="vulkan/amber/graphicsfuzz/struct-used-as-temporary.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-used-as-temporary.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/struct-used-as-temporary.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/switch-if-discard.amber")
-    dest="vulkan/amber/graphicsfuzz/switch-if-discard.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/switch-if-discard.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/switch-if-discard.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/switch-with-empty-if-false.amber")
-    dest="vulkan/amber/graphicsfuzz/switch-with-empty-if-false.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/switch-with-empty-if-false.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/switch-with-empty-if-false.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber")
-    dest="vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/swizzle-struct-init-min.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/transpose-rectangular-matrix.amber")
-    dest="vulkan/amber/graphicsfuzz/transpose-rectangular-matrix.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/transpose-rectangular-matrix.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/transpose-rectangular-matrix.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-2-iteration-loops.amber")
-    dest="vulkan/amber/graphicsfuzz/two-2-iteration-loops.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-2-iteration-loops.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-2-iteration-loops.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-for-loops-with-barrier-function.amber")
-    dest="vulkan/amber/graphicsfuzz/two-for-loops-with-barrier-function.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-for-loops-with-barrier-function.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-for-loops-with-barrier-function.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-matrix.amber")
-    dest="vulkan/amber/graphicsfuzz/two-loops-matrix.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-matrix.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-loops-matrix.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-set-struct.amber")
-    dest="vulkan/amber/graphicsfuzz/two-loops-set-struct.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-set-struct.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-loops-set-struct.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-with-break.amber")
-    dest="vulkan/amber/graphicsfuzz/two-loops-with-break.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-loops-with-break.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-loops-with-break.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-do-whiles.amber")
-    dest="vulkan/amber/graphicsfuzz/two-nested-do-whiles.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-do-whiles.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/two-nested-do-whiles.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-for-loops-with-returns.amber")
-    dest="vulkan/amber/graphicsfuzz/two-nested-for-loops-with-returns.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-for-loops-with-returns.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/two-nested-for-loops-with-returns.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-infinite-loops-discard.amber")
-    dest="vulkan/amber/graphicsfuzz/two-nested-infinite-loops-discard.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/two-nested-infinite-loops-discard.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/two-nested-infinite-loops-discard.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/undefined-assign-in-infinite-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/undefined-assign-in-infinite-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/undefined-assign-in-infinite-loop.amber")
+    dest =
+        "data/vulkan/amber/graphicsfuzz/undefined-assign-in-infinite-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/undefined-integer-in-function.amber")
-    dest="vulkan/amber/graphicsfuzz/undefined-integer-in-function.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/undefined-integer-in-function.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/undefined-integer-in-function.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/uninit-element-cast-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/uninit-element-cast-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/uninit-element-cast-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/uninit-element-cast-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/uninitialized-var-decrement-and-add.amber")
-    dest="vulkan/amber/graphicsfuzz/uninitialized-var-decrement-and-add.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/uninitialized-var-decrement-and-add.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/uninitialized-var-decrement-and-add.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-barrier-in-loops.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-barrier-in-loops.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-barrier-in-loops.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-barrier-in-loops.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-continue-statement.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-continue-statement.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-continue-statement.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-continue-statement.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-discard-statement-in-if.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-discard-statement-in-if.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-discard-statement-in-if.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-discard-statement-in-if.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-discard-statement.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-discard-statement.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-discard-statement.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-discard-statement.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-loops-in-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-loops-in-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-loops-in-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-loops-in-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-loops.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-loops.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-loops.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-loops.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-return-in-loop.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-return-in-loop.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-return-in-loop.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-return-in-loop.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-switch-case-with-discards.amber")
-    dest="vulkan/amber/graphicsfuzz/unreachable-switch-case-with-discards.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/unreachable-switch-case-with-discards.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/unreachable-switch-case-with-discards.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/while-function-always-false.amber")
-    dest="vulkan/amber/graphicsfuzz/while-function-always-false.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/while-function-always-false.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/while-function-always-false.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/while-inside-switch.amber")
-    dest="vulkan/amber/graphicsfuzz/while-inside-switch.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/while-inside-switch.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/while-inside-switch.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-before-break.amber")
-    dest="vulkan/amber/graphicsfuzz/write-before-break.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-before-break.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/write-before-break.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-red-after-search.amber")
-    dest="vulkan/amber/graphicsfuzz/write-red-after-search.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-red-after-search.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/write-red-after-search.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-red-in-loop-nest.amber")
-    dest="vulkan/amber/graphicsfuzz/write-red-in-loop-nest.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/write-red-in-loop-nest.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/write-red-in-loop-nest.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/wrong-color-in-always-false-if.amber")
-    dest="vulkan/amber/graphicsfuzz/wrong-color-in-always-false-if.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/graphicsfuzz/wrong-color-in-always-false-if.amber")
+    dest = "data/vulkan/amber/graphicsfuzz/wrong-color-in-always-false-if.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber")
-    dest="vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber")
+    dest = "data/vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/line_list.amber")
-    dest="vulkan/amber/provoking_vertex/line_list.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/line_list.amber")
+    dest = "data/vulkan/amber/provoking_vertex/line_list.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/line_list_with_adjacency.amber")
-    dest="vulkan/amber/provoking_vertex/line_list_with_adjacency.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/line_list_with_adjacency.amber")
+    dest = "data/vulkan/amber/provoking_vertex/line_list_with_adjacency.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/line_strip.amber")
-    dest="vulkan/amber/provoking_vertex/line_strip.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/line_strip.amber")
+    dest = "data/vulkan/amber/provoking_vertex/line_strip.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/line_strip_with_adjacency.amber")
-    dest="vulkan/amber/provoking_vertex/line_strip_with_adjacency.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/line_strip_with_adjacency.amber")
+    dest = "data/vulkan/amber/provoking_vertex/line_strip_with_adjacency.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_fan.amber")
-    dest="vulkan/amber/provoking_vertex/triangle_fan.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_fan.amber")
+    dest = "data/vulkan/amber/provoking_vertex/triangle_fan.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_list.amber")
-    dest="vulkan/amber/provoking_vertex/triangle_list.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_list.amber")
+    dest = "data/vulkan/amber/provoking_vertex/triangle_list.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_list_with_adjacency.amber")
-    dest="vulkan/amber/provoking_vertex/triangle_list_with_adjacency.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_list_with_adjacency.amber")
+    dest =
+        "data/vulkan/amber/provoking_vertex/triangle_list_with_adjacency.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_strip.amber")
-    dest="vulkan/amber/provoking_vertex/triangle_strip.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_strip.amber")
+    dest = "data/vulkan/amber/provoking_vertex/triangle_strip.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber")
-    dest="vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber")
+    dest =
+        "data/vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_bad_stride.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_bad_stride.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_bad_stride.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_bad_stride.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_no_stride.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_no_stride.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_no_stride.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/ptr_access_chain/workgroup_no_stride.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthan.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_sgreaterthanequal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthan.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/signed_int_compare/uint_slessthanequal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_workgroup_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_workgroup_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_workgroup_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/comp_workgroup_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/frag_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/geom_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_con_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/tess_eval_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_pc_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_pc_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_pc_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_pc_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ssbo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ssbo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ssbo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ssbo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ubo_entry_point.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ubo_entry_point.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ubo_entry_point.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/entrypoint/vert_ubo_entry_point.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/counter_buffer.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/counter_buffer.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/counter_buffer.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/counter_buffer.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/decorate_string.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/decorate_string.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/decorate_string.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/hlsl_functionality1/decorate_string.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/iteration_multiple.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/iteration_multiple.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/iteration_multiple.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/iteration_multiple.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/max_iterations.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/max_iterations.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/max_iterations.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/max_iterations.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/min_iterations.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/min_iterations.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/min_iterations.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/min_iterations.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/partial_count.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/partial_count.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/partial_count.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/partial_count.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/peel_count.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/peel_count.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/peel_count.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/loop_control/peel_count.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_2_nonwritable.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_2_nonwritable.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_2_nonwritable.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_2_nonwritable.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_nonwritable.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_nonwritable.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_nonwritable.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/function_nonwritable.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/non_main_function_nonwritable.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/non_main_function_nonwritable.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/non_main_function_nonwritable.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/non_main_function_nonwritable.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_2_nonwritable.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_2_nonwritable.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_2_nonwritable.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_2_nonwritable.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_nonwritable.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_nonwritable.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_nonwritable.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/nonwritable/private_nonwritable.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_layout.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_layout.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_layout.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_layout.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_strides.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_strides.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_strides.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/different_matrix_strides.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_inner_stride.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_inner_stride.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_inner_stride.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_inner_stride.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_outer_stride.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_outer_stride.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_outer_stride.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_outer_stride.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_strides.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_strides.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_strides.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/nested_arrays_different_strides.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_array_two_ids.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_array_two_ids.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_array_two_ids.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_array_two_ids.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_struct_two_ids.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_struct_two_ids.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_struct_two_ids.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/same_struct_two_ids.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ssbo_to_ubo.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ssbo_to_ubo.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ssbo_to_ubo.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ssbo_to_ubo.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_1.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_1.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_1.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_1.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_2.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_2.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_2.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/two_arrays_different_stride_2.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ubo_to_ssbo.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ubo_to_ssbo.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ubo_to_ssbo.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopylogical/ubo_to_ssbo.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/different_alignments.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/different_alignments.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/different_alignments.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/different_alignments.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_source_access_operands.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_source_access_operands.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_source_access_operands.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_source_access_operands.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_target_access_operands.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_target_access_operands.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_target_access_operands.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opcopymemory/no_target_access_operands.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/ssbo_comparisons_diff.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/ssbo_comparisons_diff.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/ssbo_comparisons_diff.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/ssbo_comparisons_diff.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_2_diff.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_2_diff.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_2_diff.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_2_diff.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_diff.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_diff.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_diff.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_ssbo_diff.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_wg_diff.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_wg_diff.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_wg_diff.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/variable_pointers_vars_wg_diff.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/wg_comparisons_diff.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/wg_comparisons_diff.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/wg_comparisons_diff.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrdiff/wg_comparisons_diff.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_ssbos_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_ssbos_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_ssbos_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_ssbos_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_wgs_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_wgs_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_wgs_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/different_wgs_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_ssbo_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_ssbo_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_ssbo_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_ssbo_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_wg_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_wg_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_wg_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/null_comparisons_wg_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/ssbo_comparisons_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/ssbo_comparisons_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/ssbo_comparisons_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/ssbo_comparisons_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_2_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_2_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_2_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_2_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_ssbo_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_ssbo_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_ssbo_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_ssbo_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_ssbo_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_wg_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_wg_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_wg_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_vars_wg_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_wg_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_wg_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_wg_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/variable_pointers_wg_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/wg_comparisons_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/wg_comparisons_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/wg_comparisons_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrequal/wg_comparisons_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_ssbos_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_ssbos_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_ssbos_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_ssbos_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_wgs_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_wgs_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_wgs_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/different_wgs_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_ssbo_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_ssbo_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_ssbo_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_ssbo_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_wg_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_wg_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_wg_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/null_comparisons_wg_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/ssbo_comparisons_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/ssbo_comparisons_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/ssbo_comparisons_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/ssbo_comparisons_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_2_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_2_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_2_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_2_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_ssbo_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_ssbo_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_ssbo_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_ssbo_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_ssbo_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_wg_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_wg_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_wg_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_vars_wg_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_wg_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_wg_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_wg_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/variable_pointers_wg_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/wg_comparisons_not_equal.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/wg_comparisons_not_equal.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/wg_comparisons_not_equal.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opptrnotequal/wg_comparisons_not_equal.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_stride_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_stride_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_stride_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/array_stride_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_array_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_array_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_array_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_array_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_struct_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_struct_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_struct_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/nested_struct_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/scalar_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/scalar_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/scalar_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/scalar_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_2_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_2_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_2_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_2_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/ssbo_pointers_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/struct_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/struct_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/struct_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/struct_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_element_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_element_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_element_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_element_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/vector_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_2_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_2_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_2_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_2_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_select.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_select.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_select.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/opselect/wg_pointers_select.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16_64_bit.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16_64_bit.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16_64_bit.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_16_64_bit.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_251658240_64_bits.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_251658240_64_bits.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_251658240_64_bits.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_251658240_64_bits.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_61440.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_61440.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_61440.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_extend_61440.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16_64_bit.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16_64_bit.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16_64_bit.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_16_64_bit.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_983040.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_983040.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_983040.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_truncate_983040.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_zero_extend_n4096.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_zero_extend_n4096.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_zero_extend_n4096.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uconvert/spec_const_opt_zero_extend_n4096.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/partially_active_uniform_id.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/partially_active_uniform_id.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/partially_active_uniform_id.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/partially_active_uniform_id.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_cfg_uniform_id.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_cfg_uniform_id.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_cfg_uniform_id.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_cfg_uniform_id.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_uniform.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_uniform.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_uniform.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/subgroup_uniform.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_cfg_uniform_id.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_cfg_uniform_id.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_cfg_uniform_id.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_cfg_uniform_id.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_uniform.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_uniform.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_uniform.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/uniformid/workgroup_uniform.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_signed_wrap.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_signed_wrap.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_signed_wrap.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_signed_wrap.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_unsigned_wrap.amber")
-    dest="vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_unsigned_wrap.amber"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_unsigned_wrap.amber")
+    dest = "data/vulkan/amber/spirv_assembly/instruction/spirv1p4/wrap/no_unsigned_wrap.amber"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/brick.png")
-    dest="vulkan/data/brick.png"
+    source = rebase_path("../external/vulkancts/data/vulkan/data/brick.png")
+    dest = "data/vulkan/data/brick.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/sphere.png")
-    dest="vulkan/data/device_group/sphere.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/device_group/sphere.png")
+    dest = "data/vulkan/data/device_group/sphere.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/device_group/spherefilled.png")
-    dest="vulkan/data/device_group/spherefilled.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/device_group/spherefilled.png")
+    dest = "data/vulkan/data/device_group/spherefilled.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip.png")
-    dest="vulkan/data/geometry/line_strip.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip.png")
+    dest = "data/vulkan/data/geometry/line_strip.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_adjacency.png")
-    dest="vulkan/data/geometry/line_strip_adjacency.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_adjacency.png")
+    dest = "data/vulkan/data/geometry/line_strip_adjacency.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_0.png")
-    dest="vulkan/data/geometry/line_strip_emit_0_end_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_0.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_0_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_0_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_1.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_0_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_2.png")
-    dest="vulkan/data/geometry/line_strip_emit_0_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_0_end_2.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_0_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_1_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_1.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_1_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_2.png")
-    dest="vulkan/data/geometry/line_strip_emit_1_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_1_end_2.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_1_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_1.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_1.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_2_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_2_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png")
-    dest="vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png")
+    dest = "data/vulkan/data/geometry/line_strip_emit_2_end_2_emit_2_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines.png")
-    dest="vulkan/data/geometry/lines.png"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines.png")
+    dest = "data/vulkan/data/geometry/lines.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_adjacency.png")
-    dest="vulkan/data/geometry/lines_adjacency.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/lines_adjacency.png")
+    dest = "data/vulkan/data/geometry/lines_adjacency.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_points.png")
-    dest="vulkan/data/geometry/lines_to_points.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/lines_to_points.png")
+    dest = "data/vulkan/data/geometry/lines_to_points.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/lines_to_triangles.png")
-    dest="vulkan/data/geometry/lines_to_triangles.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/lines_to_triangles.png")
+    dest = "data/vulkan/data/geometry/lines_to_triangles.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_0_and_128.png")
-    dest="vulkan/data/geometry/output_0_and_128.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_0_and_128.png")
+    dest = "data/vulkan/data/geometry/output_0_and_128.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_10.png")
-    dest="vulkan/data/geometry/output_10.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_10.png")
+    dest = "data/vulkan/data/geometry/output_10.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_100_and_10.png")
-    dest="vulkan/data/geometry/output_100_and_10.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_100_and_10.png")
+    dest = "data/vulkan/data/geometry/output_100_and_10.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_10_and_100.png")
-    dest="vulkan/data/geometry/output_10_and_100.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_10_and_100.png")
+    dest = "data/vulkan/data/geometry/output_10_and_100.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128.png")
-    dest="vulkan/data/geometry/output_128.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_128.png")
+    dest = "data/vulkan/data/geometry/output_128.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_128_and_0.png")
-    dest="vulkan/data/geometry/output_128_and_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_128_and_0.png")
+    dest = "data/vulkan/data/geometry/output_128_and_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_max.png")
-    dest="vulkan/data/geometry/output_max.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_max.png")
+    dest = "data/vulkan/data/geometry/output_max.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute.png")
-    dest="vulkan/data/geometry/output_vary_by_attribute.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_attribute.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_attribute_instancing.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_attribute_instancing.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_attribute_instancing.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture.png")
-    dest="vulkan/data/geometry/output_vary_by_texture.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_texture.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_texture_instancing.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_texture_instancing.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_texture_instancing.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform.png")
-    dest="vulkan/data/geometry/output_vary_by_uniform.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_uniform.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform_instancing.png")
-    dest="vulkan/data/geometry/output_vary_by_uniform_instancing.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/output_vary_by_uniform_instancing.png")
+    dest = "data/vulkan/data/geometry/output_vary_by_uniform_instancing.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/point_size.png")
-    dest="vulkan/data/geometry/point_size.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/point_size.png")
+    dest = "data/vulkan/data/geometry/point_size.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points.png")
-    dest="vulkan/data/geometry/points.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points.png")
+    dest = "data/vulkan/data/geometry/points.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_0.png")
-    dest="vulkan/data/geometry/points_emit_0_end_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_0.png")
+    dest = "data/vulkan/data/geometry/points_emit_0_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_1.png")
-    dest="vulkan/data/geometry/points_emit_0_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_1.png")
+    dest = "data/vulkan/data/geometry/points_emit_0_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_2.png")
-    dest="vulkan/data/geometry/points_emit_0_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_emit_0_end_2.png")
+    dest = "data/vulkan/data/geometry/points_emit_0_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_1.png")
-    dest="vulkan/data/geometry/points_emit_1_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_1.png")
+    dest = "data/vulkan/data/geometry/points_emit_1_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_2.png")
-    dest="vulkan/data/geometry/points_emit_1_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_emit_1_end_2.png")
+    dest = "data/vulkan/data/geometry/points_emit_1_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_to_lines.png")
-    dest="vulkan/data/geometry/points_to_lines.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_to_lines.png")
+    dest = "data/vulkan/data/geometry/points_to_lines.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/points_to_triangles.png")
-    dest="vulkan/data/geometry/points_to_triangles.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/points_to_triangles.png")
+    dest = "data/vulkan/data/geometry/points_to_triangles.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id.png")
-    dest="vulkan/data/geometry/primitive_id.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/primitive_id.png")
+    dest = "data/vulkan/data/geometry/primitive_id.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in.png")
-    dest="vulkan/data/geometry/primitive_id_in.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/primitive_id_in.png")
+    dest = "data/vulkan/data/geometry/primitive_id_in.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/primitive_id_in_restarted.png")
-    dest="vulkan/data/geometry/primitive_id_in_restarted.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/primitive_id_in_restarted.png")
+    dest = "data/vulkan/data/geometry/primitive_id_in_restarted.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_fan.png")
-    dest="vulkan/data/geometry/triangle_fan.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_fan.png")
+    dest = "data/vulkan/data/geometry/triangle_fan.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip.png")
-    dest="vulkan/data/geometry/triangle_strip.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip.png")
+    dest = "data/vulkan/data/geometry/triangle_strip.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_0.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_0.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_0_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_1.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_0_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_0_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_0_end_2.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_0_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_1_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_1.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_1_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_1_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_1_end_2.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_1_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_2_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_1.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_2_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_2_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_2_end_2.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_2_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_1.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_1.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_3_end_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2.png")
+    dest = "data/vulkan/data/geometry/triangle_strip_emit_3_end_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png")
-    dest="vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png")
+    dest =
+        "data/vulkan/data/geometry/triangle_strip_emit_3_end_2_emit_3_end_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles.png")
-    dest="vulkan/data/geometry/triangles.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangles.png")
+    dest = "data/vulkan/data/geometry/triangles.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_adjacency.png")
-    dest="vulkan/data/geometry/triangles_adjacency.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangles_adjacency.png")
+    dest = "data/vulkan/data/geometry/triangles_adjacency.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_lines.png")
-    dest="vulkan/data/geometry/triangles_to_lines.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangles_to_lines.png")
+    dest = "data/vulkan/data/geometry/triangles_to_lines.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/triangles_to_points.png")
-    dest="vulkan/data/geometry/triangles_to_points.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/triangles_to_points.png")
+    dest = "data/vulkan/data/geometry/triangles_to_points.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_0.png")
-    dest="vulkan/data/geometry/vertex_count_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_0.png")
+    dest = "data/vulkan/data/geometry/vertex_count_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_1.png")
-    dest="vulkan/data/geometry/vertex_count_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_1.png")
+    dest = "data/vulkan/data/geometry/vertex_count_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_10.png")
-    dest="vulkan/data/geometry/vertex_count_10.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_10.png")
+    dest = "data/vulkan/data/geometry/vertex_count_10.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_11.png")
-    dest="vulkan/data/geometry/vertex_count_11.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_11.png")
+    dest = "data/vulkan/data/geometry/vertex_count_11.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_12.png")
-    dest="vulkan/data/geometry/vertex_count_12.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_12.png")
+    dest = "data/vulkan/data/geometry/vertex_count_12.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_2.png")
-    dest="vulkan/data/geometry/vertex_count_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_2.png")
+    dest = "data/vulkan/data/geometry/vertex_count_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_3.png")
-    dest="vulkan/data/geometry/vertex_count_3.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_3.png")
+    dest = "data/vulkan/data/geometry/vertex_count_3.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_4.png")
-    dest="vulkan/data/geometry/vertex_count_4.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_4.png")
+    dest = "data/vulkan/data/geometry/vertex_count_4.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_5.png")
-    dest="vulkan/data/geometry/vertex_count_5.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_5.png")
+    dest = "data/vulkan/data/geometry/vertex_count_5.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_6.png")
-    dest="vulkan/data/geometry/vertex_count_6.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_6.png")
+    dest = "data/vulkan/data/geometry/vertex_count_6.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_7.png")
-    dest="vulkan/data/geometry/vertex_count_7.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_7.png")
+    dest = "data/vulkan/data/geometry/vertex_count_7.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_8.png")
-    dest="vulkan/data/geometry/vertex_count_8.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_8.png")
+    dest = "data/vulkan/data/geometry/vertex_count_8.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_count_9.png")
-    dest="vulkan/data/geometry/vertex_count_9.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_count_9.png")
+    dest = "data/vulkan/data/geometry/vertex_count_9.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_no_op_geometry_out_1.png")
-    dest="vulkan/data/geometry/vertex_no_op_geometry_out_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_no_op_geometry_out_1.png")
+    dest = "data/vulkan/data/geometry/vertex_no_op_geometry_out_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_1.png")
-    dest="vulkan/data/geometry/vertex_out_0_geometry_out_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_1.png")
+    dest = "data/vulkan/data/geometry/vertex_out_0_geometry_out_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_2.png")
-    dest="vulkan/data/geometry/vertex_out_0_geometry_out_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_out_0_geometry_out_2.png")
+    dest = "data/vulkan/data/geometry/vertex_out_0_geometry_out_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_0.png")
-    dest="vulkan/data/geometry/vertex_out_1_geometry_out_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_0.png")
+    dest = "data/vulkan/data/geometry/vertex_out_1_geometry_out_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_2.png")
-    dest="vulkan/data/geometry/vertex_out_1_geometry_out_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/geometry/vertex_out_1_geometry_out_2.png")
+    dest = "data/vulkan/data/geometry/vertex_out_1_geometry_out_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/barrier_ref.png")
-    dest="vulkan/data/tessellation/barrier_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/barrier_ref.png")
+    dest = "data/vulkan/data/tessellation/barrier_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png")
+    dest =
+        "data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png")
+    dest =
+        "data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png")
+    dest =
+        "data/vulkan/data/tessellation/fill_cover_quads_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_even_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_quads_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_even_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_cover_triangles_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_even_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_quads_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_even_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/fill_overlap_triangles_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/gl_position_ref.png")
-    dest="vulkan/data/tessellation/gl_position_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/gl_position_ref.png")
+    dest = "data/vulkan/data/tessellation/gl_position_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/isolines_equal_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/isolines_equal_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_equal_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_equal_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/isolines_equal_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_even_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png")
-    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_0.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png")
-    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_1.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png")
-    dest="vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png")
+    dest = "data/vulkan/data/tessellation/isolines_fractional_odd_spacing_ref_2.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png")
-    dest="vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png")
+    dest = "data/vulkan/data/tessellation/patch_vertices_10_in_5_out_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png")
-    dest="vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png")
+    dest = "data/vulkan/data/tessellation/patch_vertices_5_in_10_out_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tcs_ref.png")
-    dest="vulkan/data/tessellation/primitive_id_tcs_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tcs_ref.png")
+    dest = "data/vulkan/data/tessellation/primitive_id_tcs_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tes_ref.png")
-    dest="vulkan/data/tessellation/primitive_id_tes_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/primitive_id_tes_ref.png")
+    dest = "data/vulkan/data/tessellation/primitive_id_tes_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_isolines_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_isolines_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_isolines_ref.png")
+    dest = "data/vulkan/data/tessellation/user_defined_io_isolines_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_quads_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_quads_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_quads_ref.png")
+    dest = "data/vulkan/data/tessellation/user_defined_io_quads_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_triangles_ref.png")
-    dest="vulkan/data/tessellation/user_defined_io_triangles_ref.png"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/data/tessellation/user_defined_io_triangles_ref.png")
+    dest = "data/vulkan/data/tessellation/user_defined_io_triangles_ref.png"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/ConcurrentPayload.comp")
-    dest="vulkan/draw/ConcurrentPayload.comp"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/ConcurrentPayload.comp")
+    dest = "data/vulkan/draw/ConcurrentPayload.comp"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.frag")
-    dest="vulkan/draw/VertexFetch.frag"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.frag")
+    dest = "data/vulkan/draw/VertexFetch.frag"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.vert")
-    dest="vulkan/draw/VertexFetch.vert"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetch.vert")
+    dest = "data/vulkan/draw/VertexFetch.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanceIndex.vert")
-    dest="vulkan/draw/VertexFetchInstanceIndex.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/VertexFetchInstanceIndex.vert")
+    dest = "data/vulkan/draw/VertexFetchInstanceIndex.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstanced.vert")
-    dest="vulkan/draw/VertexFetchInstanced.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/VertexFetchInstanced.vert")
+    dest = "data/vulkan/draw/VertexFetchInstanced.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchInstancedFirstInstance.vert")
-    dest="vulkan/draw/VertexFetchInstancedFirstInstance.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/VertexFetchInstancedFirstInstance.vert")
+    dest = "data/vulkan/draw/VertexFetchInstancedFirstInstance.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParameters.vert")
-    dest="vulkan/draw/VertexFetchShaderDrawParameters.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParameters.vert")
+    dest = "data/vulkan/draw/VertexFetchShaderDrawParameters.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert")
-    dest="vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert")
+    dest = "data/vulkan/draw/VertexFetchShaderDrawParametersDrawIndex.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.frag")
-    dest="vulkan/dynamic_state/VertexFetch.frag"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.frag")
+    dest = "data/vulkan/dynamic_state/VertexFetch.frag"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.vert")
-    dest="vulkan/dynamic_state/VertexFetch.vert"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/dynamic_state/VertexFetch.vert")
+    dest = "data/vulkan/dynamic_state/VertexFetch.vert"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/dynamic_state/ViewportArray.geom")
-    dest="vulkan/dynamic_state/ViewportArray.geom"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/dynamic_state/ViewportArray.geom")
+    dest = "data/vulkan/dynamic_state/ViewportArray.geom"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/440/linkage.test")
-    dest="vulkan/glsl/440/linkage.test"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/glsl/440/linkage.test")
+    dest = "data/vulkan/glsl/440/linkage.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/arrays.test")
-    dest="vulkan/glsl/es310/arrays.test"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/glsl/es310/arrays.test")
+    dest = "data/vulkan/glsl/es310/arrays.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/conditionals.test")
-    dest="vulkan/glsl/es310/conditionals.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/conditionals.test")
+    dest = "data/vulkan/glsl/es310/conditionals.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constant_expressions.test")
-    dest="vulkan/glsl/es310/constant_expressions.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/constant_expressions.test")
+    dest = "data/vulkan/glsl/es310/constant_expressions.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/constants.test")
-    dest="vulkan/glsl/es310/constants.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/constants.test")
+    dest = "data/vulkan/glsl/es310/constants.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/conversions.test")
-    dest="vulkan/glsl/es310/conversions.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/conversions.test")
+    dest = "data/vulkan/glsl/es310/conversions.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/functions.test")
-    dest="vulkan/glsl/es310/functions.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/functions.test")
+    dest = "data/vulkan/glsl/es310/functions.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/linkage.test")
-    dest="vulkan/glsl/es310/linkage.test"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/glsl/es310/linkage.test")
+    dest = "data/vulkan/glsl/es310/linkage.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/scoping.test")
-    dest="vulkan/glsl/es310/scoping.test"
+    source =
+        rebase_path("../external/vulkancts/data/vulkan/glsl/es310/scoping.test")
+    dest = "data/vulkan/glsl/es310/scoping.test"
   },
   {
-    path=rebase_path("../external/vulkancts/data/vulkan/glsl/es310/swizzles.test")
-    dest="vulkan/glsl/es310/swizzles.test"
+    source = rebase_path(
+            "../external/vulkancts/data/vulkan/glsl/es310/swizzles.test")
+    dest = "data/vulkan/glsl/es310/swizzles.test"
   },
-  ]
+]
