@@ -12,10 +12,10 @@ out_file.write(
     """\
 ### NOTE: This file auto-generated from gen.py
 
-  cts_resources = [
+cts_resources = [
   {
-    path=rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
-    dest="vk-default.txt"
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
+    dest = "data/vk-default.txt"
   },
 """)
 
@@ -27,11 +27,11 @@ for file in sorted(file_lines):
     file_split = file.split("/")
     file_split = file_split[4:]
     out_file.write("  {\n")
-    out_file.write('    path=rebase_path("%s")\n' % file)
-    out_file.write('    dest="%s"\n' % "/".join(file_split))
+    out_file.write('    source = rebase_path("%s")\n' % file)
+    out_file.write('    dest = "data/%s"\n' % "/".join(file_split))
     out_file.write("  },\n")
 
-out_file.write("  ]\n")
+out_file.write("]\n")
 out_file.close()
 
 cts_version = "master"
@@ -89,38 +89,35 @@ while cts_file_list:
     cts_file_list = cts_file_list[chunk_size:]
     cts_chunks.append(first_section)
 
-test_list = []
-meta_list = []
-resources_list = []
+component_list = []
+component_name_list = []
 for chunk_num in range(len(cts_chunks)):
-    test_list.append(
+    component_name = "vulkan-cts-%03d" % chunk_num
+    out_file.write(
         """
-    {
-      name = "vulkan-cts"
-      dest = "vulkan-cts-%03d"
-      environments = labeled_magma_hardware_envs
-    },""" % chunk_num)
-
-    meta_list.append(
-        """
-    {
-      path = rebase_path("meta/vulkan-cts-%03d.cmx")
-      dest = "vulkan-cts-%03d.cmx"
-    },""" % (chunk_num, chunk_num))
-    resources_list.append(
-        """
-    {
-      path = rebase_path("data/vulkan-%03d.txt")
-      dest = "vk-list-%03d.txt"
-    },""" % (chunk_num, chunk_num))
+resource("%s-data") {
+  sources = [ "data/vulkan-%03d.txt" ]
+  outputs = [ "data/vk-list-%03d.txt" ]
+}
+fuchsia_component("%s") {
+  testonly = true
+  manifest = "meta/%s.cmx"
+  deps = [
+    ":%s-data",
+    "..:cts-deps",
+  ]
+}
+""" % (
+            component_name, chunk_num, chunk_num, component_name,
+            component_name, component_name))
+    component_name_list.append('":' + component_name + '"')
 
 for current_index in range(len(cts_chunks)):
     with open("split-cts/data/vulkan-%03d.txt" % current_index, "w") as f:
         f.write("\n".join(cts_chunks[current_index]))
     with open("split-cts/meta/vulkan-cts-%03d.cmx" % current_index, "w") as f:
         f.write(
-            """
-{
+            """{
     "facets": {
         "fuchsia.test": {
             "system-services": [
@@ -138,50 +135,42 @@ for current_index in range(len(cts_chunks)):
             "--deqp-log-filename=/data/TestResults.qpa",
             "--deqp-log-flush=disable"
         ],
-        "binary": "test/vulkan-cts-%03d"
+        "binary": "test/vulkan-cts"
     },
     "sandbox": {
         "dev": [
             "class/framebuffer"
         ],
         "features": [
-            "vulkan",
-            "isolated-persistent-storage"
+            "isolated-persistent-storage",
+            "vulkan"
         ],
         "services": [
+            "fuchsia.logger.LogSink",
             "fuchsia.sysmem.Allocator",
             "fuchsia.tracing.provider.Registry",
-            "fuchsia.logger.LogSink",
             "fuchsia.vulkan.loader.Loader"
         ]
     }
 }
-""" % (current_index, current_index))
+""" % (current_index))
 
+combined_component_list = "".join(
+    "    " + x + ",\n" for x in component_name_list)
 out_file.write(
     """
-package("vulkan-cts-split") {
-  testonly = true
-  deps = [
-    "..:copy",
-    "..:strip",
-    "..:vulkan_cts_build_id",
-  ]
-  tests = [%s
-  ]
-  meta = [%s
-  ]
-  resources = [%s
-  ]
-  resources += cts_resources
+fuchsia_test_package("vulkan-cts-split") {
+  test_components = [
+%s  ]
+  test_specs = {
+    environments = labeled_magma_hardware_envs
+  }
 }
 
 group("split-cts") {
   testonly = true
-  deps = [
-    ":vulkan-cts-split",
-  ]
+  deps = [ ":vulkan-cts-split" ]
 }
-""" % ("".join(test_list), "".join(meta_list), "".join(resources_list)))
+""" % (combined_component_list))
 
 out_file.close()
