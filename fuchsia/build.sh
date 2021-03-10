@@ -42,13 +42,6 @@ pushd $fuchsia_root/third_party/vulkan-cts
 python external/fetch_sources.py
 popd
 
-# builds the test executable for the host in order to write out test cases
-pushd $fuchsia_root/third_party/vulkan-cts
-mkdir -p $caselist_out_dir
-mkdir -p $caselist_build_dir
-python scripts/build_caselists.py -b $caselist_build_dir -m dEQP-VK $caselist_out_dir
-popd
-
 mkdir -p $build_dir
 $fuchsia_root/third_party/vulkan-cts/fuchsia/gendepsfile.py $build_dir/vulkan-cts.d $fuchsia_root/third_party/vulkan-cts
 pushd $build_dir

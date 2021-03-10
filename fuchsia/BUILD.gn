@@ -29,7 +29,6 @@ if (current_toolchain == target_toolchain) {
       "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
       "$root_out_dir/build-vulkancts/executor/executor",
       "$root_out_dir/build-vulkancts/execserver/execserver",
-      "$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml",
     ]
   }
 
@@ -202,14 +201,6 @@ package("vulkan-cts-executor") {
     },
   ]
   resources = cts_resources
-
-  resources += [
-    {
-      path =
-          rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
-      dest = "cases/dEQP-VK-cases.xml"
-    },
-  ]
 }
 
 # On device:
@@ -242,14 +233,6 @@ package("vulkan-cts-execserver") {
     },
   ]
   resources = cts_resources
-
-  resources += [
-    {
-      path =
-          rebase_path("$root_out_dir/build-vulkancts/cases/dEQP-VK-cases.xml")
-      dest = "cases/dEQP-VK-cases.xml"
-    },
-  ]
 }
 
 group("fuchsia") {
