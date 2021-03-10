@@ -17,6 +17,10 @@ if (current_toolchain == target_toolchain) {
       host_cpu,
       host_os,
     ]
+    # This action writes to many files in the build-vulkancts directory. In addition, CMake reads
+    # from a ton of files everywhere on the system.
+    # TODO(fxbug.dev/71971): Fix.
+    hermetic_deps = false
     deps = [
       "//build/unification/lib/sysroot",
       "//sdk:zircon_sysroot_export",
