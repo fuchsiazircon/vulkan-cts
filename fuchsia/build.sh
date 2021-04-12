@@ -16,11 +16,15 @@ ninja_path=$tools_path/ninja/$host_os-$host_cpu/ninja
 build_dir=$root_out_dir/build-vulkancts
 caselist_build_dir=$root_out_dir/build-vulkancts/cases-build
 caselist_out_dir=$root_out_dir/build-vulkancts/cases
+
+# This matches what Fuchsia's binaries are compiled with.
+c_cxx_flags="-fexperimental-relative-c++-abi-vtables"
 if [[ $target_cpu == "arm64" ]]; then
     # Disable ShadowCallStack, since there seem to be some issues with the call
 	# stack after exceptions are caught.
 	# TODO(fxb/41627): Re-enable.
-	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DFUCHSIA_COMPILER_TARGET=aarch64-fuchsia -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8 -DCMAKE_C_FLAGS=-fno-sanitize=shadow-call-stack -DCMAKE_CXX_FLAGS=-fno-sanitize=shadow-call-stack"
+	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DFUCHSIA_COMPILER_TARGET=aarch64-fuchsia -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
+	c_cxx_flags="$c_cxx_flags -fno-sanitize=shadow-call-stack"
 else
 	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=x86_64 -DFUCHSIA_COMPILER_TARGET=x86_64-fuchsia"
 fi
@@ -45,8 +49,8 @@ popd
 mkdir -p $build_dir
 $fuchsia_root/third_party/vulkan-cts/fuchsia/gendepsfile.py $build_dir/vulkan-cts.d $fuchsia_root/third_party/vulkan-cts
 pushd $build_dir
-$cmake $fuchsia_root/third_party/vulkan-cts -GNinja  -DCMAKE_BUILD_TYPE=RelWithAsserts -DCMAKE_MAKE_PROGRAM=$ninja_path -DFUCHSIA_SYSROOT=$sysroot -DCMAKE_TOOLCHAIN_FILE=$fuchsia_root/third_party/vulkan-cts/fuchsia/Fuchsia.cmake -DDE_OS=DE_OS_FUCHSIA -DDEQP_TARGET=fuchsia -DFUCHSIA_ROOT=$fuchsia_root -DFUCHSIA_LIB_DIR=$fuchsia_lib_path -DFUCHSIA_LIBFDIO=$fuchsia_libfdio $extra_args
-$ninja_path deqp-vk executor execserver
+$cmake $fuchsia_root/third_party/vulkan-cts -GNinja -DCMAKE_BUILD_TYPE=RelWithAsserts -DCMAKE_MAKE_PROGRAM=$ninja_path -DFUCHSIA_SYSROOT=$sysroot -DCMAKE_TOOLCHAIN_FILE=$fuchsia_root/third_party/vulkan-cts/fuchsia/Fuchsia.cmake -DDE_OS=DE_OS_FUCHSIA -DDEQP_TARGET=fuchsia -DFUCHSIA_ROOT=$fuchsia_root -DFUCHSIA_LIB_DIR=$fuchsia_lib_path -DFUCHSIA_LIBFDIO=$fuchsia_libfdio $extra_args -DCMAKE_C_FLAGS="$c_cxx_flags" -DCMAKE_CXX_FLAGS="$c_cxx_flags"
+$ninja_path -v deqp-vk executor execserver
 
 # Ensure outputs are up to date so no-op build check doesn't complain.
 touch external/vulkancts/modules/vulkan/deqp-vk executor/executor execserver/execserver
