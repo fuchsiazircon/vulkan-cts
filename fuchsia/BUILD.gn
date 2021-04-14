@@ -3,9 +3,9 @@
 # found in the LICENSE file.
 
 import("//build/build_id.gni")
+import("//build/components/fuchsia_test_package.gni")
 import("//build/package.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
-import("//src/sys/build/fuchsia_test_package.gni")
 import("resources.gni")
 
 # Only have a copy of the action in one toolchain to ensure we don't do build multiple times for no reason.
