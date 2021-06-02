@@ -133,7 +133,8 @@ for current_index in range(len(cts_chunks)):
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
-            "--deqp-log-flush=disable"
+            "--deqp-log-flush=disable",
+            "--deqp-shadercache-filename=/data/shadercache.bin"
         ],
         "binary": "test/vulkan-cts"
     },
