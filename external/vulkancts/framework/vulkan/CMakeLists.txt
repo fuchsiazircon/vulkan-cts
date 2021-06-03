@@ -74,6 +74,8 @@ set(VKUTILNOSHADER_SRCS
 	vkDeviceProperties.hpp
 	vkDeviceProperties.cpp
 	vkDeviceProperties.inl
+	vkRayTracingUtil.hpp
+	vkRayTracingUtil.cpp
 	)
 
 if (DE_OS_IS_FUCHSIA)
