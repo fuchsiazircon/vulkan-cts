@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9ecdd6c1_d0147f1b",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2021-06-03T18:31:10Z",
+      "side": 1,
+      "message": "We can now just use the upstream headers, so the external memory and semaphore tests have been updated to use the upstreamed extensions.",
+      "revId": "ce636b09b3d102f336c5cc0e00d9bce484b06b3c",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
