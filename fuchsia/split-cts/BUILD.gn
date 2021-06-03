@@ -7424,6 +7424,3997 @@ fuchsia_component("vulkan-cts-568") {
   ]
 }
 
+resource("vulkan-cts-569-data") {
+  sources = [ "data/vulkan-569.txt" ]
+  outputs = [ "data/vk-list-569.txt" ]
+}
+fuchsia_component("vulkan-cts-569") {
+  testonly = true
+  manifest = "meta/vulkan-cts-569.cmx"
+  deps = [
+    ":vulkan-cts-569-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-570-data") {
+  sources = [ "data/vulkan-570.txt" ]
+  outputs = [ "data/vk-list-570.txt" ]
+}
+fuchsia_component("vulkan-cts-570") {
+  testonly = true
+  manifest = "meta/vulkan-cts-570.cmx"
+  deps = [
+    ":vulkan-cts-570-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-571-data") {
+  sources = [ "data/vulkan-571.txt" ]
+  outputs = [ "data/vk-list-571.txt" ]
+}
+fuchsia_component("vulkan-cts-571") {
+  testonly = true
+  manifest = "meta/vulkan-cts-571.cmx"
+  deps = [
+    ":vulkan-cts-571-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-572-data") {
+  sources = [ "data/vulkan-572.txt" ]
+  outputs = [ "data/vk-list-572.txt" ]
+}
+fuchsia_component("vulkan-cts-572") {
+  testonly = true
+  manifest = "meta/vulkan-cts-572.cmx"
+  deps = [
+    ":vulkan-cts-572-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-573-data") {
+  sources = [ "data/vulkan-573.txt" ]
+  outputs = [ "data/vk-list-573.txt" ]
+}
+fuchsia_component("vulkan-cts-573") {
+  testonly = true
+  manifest = "meta/vulkan-cts-573.cmx"
+  deps = [
+    ":vulkan-cts-573-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-574-data") {
+  sources = [ "data/vulkan-574.txt" ]
+  outputs = [ "data/vk-list-574.txt" ]
+}
+fuchsia_component("vulkan-cts-574") {
+  testonly = true
+  manifest = "meta/vulkan-cts-574.cmx"
+  deps = [
+    ":vulkan-cts-574-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-575-data") {
+  sources = [ "data/vulkan-575.txt" ]
+  outputs = [ "data/vk-list-575.txt" ]
+}
+fuchsia_component("vulkan-cts-575") {
+  testonly = true
+  manifest = "meta/vulkan-cts-575.cmx"
+  deps = [
+    ":vulkan-cts-575-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-576-data") {
+  sources = [ "data/vulkan-576.txt" ]
+  outputs = [ "data/vk-list-576.txt" ]
+}
+fuchsia_component("vulkan-cts-576") {
+  testonly = true
+  manifest = "meta/vulkan-cts-576.cmx"
+  deps = [
+    ":vulkan-cts-576-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-577-data") {
+  sources = [ "data/vulkan-577.txt" ]
+  outputs = [ "data/vk-list-577.txt" ]
+}
+fuchsia_component("vulkan-cts-577") {
+  testonly = true
+  manifest = "meta/vulkan-cts-577.cmx"
+  deps = [
+    ":vulkan-cts-577-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-578-data") {
+  sources = [ "data/vulkan-578.txt" ]
+  outputs = [ "data/vk-list-578.txt" ]
+}
+fuchsia_component("vulkan-cts-578") {
+  testonly = true
+  manifest = "meta/vulkan-cts-578.cmx"
+  deps = [
+    ":vulkan-cts-578-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-579-data") {
+  sources = [ "data/vulkan-579.txt" ]
+  outputs = [ "data/vk-list-579.txt" ]
+}
+fuchsia_component("vulkan-cts-579") {
+  testonly = true
+  manifest = "meta/vulkan-cts-579.cmx"
+  deps = [
+    ":vulkan-cts-579-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-580-data") {
+  sources = [ "data/vulkan-580.txt" ]
+  outputs = [ "data/vk-list-580.txt" ]
+}
+fuchsia_component("vulkan-cts-580") {
+  testonly = true
+  manifest = "meta/vulkan-cts-580.cmx"
+  deps = [
+    ":vulkan-cts-580-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-581-data") {
+  sources = [ "data/vulkan-581.txt" ]
+  outputs = [ "data/vk-list-581.txt" ]
+}
+fuchsia_component("vulkan-cts-581") {
+  testonly = true
+  manifest = "meta/vulkan-cts-581.cmx"
+  deps = [
+    ":vulkan-cts-581-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-582-data") {
+  sources = [ "data/vulkan-582.txt" ]
+  outputs = [ "data/vk-list-582.txt" ]
+}
+fuchsia_component("vulkan-cts-582") {
+  testonly = true
+  manifest = "meta/vulkan-cts-582.cmx"
+  deps = [
+    ":vulkan-cts-582-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-583-data") {
+  sources = [ "data/vulkan-583.txt" ]
+  outputs = [ "data/vk-list-583.txt" ]
+}
+fuchsia_component("vulkan-cts-583") {
+  testonly = true
+  manifest = "meta/vulkan-cts-583.cmx"
+  deps = [
+    ":vulkan-cts-583-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-584-data") {
+  sources = [ "data/vulkan-584.txt" ]
+  outputs = [ "data/vk-list-584.txt" ]
+}
+fuchsia_component("vulkan-cts-584") {
+  testonly = true
+  manifest = "meta/vulkan-cts-584.cmx"
+  deps = [
+    ":vulkan-cts-584-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-585-data") {
+  sources = [ "data/vulkan-585.txt" ]
+  outputs = [ "data/vk-list-585.txt" ]
+}
+fuchsia_component("vulkan-cts-585") {
+  testonly = true
+  manifest = "meta/vulkan-cts-585.cmx"
+  deps = [
+    ":vulkan-cts-585-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-586-data") {
+  sources = [ "data/vulkan-586.txt" ]
+  outputs = [ "data/vk-list-586.txt" ]
+}
+fuchsia_component("vulkan-cts-586") {
+  testonly = true
+  manifest = "meta/vulkan-cts-586.cmx"
+  deps = [
+    ":vulkan-cts-586-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-587-data") {
+  sources = [ "data/vulkan-587.txt" ]
+  outputs = [ "data/vk-list-587.txt" ]
+}
+fuchsia_component("vulkan-cts-587") {
+  testonly = true
+  manifest = "meta/vulkan-cts-587.cmx"
+  deps = [
+    ":vulkan-cts-587-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-588-data") {
+  sources = [ "data/vulkan-588.txt" ]
+  outputs = [ "data/vk-list-588.txt" ]
+}
+fuchsia_component("vulkan-cts-588") {
+  testonly = true
+  manifest = "meta/vulkan-cts-588.cmx"
+  deps = [
+    ":vulkan-cts-588-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-589-data") {
+  sources = [ "data/vulkan-589.txt" ]
+  outputs = [ "data/vk-list-589.txt" ]
+}
+fuchsia_component("vulkan-cts-589") {
+  testonly = true
+  manifest = "meta/vulkan-cts-589.cmx"
+  deps = [
+    ":vulkan-cts-589-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-590-data") {
+  sources = [ "data/vulkan-590.txt" ]
+  outputs = [ "data/vk-list-590.txt" ]
+}
+fuchsia_component("vulkan-cts-590") {
+  testonly = true
+  manifest = "meta/vulkan-cts-590.cmx"
+  deps = [
+    ":vulkan-cts-590-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-591-data") {
+  sources = [ "data/vulkan-591.txt" ]
+  outputs = [ "data/vk-list-591.txt" ]
+}
+fuchsia_component("vulkan-cts-591") {
+  testonly = true
+  manifest = "meta/vulkan-cts-591.cmx"
+  deps = [
+    ":vulkan-cts-591-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-592-data") {
+  sources = [ "data/vulkan-592.txt" ]
+  outputs = [ "data/vk-list-592.txt" ]
+}
+fuchsia_component("vulkan-cts-592") {
+  testonly = true
+  manifest = "meta/vulkan-cts-592.cmx"
+  deps = [
+    ":vulkan-cts-592-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-593-data") {
+  sources = [ "data/vulkan-593.txt" ]
+  outputs = [ "data/vk-list-593.txt" ]
+}
+fuchsia_component("vulkan-cts-593") {
+  testonly = true
+  manifest = "meta/vulkan-cts-593.cmx"
+  deps = [
+    ":vulkan-cts-593-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-594-data") {
+  sources = [ "data/vulkan-594.txt" ]
+  outputs = [ "data/vk-list-594.txt" ]
+}
+fuchsia_component("vulkan-cts-594") {
+  testonly = true
+  manifest = "meta/vulkan-cts-594.cmx"
+  deps = [
+    ":vulkan-cts-594-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-595-data") {
+  sources = [ "data/vulkan-595.txt" ]
+  outputs = [ "data/vk-list-595.txt" ]
+}
+fuchsia_component("vulkan-cts-595") {
+  testonly = true
+  manifest = "meta/vulkan-cts-595.cmx"
+  deps = [
+    ":vulkan-cts-595-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-596-data") {
+  sources = [ "data/vulkan-596.txt" ]
+  outputs = [ "data/vk-list-596.txt" ]
+}
+fuchsia_component("vulkan-cts-596") {
+  testonly = true
+  manifest = "meta/vulkan-cts-596.cmx"
+  deps = [
+    ":vulkan-cts-596-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-597-data") {
+  sources = [ "data/vulkan-597.txt" ]
+  outputs = [ "data/vk-list-597.txt" ]
+}
+fuchsia_component("vulkan-cts-597") {
+  testonly = true
+  manifest = "meta/vulkan-cts-597.cmx"
+  deps = [
+    ":vulkan-cts-597-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-598-data") {
+  sources = [ "data/vulkan-598.txt" ]
+  outputs = [ "data/vk-list-598.txt" ]
+}
+fuchsia_component("vulkan-cts-598") {
+  testonly = true
+  manifest = "meta/vulkan-cts-598.cmx"
+  deps = [
+    ":vulkan-cts-598-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-599-data") {
+  sources = [ "data/vulkan-599.txt" ]
+  outputs = [ "data/vk-list-599.txt" ]
+}
+fuchsia_component("vulkan-cts-599") {
+  testonly = true
+  manifest = "meta/vulkan-cts-599.cmx"
+  deps = [
+    ":vulkan-cts-599-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-600-data") {
+  sources = [ "data/vulkan-600.txt" ]
+  outputs = [ "data/vk-list-600.txt" ]
+}
+fuchsia_component("vulkan-cts-600") {
+  testonly = true
+  manifest = "meta/vulkan-cts-600.cmx"
+  deps = [
+    ":vulkan-cts-600-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-601-data") {
+  sources = [ "data/vulkan-601.txt" ]
+  outputs = [ "data/vk-list-601.txt" ]
+}
+fuchsia_component("vulkan-cts-601") {
+  testonly = true
+  manifest = "meta/vulkan-cts-601.cmx"
+  deps = [
+    ":vulkan-cts-601-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-602-data") {
+  sources = [ "data/vulkan-602.txt" ]
+  outputs = [ "data/vk-list-602.txt" ]
+}
+fuchsia_component("vulkan-cts-602") {
+  testonly = true
+  manifest = "meta/vulkan-cts-602.cmx"
+  deps = [
+    ":vulkan-cts-602-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-603-data") {
+  sources = [ "data/vulkan-603.txt" ]
+  outputs = [ "data/vk-list-603.txt" ]
+}
+fuchsia_component("vulkan-cts-603") {
+  testonly = true
+  manifest = "meta/vulkan-cts-603.cmx"
+  deps = [
+    ":vulkan-cts-603-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-604-data") {
+  sources = [ "data/vulkan-604.txt" ]
+  outputs = [ "data/vk-list-604.txt" ]
+}
+fuchsia_component("vulkan-cts-604") {
+  testonly = true
+  manifest = "meta/vulkan-cts-604.cmx"
+  deps = [
+    ":vulkan-cts-604-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-605-data") {
+  sources = [ "data/vulkan-605.txt" ]
+  outputs = [ "data/vk-list-605.txt" ]
+}
+fuchsia_component("vulkan-cts-605") {
+  testonly = true
+  manifest = "meta/vulkan-cts-605.cmx"
+  deps = [
+    ":vulkan-cts-605-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-606-data") {
+  sources = [ "data/vulkan-606.txt" ]
+  outputs = [ "data/vk-list-606.txt" ]
+}
+fuchsia_component("vulkan-cts-606") {
+  testonly = true
+  manifest = "meta/vulkan-cts-606.cmx"
+  deps = [
+    ":vulkan-cts-606-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-607-data") {
+  sources = [ "data/vulkan-607.txt" ]
+  outputs = [ "data/vk-list-607.txt" ]
+}
+fuchsia_component("vulkan-cts-607") {
+  testonly = true
+  manifest = "meta/vulkan-cts-607.cmx"
+  deps = [
+    ":vulkan-cts-607-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-608-data") {
+  sources = [ "data/vulkan-608.txt" ]
+  outputs = [ "data/vk-list-608.txt" ]
+}
+fuchsia_component("vulkan-cts-608") {
+  testonly = true
+  manifest = "meta/vulkan-cts-608.cmx"
+  deps = [
+    ":vulkan-cts-608-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-609-data") {
+  sources = [ "data/vulkan-609.txt" ]
+  outputs = [ "data/vk-list-609.txt" ]
+}
+fuchsia_component("vulkan-cts-609") {
+  testonly = true
+  manifest = "meta/vulkan-cts-609.cmx"
+  deps = [
+    ":vulkan-cts-609-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-610-data") {
+  sources = [ "data/vulkan-610.txt" ]
+  outputs = [ "data/vk-list-610.txt" ]
+}
+fuchsia_component("vulkan-cts-610") {
+  testonly = true
+  manifest = "meta/vulkan-cts-610.cmx"
+  deps = [
+    ":vulkan-cts-610-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-611-data") {
+  sources = [ "data/vulkan-611.txt" ]
+  outputs = [ "data/vk-list-611.txt" ]
+}
+fuchsia_component("vulkan-cts-611") {
+  testonly = true
+  manifest = "meta/vulkan-cts-611.cmx"
+  deps = [
+    ":vulkan-cts-611-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-612-data") {
+  sources = [ "data/vulkan-612.txt" ]
+  outputs = [ "data/vk-list-612.txt" ]
+}
+fuchsia_component("vulkan-cts-612") {
+  testonly = true
+  manifest = "meta/vulkan-cts-612.cmx"
+  deps = [
+    ":vulkan-cts-612-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-613-data") {
+  sources = [ "data/vulkan-613.txt" ]
+  outputs = [ "data/vk-list-613.txt" ]
+}
+fuchsia_component("vulkan-cts-613") {
+  testonly = true
+  manifest = "meta/vulkan-cts-613.cmx"
+  deps = [
+    ":vulkan-cts-613-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-614-data") {
+  sources = [ "data/vulkan-614.txt" ]
+  outputs = [ "data/vk-list-614.txt" ]
+}
+fuchsia_component("vulkan-cts-614") {
+  testonly = true
+  manifest = "meta/vulkan-cts-614.cmx"
+  deps = [
+    ":vulkan-cts-614-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-615-data") {
+  sources = [ "data/vulkan-615.txt" ]
+  outputs = [ "data/vk-list-615.txt" ]
+}
+fuchsia_component("vulkan-cts-615") {
+  testonly = true
+  manifest = "meta/vulkan-cts-615.cmx"
+  deps = [
+    ":vulkan-cts-615-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-616-data") {
+  sources = [ "data/vulkan-616.txt" ]
+  outputs = [ "data/vk-list-616.txt" ]
+}
+fuchsia_component("vulkan-cts-616") {
+  testonly = true
+  manifest = "meta/vulkan-cts-616.cmx"
+  deps = [
+    ":vulkan-cts-616-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-617-data") {
+  sources = [ "data/vulkan-617.txt" ]
+  outputs = [ "data/vk-list-617.txt" ]
+}
+fuchsia_component("vulkan-cts-617") {
+  testonly = true
+  manifest = "meta/vulkan-cts-617.cmx"
+  deps = [
+    ":vulkan-cts-617-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-618-data") {
+  sources = [ "data/vulkan-618.txt" ]
+  outputs = [ "data/vk-list-618.txt" ]
+}
+fuchsia_component("vulkan-cts-618") {
+  testonly = true
+  manifest = "meta/vulkan-cts-618.cmx"
+  deps = [
+    ":vulkan-cts-618-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-619-data") {
+  sources = [ "data/vulkan-619.txt" ]
+  outputs = [ "data/vk-list-619.txt" ]
+}
+fuchsia_component("vulkan-cts-619") {
+  testonly = true
+  manifest = "meta/vulkan-cts-619.cmx"
+  deps = [
+    ":vulkan-cts-619-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-620-data") {
+  sources = [ "data/vulkan-620.txt" ]
+  outputs = [ "data/vk-list-620.txt" ]
+}
+fuchsia_component("vulkan-cts-620") {
+  testonly = true
+  manifest = "meta/vulkan-cts-620.cmx"
+  deps = [
+    ":vulkan-cts-620-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-621-data") {
+  sources = [ "data/vulkan-621.txt" ]
+  outputs = [ "data/vk-list-621.txt" ]
+}
+fuchsia_component("vulkan-cts-621") {
+  testonly = true
+  manifest = "meta/vulkan-cts-621.cmx"
+  deps = [
+    ":vulkan-cts-621-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-622-data") {
+  sources = [ "data/vulkan-622.txt" ]
+  outputs = [ "data/vk-list-622.txt" ]
+}
+fuchsia_component("vulkan-cts-622") {
+  testonly = true
+  manifest = "meta/vulkan-cts-622.cmx"
+  deps = [
+    ":vulkan-cts-622-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-623-data") {
+  sources = [ "data/vulkan-623.txt" ]
+  outputs = [ "data/vk-list-623.txt" ]
+}
+fuchsia_component("vulkan-cts-623") {
+  testonly = true
+  manifest = "meta/vulkan-cts-623.cmx"
+  deps = [
+    ":vulkan-cts-623-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-624-data") {
+  sources = [ "data/vulkan-624.txt" ]
+  outputs = [ "data/vk-list-624.txt" ]
+}
+fuchsia_component("vulkan-cts-624") {
+  testonly = true
+  manifest = "meta/vulkan-cts-624.cmx"
+  deps = [
+    ":vulkan-cts-624-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-625-data") {
+  sources = [ "data/vulkan-625.txt" ]
+  outputs = [ "data/vk-list-625.txt" ]
+}
+fuchsia_component("vulkan-cts-625") {
+  testonly = true
+  manifest = "meta/vulkan-cts-625.cmx"
+  deps = [
+    ":vulkan-cts-625-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-626-data") {
+  sources = [ "data/vulkan-626.txt" ]
+  outputs = [ "data/vk-list-626.txt" ]
+}
+fuchsia_component("vulkan-cts-626") {
+  testonly = true
+  manifest = "meta/vulkan-cts-626.cmx"
+  deps = [
+    ":vulkan-cts-626-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-627-data") {
+  sources = [ "data/vulkan-627.txt" ]
+  outputs = [ "data/vk-list-627.txt" ]
+}
+fuchsia_component("vulkan-cts-627") {
+  testonly = true
+  manifest = "meta/vulkan-cts-627.cmx"
+  deps = [
+    ":vulkan-cts-627-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-628-data") {
+  sources = [ "data/vulkan-628.txt" ]
+  outputs = [ "data/vk-list-628.txt" ]
+}
+fuchsia_component("vulkan-cts-628") {
+  testonly = true
+  manifest = "meta/vulkan-cts-628.cmx"
+  deps = [
+    ":vulkan-cts-628-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-629-data") {
+  sources = [ "data/vulkan-629.txt" ]
+  outputs = [ "data/vk-list-629.txt" ]
+}
+fuchsia_component("vulkan-cts-629") {
+  testonly = true
+  manifest = "meta/vulkan-cts-629.cmx"
+  deps = [
+    ":vulkan-cts-629-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-630-data") {
+  sources = [ "data/vulkan-630.txt" ]
+  outputs = [ "data/vk-list-630.txt" ]
+}
+fuchsia_component("vulkan-cts-630") {
+  testonly = true
+  manifest = "meta/vulkan-cts-630.cmx"
+  deps = [
+    ":vulkan-cts-630-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-631-data") {
+  sources = [ "data/vulkan-631.txt" ]
+  outputs = [ "data/vk-list-631.txt" ]
+}
+fuchsia_component("vulkan-cts-631") {
+  testonly = true
+  manifest = "meta/vulkan-cts-631.cmx"
+  deps = [
+    ":vulkan-cts-631-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-632-data") {
+  sources = [ "data/vulkan-632.txt" ]
+  outputs = [ "data/vk-list-632.txt" ]
+}
+fuchsia_component("vulkan-cts-632") {
+  testonly = true
+  manifest = "meta/vulkan-cts-632.cmx"
+  deps = [
+    ":vulkan-cts-632-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-633-data") {
+  sources = [ "data/vulkan-633.txt" ]
+  outputs = [ "data/vk-list-633.txt" ]
+}
+fuchsia_component("vulkan-cts-633") {
+  testonly = true
+  manifest = "meta/vulkan-cts-633.cmx"
+  deps = [
+    ":vulkan-cts-633-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-634-data") {
+  sources = [ "data/vulkan-634.txt" ]
+  outputs = [ "data/vk-list-634.txt" ]
+}
+fuchsia_component("vulkan-cts-634") {
+  testonly = true
+  manifest = "meta/vulkan-cts-634.cmx"
+  deps = [
+    ":vulkan-cts-634-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-635-data") {
+  sources = [ "data/vulkan-635.txt" ]
+  outputs = [ "data/vk-list-635.txt" ]
+}
+fuchsia_component("vulkan-cts-635") {
+  testonly = true
+  manifest = "meta/vulkan-cts-635.cmx"
+  deps = [
+    ":vulkan-cts-635-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-636-data") {
+  sources = [ "data/vulkan-636.txt" ]
+  outputs = [ "data/vk-list-636.txt" ]
+}
+fuchsia_component("vulkan-cts-636") {
+  testonly = true
+  manifest = "meta/vulkan-cts-636.cmx"
+  deps = [
+    ":vulkan-cts-636-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-637-data") {
+  sources = [ "data/vulkan-637.txt" ]
+  outputs = [ "data/vk-list-637.txt" ]
+}
+fuchsia_component("vulkan-cts-637") {
+  testonly = true
+  manifest = "meta/vulkan-cts-637.cmx"
+  deps = [
+    ":vulkan-cts-637-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-638-data") {
+  sources = [ "data/vulkan-638.txt" ]
+  outputs = [ "data/vk-list-638.txt" ]
+}
+fuchsia_component("vulkan-cts-638") {
+  testonly = true
+  manifest = "meta/vulkan-cts-638.cmx"
+  deps = [
+    ":vulkan-cts-638-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-639-data") {
+  sources = [ "data/vulkan-639.txt" ]
+  outputs = [ "data/vk-list-639.txt" ]
+}
+fuchsia_component("vulkan-cts-639") {
+  testonly = true
+  manifest = "meta/vulkan-cts-639.cmx"
+  deps = [
+    ":vulkan-cts-639-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-640-data") {
+  sources = [ "data/vulkan-640.txt" ]
+  outputs = [ "data/vk-list-640.txt" ]
+}
+fuchsia_component("vulkan-cts-640") {
+  testonly = true
+  manifest = "meta/vulkan-cts-640.cmx"
+  deps = [
+    ":vulkan-cts-640-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-641-data") {
+  sources = [ "data/vulkan-641.txt" ]
+  outputs = [ "data/vk-list-641.txt" ]
+}
+fuchsia_component("vulkan-cts-641") {
+  testonly = true
+  manifest = "meta/vulkan-cts-641.cmx"
+  deps = [
+    ":vulkan-cts-641-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-642-data") {
+  sources = [ "data/vulkan-642.txt" ]
+  outputs = [ "data/vk-list-642.txt" ]
+}
+fuchsia_component("vulkan-cts-642") {
+  testonly = true
+  manifest = "meta/vulkan-cts-642.cmx"
+  deps = [
+    ":vulkan-cts-642-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-643-data") {
+  sources = [ "data/vulkan-643.txt" ]
+  outputs = [ "data/vk-list-643.txt" ]
+}
+fuchsia_component("vulkan-cts-643") {
+  testonly = true
+  manifest = "meta/vulkan-cts-643.cmx"
+  deps = [
+    ":vulkan-cts-643-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-644-data") {
+  sources = [ "data/vulkan-644.txt" ]
+  outputs = [ "data/vk-list-644.txt" ]
+}
+fuchsia_component("vulkan-cts-644") {
+  testonly = true
+  manifest = "meta/vulkan-cts-644.cmx"
+  deps = [
+    ":vulkan-cts-644-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-645-data") {
+  sources = [ "data/vulkan-645.txt" ]
+  outputs = [ "data/vk-list-645.txt" ]
+}
+fuchsia_component("vulkan-cts-645") {
+  testonly = true
+  manifest = "meta/vulkan-cts-645.cmx"
+  deps = [
+    ":vulkan-cts-645-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-646-data") {
+  sources = [ "data/vulkan-646.txt" ]
+  outputs = [ "data/vk-list-646.txt" ]
+}
+fuchsia_component("vulkan-cts-646") {
+  testonly = true
+  manifest = "meta/vulkan-cts-646.cmx"
+  deps = [
+    ":vulkan-cts-646-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-647-data") {
+  sources = [ "data/vulkan-647.txt" ]
+  outputs = [ "data/vk-list-647.txt" ]
+}
+fuchsia_component("vulkan-cts-647") {
+  testonly = true
+  manifest = "meta/vulkan-cts-647.cmx"
+  deps = [
+    ":vulkan-cts-647-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-648-data") {
+  sources = [ "data/vulkan-648.txt" ]
+  outputs = [ "data/vk-list-648.txt" ]
+}
+fuchsia_component("vulkan-cts-648") {
+  testonly = true
+  manifest = "meta/vulkan-cts-648.cmx"
+  deps = [
+    ":vulkan-cts-648-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-649-data") {
+  sources = [ "data/vulkan-649.txt" ]
+  outputs = [ "data/vk-list-649.txt" ]
+}
+fuchsia_component("vulkan-cts-649") {
+  testonly = true
+  manifest = "meta/vulkan-cts-649.cmx"
+  deps = [
+    ":vulkan-cts-649-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-650-data") {
+  sources = [ "data/vulkan-650.txt" ]
+  outputs = [ "data/vk-list-650.txt" ]
+}
+fuchsia_component("vulkan-cts-650") {
+  testonly = true
+  manifest = "meta/vulkan-cts-650.cmx"
+  deps = [
+    ":vulkan-cts-650-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-651-data") {
+  sources = [ "data/vulkan-651.txt" ]
+  outputs = [ "data/vk-list-651.txt" ]
+}
+fuchsia_component("vulkan-cts-651") {
+  testonly = true
+  manifest = "meta/vulkan-cts-651.cmx"
+  deps = [
+    ":vulkan-cts-651-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-652-data") {
+  sources = [ "data/vulkan-652.txt" ]
+  outputs = [ "data/vk-list-652.txt" ]
+}
+fuchsia_component("vulkan-cts-652") {
+  testonly = true
+  manifest = "meta/vulkan-cts-652.cmx"
+  deps = [
+    ":vulkan-cts-652-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-653-data") {
+  sources = [ "data/vulkan-653.txt" ]
+  outputs = [ "data/vk-list-653.txt" ]
+}
+fuchsia_component("vulkan-cts-653") {
+  testonly = true
+  manifest = "meta/vulkan-cts-653.cmx"
+  deps = [
+    ":vulkan-cts-653-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-654-data") {
+  sources = [ "data/vulkan-654.txt" ]
+  outputs = [ "data/vk-list-654.txt" ]
+}
+fuchsia_component("vulkan-cts-654") {
+  testonly = true
+  manifest = "meta/vulkan-cts-654.cmx"
+  deps = [
+    ":vulkan-cts-654-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-655-data") {
+  sources = [ "data/vulkan-655.txt" ]
+  outputs = [ "data/vk-list-655.txt" ]
+}
+fuchsia_component("vulkan-cts-655") {
+  testonly = true
+  manifest = "meta/vulkan-cts-655.cmx"
+  deps = [
+    ":vulkan-cts-655-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-656-data") {
+  sources = [ "data/vulkan-656.txt" ]
+  outputs = [ "data/vk-list-656.txt" ]
+}
+fuchsia_component("vulkan-cts-656") {
+  testonly = true
+  manifest = "meta/vulkan-cts-656.cmx"
+  deps = [
+    ":vulkan-cts-656-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-657-data") {
+  sources = [ "data/vulkan-657.txt" ]
+  outputs = [ "data/vk-list-657.txt" ]
+}
+fuchsia_component("vulkan-cts-657") {
+  testonly = true
+  manifest = "meta/vulkan-cts-657.cmx"
+  deps = [
+    ":vulkan-cts-657-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-658-data") {
+  sources = [ "data/vulkan-658.txt" ]
+  outputs = [ "data/vk-list-658.txt" ]
+}
+fuchsia_component("vulkan-cts-658") {
+  testonly = true
+  manifest = "meta/vulkan-cts-658.cmx"
+  deps = [
+    ":vulkan-cts-658-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-659-data") {
+  sources = [ "data/vulkan-659.txt" ]
+  outputs = [ "data/vk-list-659.txt" ]
+}
+fuchsia_component("vulkan-cts-659") {
+  testonly = true
+  manifest = "meta/vulkan-cts-659.cmx"
+  deps = [
+    ":vulkan-cts-659-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-660-data") {
+  sources = [ "data/vulkan-660.txt" ]
+  outputs = [ "data/vk-list-660.txt" ]
+}
+fuchsia_component("vulkan-cts-660") {
+  testonly = true
+  manifest = "meta/vulkan-cts-660.cmx"
+  deps = [
+    ":vulkan-cts-660-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-661-data") {
+  sources = [ "data/vulkan-661.txt" ]
+  outputs = [ "data/vk-list-661.txt" ]
+}
+fuchsia_component("vulkan-cts-661") {
+  testonly = true
+  manifest = "meta/vulkan-cts-661.cmx"
+  deps = [
+    ":vulkan-cts-661-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-662-data") {
+  sources = [ "data/vulkan-662.txt" ]
+  outputs = [ "data/vk-list-662.txt" ]
+}
+fuchsia_component("vulkan-cts-662") {
+  testonly = true
+  manifest = "meta/vulkan-cts-662.cmx"
+  deps = [
+    ":vulkan-cts-662-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-663-data") {
+  sources = [ "data/vulkan-663.txt" ]
+  outputs = [ "data/vk-list-663.txt" ]
+}
+fuchsia_component("vulkan-cts-663") {
+  testonly = true
+  manifest = "meta/vulkan-cts-663.cmx"
+  deps = [
+    ":vulkan-cts-663-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-664-data") {
+  sources = [ "data/vulkan-664.txt" ]
+  outputs = [ "data/vk-list-664.txt" ]
+}
+fuchsia_component("vulkan-cts-664") {
+  testonly = true
+  manifest = "meta/vulkan-cts-664.cmx"
+  deps = [
+    ":vulkan-cts-664-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-665-data") {
+  sources = [ "data/vulkan-665.txt" ]
+  outputs = [ "data/vk-list-665.txt" ]
+}
+fuchsia_component("vulkan-cts-665") {
+  testonly = true
+  manifest = "meta/vulkan-cts-665.cmx"
+  deps = [
+    ":vulkan-cts-665-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-666-data") {
+  sources = [ "data/vulkan-666.txt" ]
+  outputs = [ "data/vk-list-666.txt" ]
+}
+fuchsia_component("vulkan-cts-666") {
+  testonly = true
+  manifest = "meta/vulkan-cts-666.cmx"
+  deps = [
+    ":vulkan-cts-666-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-667-data") {
+  sources = [ "data/vulkan-667.txt" ]
+  outputs = [ "data/vk-list-667.txt" ]
+}
+fuchsia_component("vulkan-cts-667") {
+  testonly = true
+  manifest = "meta/vulkan-cts-667.cmx"
+  deps = [
+    ":vulkan-cts-667-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-668-data") {
+  sources = [ "data/vulkan-668.txt" ]
+  outputs = [ "data/vk-list-668.txt" ]
+}
+fuchsia_component("vulkan-cts-668") {
+  testonly = true
+  manifest = "meta/vulkan-cts-668.cmx"
+  deps = [
+    ":vulkan-cts-668-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-669-data") {
+  sources = [ "data/vulkan-669.txt" ]
+  outputs = [ "data/vk-list-669.txt" ]
+}
+fuchsia_component("vulkan-cts-669") {
+  testonly = true
+  manifest = "meta/vulkan-cts-669.cmx"
+  deps = [
+    ":vulkan-cts-669-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-670-data") {
+  sources = [ "data/vulkan-670.txt" ]
+  outputs = [ "data/vk-list-670.txt" ]
+}
+fuchsia_component("vulkan-cts-670") {
+  testonly = true
+  manifest = "meta/vulkan-cts-670.cmx"
+  deps = [
+    ":vulkan-cts-670-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-671-data") {
+  sources = [ "data/vulkan-671.txt" ]
+  outputs = [ "data/vk-list-671.txt" ]
+}
+fuchsia_component("vulkan-cts-671") {
+  testonly = true
+  manifest = "meta/vulkan-cts-671.cmx"
+  deps = [
+    ":vulkan-cts-671-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-672-data") {
+  sources = [ "data/vulkan-672.txt" ]
+  outputs = [ "data/vk-list-672.txt" ]
+}
+fuchsia_component("vulkan-cts-672") {
+  testonly = true
+  manifest = "meta/vulkan-cts-672.cmx"
+  deps = [
+    ":vulkan-cts-672-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-673-data") {
+  sources = [ "data/vulkan-673.txt" ]
+  outputs = [ "data/vk-list-673.txt" ]
+}
+fuchsia_component("vulkan-cts-673") {
+  testonly = true
+  manifest = "meta/vulkan-cts-673.cmx"
+  deps = [
+    ":vulkan-cts-673-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-674-data") {
+  sources = [ "data/vulkan-674.txt" ]
+  outputs = [ "data/vk-list-674.txt" ]
+}
+fuchsia_component("vulkan-cts-674") {
+  testonly = true
+  manifest = "meta/vulkan-cts-674.cmx"
+  deps = [
+    ":vulkan-cts-674-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-675-data") {
+  sources = [ "data/vulkan-675.txt" ]
+  outputs = [ "data/vk-list-675.txt" ]
+}
+fuchsia_component("vulkan-cts-675") {
+  testonly = true
+  manifest = "meta/vulkan-cts-675.cmx"
+  deps = [
+    ":vulkan-cts-675-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-676-data") {
+  sources = [ "data/vulkan-676.txt" ]
+  outputs = [ "data/vk-list-676.txt" ]
+}
+fuchsia_component("vulkan-cts-676") {
+  testonly = true
+  manifest = "meta/vulkan-cts-676.cmx"
+  deps = [
+    ":vulkan-cts-676-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-677-data") {
+  sources = [ "data/vulkan-677.txt" ]
+  outputs = [ "data/vk-list-677.txt" ]
+}
+fuchsia_component("vulkan-cts-677") {
+  testonly = true
+  manifest = "meta/vulkan-cts-677.cmx"
+  deps = [
+    ":vulkan-cts-677-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-678-data") {
+  sources = [ "data/vulkan-678.txt" ]
+  outputs = [ "data/vk-list-678.txt" ]
+}
+fuchsia_component("vulkan-cts-678") {
+  testonly = true
+  manifest = "meta/vulkan-cts-678.cmx"
+  deps = [
+    ":vulkan-cts-678-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-679-data") {
+  sources = [ "data/vulkan-679.txt" ]
+  outputs = [ "data/vk-list-679.txt" ]
+}
+fuchsia_component("vulkan-cts-679") {
+  testonly = true
+  manifest = "meta/vulkan-cts-679.cmx"
+  deps = [
+    ":vulkan-cts-679-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-680-data") {
+  sources = [ "data/vulkan-680.txt" ]
+  outputs = [ "data/vk-list-680.txt" ]
+}
+fuchsia_component("vulkan-cts-680") {
+  testonly = true
+  manifest = "meta/vulkan-cts-680.cmx"
+  deps = [
+    ":vulkan-cts-680-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-681-data") {
+  sources = [ "data/vulkan-681.txt" ]
+  outputs = [ "data/vk-list-681.txt" ]
+}
+fuchsia_component("vulkan-cts-681") {
+  testonly = true
+  manifest = "meta/vulkan-cts-681.cmx"
+  deps = [
+    ":vulkan-cts-681-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-682-data") {
+  sources = [ "data/vulkan-682.txt" ]
+  outputs = [ "data/vk-list-682.txt" ]
+}
+fuchsia_component("vulkan-cts-682") {
+  testonly = true
+  manifest = "meta/vulkan-cts-682.cmx"
+  deps = [
+    ":vulkan-cts-682-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-683-data") {
+  sources = [ "data/vulkan-683.txt" ]
+  outputs = [ "data/vk-list-683.txt" ]
+}
+fuchsia_component("vulkan-cts-683") {
+  testonly = true
+  manifest = "meta/vulkan-cts-683.cmx"
+  deps = [
+    ":vulkan-cts-683-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-684-data") {
+  sources = [ "data/vulkan-684.txt" ]
+  outputs = [ "data/vk-list-684.txt" ]
+}
+fuchsia_component("vulkan-cts-684") {
+  testonly = true
+  manifest = "meta/vulkan-cts-684.cmx"
+  deps = [
+    ":vulkan-cts-684-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-685-data") {
+  sources = [ "data/vulkan-685.txt" ]
+  outputs = [ "data/vk-list-685.txt" ]
+}
+fuchsia_component("vulkan-cts-685") {
+  testonly = true
+  manifest = "meta/vulkan-cts-685.cmx"
+  deps = [
+    ":vulkan-cts-685-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-686-data") {
+  sources = [ "data/vulkan-686.txt" ]
+  outputs = [ "data/vk-list-686.txt" ]
+}
+fuchsia_component("vulkan-cts-686") {
+  testonly = true
+  manifest = "meta/vulkan-cts-686.cmx"
+  deps = [
+    ":vulkan-cts-686-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-687-data") {
+  sources = [ "data/vulkan-687.txt" ]
+  outputs = [ "data/vk-list-687.txt" ]
+}
+fuchsia_component("vulkan-cts-687") {
+  testonly = true
+  manifest = "meta/vulkan-cts-687.cmx"
+  deps = [
+    ":vulkan-cts-687-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-688-data") {
+  sources = [ "data/vulkan-688.txt" ]
+  outputs = [ "data/vk-list-688.txt" ]
+}
+fuchsia_component("vulkan-cts-688") {
+  testonly = true
+  manifest = "meta/vulkan-cts-688.cmx"
+  deps = [
+    ":vulkan-cts-688-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-689-data") {
+  sources = [ "data/vulkan-689.txt" ]
+  outputs = [ "data/vk-list-689.txt" ]
+}
+fuchsia_component("vulkan-cts-689") {
+  testonly = true
+  manifest = "meta/vulkan-cts-689.cmx"
+  deps = [
+    ":vulkan-cts-689-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-690-data") {
+  sources = [ "data/vulkan-690.txt" ]
+  outputs = [ "data/vk-list-690.txt" ]
+}
+fuchsia_component("vulkan-cts-690") {
+  testonly = true
+  manifest = "meta/vulkan-cts-690.cmx"
+  deps = [
+    ":vulkan-cts-690-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-691-data") {
+  sources = [ "data/vulkan-691.txt" ]
+  outputs = [ "data/vk-list-691.txt" ]
+}
+fuchsia_component("vulkan-cts-691") {
+  testonly = true
+  manifest = "meta/vulkan-cts-691.cmx"
+  deps = [
+    ":vulkan-cts-691-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-692-data") {
+  sources = [ "data/vulkan-692.txt" ]
+  outputs = [ "data/vk-list-692.txt" ]
+}
+fuchsia_component("vulkan-cts-692") {
+  testonly = true
+  manifest = "meta/vulkan-cts-692.cmx"
+  deps = [
+    ":vulkan-cts-692-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-693-data") {
+  sources = [ "data/vulkan-693.txt" ]
+  outputs = [ "data/vk-list-693.txt" ]
+}
+fuchsia_component("vulkan-cts-693") {
+  testonly = true
+  manifest = "meta/vulkan-cts-693.cmx"
+  deps = [
+    ":vulkan-cts-693-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-694-data") {
+  sources = [ "data/vulkan-694.txt" ]
+  outputs = [ "data/vk-list-694.txt" ]
+}
+fuchsia_component("vulkan-cts-694") {
+  testonly = true
+  manifest = "meta/vulkan-cts-694.cmx"
+  deps = [
+    ":vulkan-cts-694-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-695-data") {
+  sources = [ "data/vulkan-695.txt" ]
+  outputs = [ "data/vk-list-695.txt" ]
+}
+fuchsia_component("vulkan-cts-695") {
+  testonly = true
+  manifest = "meta/vulkan-cts-695.cmx"
+  deps = [
+    ":vulkan-cts-695-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-696-data") {
+  sources = [ "data/vulkan-696.txt" ]
+  outputs = [ "data/vk-list-696.txt" ]
+}
+fuchsia_component("vulkan-cts-696") {
+  testonly = true
+  manifest = "meta/vulkan-cts-696.cmx"
+  deps = [
+    ":vulkan-cts-696-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-697-data") {
+  sources = [ "data/vulkan-697.txt" ]
+  outputs = [ "data/vk-list-697.txt" ]
+}
+fuchsia_component("vulkan-cts-697") {
+  testonly = true
+  manifest = "meta/vulkan-cts-697.cmx"
+  deps = [
+    ":vulkan-cts-697-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-698-data") {
+  sources = [ "data/vulkan-698.txt" ]
+  outputs = [ "data/vk-list-698.txt" ]
+}
+fuchsia_component("vulkan-cts-698") {
+  testonly = true
+  manifest = "meta/vulkan-cts-698.cmx"
+  deps = [
+    ":vulkan-cts-698-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-699-data") {
+  sources = [ "data/vulkan-699.txt" ]
+  outputs = [ "data/vk-list-699.txt" ]
+}
+fuchsia_component("vulkan-cts-699") {
+  testonly = true
+  manifest = "meta/vulkan-cts-699.cmx"
+  deps = [
+    ":vulkan-cts-699-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-700-data") {
+  sources = [ "data/vulkan-700.txt" ]
+  outputs = [ "data/vk-list-700.txt" ]
+}
+fuchsia_component("vulkan-cts-700") {
+  testonly = true
+  manifest = "meta/vulkan-cts-700.cmx"
+  deps = [
+    ":vulkan-cts-700-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-701-data") {
+  sources = [ "data/vulkan-701.txt" ]
+  outputs = [ "data/vk-list-701.txt" ]
+}
+fuchsia_component("vulkan-cts-701") {
+  testonly = true
+  manifest = "meta/vulkan-cts-701.cmx"
+  deps = [
+    ":vulkan-cts-701-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-702-data") {
+  sources = [ "data/vulkan-702.txt" ]
+  outputs = [ "data/vk-list-702.txt" ]
+}
+fuchsia_component("vulkan-cts-702") {
+  testonly = true
+  manifest = "meta/vulkan-cts-702.cmx"
+  deps = [
+    ":vulkan-cts-702-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-703-data") {
+  sources = [ "data/vulkan-703.txt" ]
+  outputs = [ "data/vk-list-703.txt" ]
+}
+fuchsia_component("vulkan-cts-703") {
+  testonly = true
+  manifest = "meta/vulkan-cts-703.cmx"
+  deps = [
+    ":vulkan-cts-703-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-704-data") {
+  sources = [ "data/vulkan-704.txt" ]
+  outputs = [ "data/vk-list-704.txt" ]
+}
+fuchsia_component("vulkan-cts-704") {
+  testonly = true
+  manifest = "meta/vulkan-cts-704.cmx"
+  deps = [
+    ":vulkan-cts-704-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-705-data") {
+  sources = [ "data/vulkan-705.txt" ]
+  outputs = [ "data/vk-list-705.txt" ]
+}
+fuchsia_component("vulkan-cts-705") {
+  testonly = true
+  manifest = "meta/vulkan-cts-705.cmx"
+  deps = [
+    ":vulkan-cts-705-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-706-data") {
+  sources = [ "data/vulkan-706.txt" ]
+  outputs = [ "data/vk-list-706.txt" ]
+}
+fuchsia_component("vulkan-cts-706") {
+  testonly = true
+  manifest = "meta/vulkan-cts-706.cmx"
+  deps = [
+    ":vulkan-cts-706-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-707-data") {
+  sources = [ "data/vulkan-707.txt" ]
+  outputs = [ "data/vk-list-707.txt" ]
+}
+fuchsia_component("vulkan-cts-707") {
+  testonly = true
+  manifest = "meta/vulkan-cts-707.cmx"
+  deps = [
+    ":vulkan-cts-707-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-708-data") {
+  sources = [ "data/vulkan-708.txt" ]
+  outputs = [ "data/vk-list-708.txt" ]
+}
+fuchsia_component("vulkan-cts-708") {
+  testonly = true
+  manifest = "meta/vulkan-cts-708.cmx"
+  deps = [
+    ":vulkan-cts-708-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-709-data") {
+  sources = [ "data/vulkan-709.txt" ]
+  outputs = [ "data/vk-list-709.txt" ]
+}
+fuchsia_component("vulkan-cts-709") {
+  testonly = true
+  manifest = "meta/vulkan-cts-709.cmx"
+  deps = [
+    ":vulkan-cts-709-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-710-data") {
+  sources = [ "data/vulkan-710.txt" ]
+  outputs = [ "data/vk-list-710.txt" ]
+}
+fuchsia_component("vulkan-cts-710") {
+  testonly = true
+  manifest = "meta/vulkan-cts-710.cmx"
+  deps = [
+    ":vulkan-cts-710-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-711-data") {
+  sources = [ "data/vulkan-711.txt" ]
+  outputs = [ "data/vk-list-711.txt" ]
+}
+fuchsia_component("vulkan-cts-711") {
+  testonly = true
+  manifest = "meta/vulkan-cts-711.cmx"
+  deps = [
+    ":vulkan-cts-711-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-712-data") {
+  sources = [ "data/vulkan-712.txt" ]
+  outputs = [ "data/vk-list-712.txt" ]
+}
+fuchsia_component("vulkan-cts-712") {
+  testonly = true
+  manifest = "meta/vulkan-cts-712.cmx"
+  deps = [
+    ":vulkan-cts-712-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-713-data") {
+  sources = [ "data/vulkan-713.txt" ]
+  outputs = [ "data/vk-list-713.txt" ]
+}
+fuchsia_component("vulkan-cts-713") {
+  testonly = true
+  manifest = "meta/vulkan-cts-713.cmx"
+  deps = [
+    ":vulkan-cts-713-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-714-data") {
+  sources = [ "data/vulkan-714.txt" ]
+  outputs = [ "data/vk-list-714.txt" ]
+}
+fuchsia_component("vulkan-cts-714") {
+  testonly = true
+  manifest = "meta/vulkan-cts-714.cmx"
+  deps = [
+    ":vulkan-cts-714-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-715-data") {
+  sources = [ "data/vulkan-715.txt" ]
+  outputs = [ "data/vk-list-715.txt" ]
+}
+fuchsia_component("vulkan-cts-715") {
+  testonly = true
+  manifest = "meta/vulkan-cts-715.cmx"
+  deps = [
+    ":vulkan-cts-715-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-716-data") {
+  sources = [ "data/vulkan-716.txt" ]
+  outputs = [ "data/vk-list-716.txt" ]
+}
+fuchsia_component("vulkan-cts-716") {
+  testonly = true
+  manifest = "meta/vulkan-cts-716.cmx"
+  deps = [
+    ":vulkan-cts-716-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-717-data") {
+  sources = [ "data/vulkan-717.txt" ]
+  outputs = [ "data/vk-list-717.txt" ]
+}
+fuchsia_component("vulkan-cts-717") {
+  testonly = true
+  manifest = "meta/vulkan-cts-717.cmx"
+  deps = [
+    ":vulkan-cts-717-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-718-data") {
+  sources = [ "data/vulkan-718.txt" ]
+  outputs = [ "data/vk-list-718.txt" ]
+}
+fuchsia_component("vulkan-cts-718") {
+  testonly = true
+  manifest = "meta/vulkan-cts-718.cmx"
+  deps = [
+    ":vulkan-cts-718-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-719-data") {
+  sources = [ "data/vulkan-719.txt" ]
+  outputs = [ "data/vk-list-719.txt" ]
+}
+fuchsia_component("vulkan-cts-719") {
+  testonly = true
+  manifest = "meta/vulkan-cts-719.cmx"
+  deps = [
+    ":vulkan-cts-719-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-720-data") {
+  sources = [ "data/vulkan-720.txt" ]
+  outputs = [ "data/vk-list-720.txt" ]
+}
+fuchsia_component("vulkan-cts-720") {
+  testonly = true
+  manifest = "meta/vulkan-cts-720.cmx"
+  deps = [
+    ":vulkan-cts-720-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-721-data") {
+  sources = [ "data/vulkan-721.txt" ]
+  outputs = [ "data/vk-list-721.txt" ]
+}
+fuchsia_component("vulkan-cts-721") {
+  testonly = true
+  manifest = "meta/vulkan-cts-721.cmx"
+  deps = [
+    ":vulkan-cts-721-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-722-data") {
+  sources = [ "data/vulkan-722.txt" ]
+  outputs = [ "data/vk-list-722.txt" ]
+}
+fuchsia_component("vulkan-cts-722") {
+  testonly = true
+  manifest = "meta/vulkan-cts-722.cmx"
+  deps = [
+    ":vulkan-cts-722-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-723-data") {
+  sources = [ "data/vulkan-723.txt" ]
+  outputs = [ "data/vk-list-723.txt" ]
+}
+fuchsia_component("vulkan-cts-723") {
+  testonly = true
+  manifest = "meta/vulkan-cts-723.cmx"
+  deps = [
+    ":vulkan-cts-723-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-724-data") {
+  sources = [ "data/vulkan-724.txt" ]
+  outputs = [ "data/vk-list-724.txt" ]
+}
+fuchsia_component("vulkan-cts-724") {
+  testonly = true
+  manifest = "meta/vulkan-cts-724.cmx"
+  deps = [
+    ":vulkan-cts-724-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-725-data") {
+  sources = [ "data/vulkan-725.txt" ]
+  outputs = [ "data/vk-list-725.txt" ]
+}
+fuchsia_component("vulkan-cts-725") {
+  testonly = true
+  manifest = "meta/vulkan-cts-725.cmx"
+  deps = [
+    ":vulkan-cts-725-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-726-data") {
+  sources = [ "data/vulkan-726.txt" ]
+  outputs = [ "data/vk-list-726.txt" ]
+}
+fuchsia_component("vulkan-cts-726") {
+  testonly = true
+  manifest = "meta/vulkan-cts-726.cmx"
+  deps = [
+    ":vulkan-cts-726-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-727-data") {
+  sources = [ "data/vulkan-727.txt" ]
+  outputs = [ "data/vk-list-727.txt" ]
+}
+fuchsia_component("vulkan-cts-727") {
+  testonly = true
+  manifest = "meta/vulkan-cts-727.cmx"
+  deps = [
+    ":vulkan-cts-727-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-728-data") {
+  sources = [ "data/vulkan-728.txt" ]
+  outputs = [ "data/vk-list-728.txt" ]
+}
+fuchsia_component("vulkan-cts-728") {
+  testonly = true
+  manifest = "meta/vulkan-cts-728.cmx"
+  deps = [
+    ":vulkan-cts-728-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-729-data") {
+  sources = [ "data/vulkan-729.txt" ]
+  outputs = [ "data/vk-list-729.txt" ]
+}
+fuchsia_component("vulkan-cts-729") {
+  testonly = true
+  manifest = "meta/vulkan-cts-729.cmx"
+  deps = [
+    ":vulkan-cts-729-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-730-data") {
+  sources = [ "data/vulkan-730.txt" ]
+  outputs = [ "data/vk-list-730.txt" ]
+}
+fuchsia_component("vulkan-cts-730") {
+  testonly = true
+  manifest = "meta/vulkan-cts-730.cmx"
+  deps = [
+    ":vulkan-cts-730-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-731-data") {
+  sources = [ "data/vulkan-731.txt" ]
+  outputs = [ "data/vk-list-731.txt" ]
+}
+fuchsia_component("vulkan-cts-731") {
+  testonly = true
+  manifest = "meta/vulkan-cts-731.cmx"
+  deps = [
+    ":vulkan-cts-731-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-732-data") {
+  sources = [ "data/vulkan-732.txt" ]
+  outputs = [ "data/vk-list-732.txt" ]
+}
+fuchsia_component("vulkan-cts-732") {
+  testonly = true
+  manifest = "meta/vulkan-cts-732.cmx"
+  deps = [
+    ":vulkan-cts-732-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-733-data") {
+  sources = [ "data/vulkan-733.txt" ]
+  outputs = [ "data/vk-list-733.txt" ]
+}
+fuchsia_component("vulkan-cts-733") {
+  testonly = true
+  manifest = "meta/vulkan-cts-733.cmx"
+  deps = [
+    ":vulkan-cts-733-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-734-data") {
+  sources = [ "data/vulkan-734.txt" ]
+  outputs = [ "data/vk-list-734.txt" ]
+}
+fuchsia_component("vulkan-cts-734") {
+  testonly = true
+  manifest = "meta/vulkan-cts-734.cmx"
+  deps = [
+    ":vulkan-cts-734-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-735-data") {
+  sources = [ "data/vulkan-735.txt" ]
+  outputs = [ "data/vk-list-735.txt" ]
+}
+fuchsia_component("vulkan-cts-735") {
+  testonly = true
+  manifest = "meta/vulkan-cts-735.cmx"
+  deps = [
+    ":vulkan-cts-735-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-736-data") {
+  sources = [ "data/vulkan-736.txt" ]
+  outputs = [ "data/vk-list-736.txt" ]
+}
+fuchsia_component("vulkan-cts-736") {
+  testonly = true
+  manifest = "meta/vulkan-cts-736.cmx"
+  deps = [
+    ":vulkan-cts-736-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-737-data") {
+  sources = [ "data/vulkan-737.txt" ]
+  outputs = [ "data/vk-list-737.txt" ]
+}
+fuchsia_component("vulkan-cts-737") {
+  testonly = true
+  manifest = "meta/vulkan-cts-737.cmx"
+  deps = [
+    ":vulkan-cts-737-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-738-data") {
+  sources = [ "data/vulkan-738.txt" ]
+  outputs = [ "data/vk-list-738.txt" ]
+}
+fuchsia_component("vulkan-cts-738") {
+  testonly = true
+  manifest = "meta/vulkan-cts-738.cmx"
+  deps = [
+    ":vulkan-cts-738-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-739-data") {
+  sources = [ "data/vulkan-739.txt" ]
+  outputs = [ "data/vk-list-739.txt" ]
+}
+fuchsia_component("vulkan-cts-739") {
+  testonly = true
+  manifest = "meta/vulkan-cts-739.cmx"
+  deps = [
+    ":vulkan-cts-739-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-740-data") {
+  sources = [ "data/vulkan-740.txt" ]
+  outputs = [ "data/vk-list-740.txt" ]
+}
+fuchsia_component("vulkan-cts-740") {
+  testonly = true
+  manifest = "meta/vulkan-cts-740.cmx"
+  deps = [
+    ":vulkan-cts-740-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-741-data") {
+  sources = [ "data/vulkan-741.txt" ]
+  outputs = [ "data/vk-list-741.txt" ]
+}
+fuchsia_component("vulkan-cts-741") {
+  testonly = true
+  manifest = "meta/vulkan-cts-741.cmx"
+  deps = [
+    ":vulkan-cts-741-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-742-data") {
+  sources = [ "data/vulkan-742.txt" ]
+  outputs = [ "data/vk-list-742.txt" ]
+}
+fuchsia_component("vulkan-cts-742") {
+  testonly = true
+  manifest = "meta/vulkan-cts-742.cmx"
+  deps = [
+    ":vulkan-cts-742-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-743-data") {
+  sources = [ "data/vulkan-743.txt" ]
+  outputs = [ "data/vk-list-743.txt" ]
+}
+fuchsia_component("vulkan-cts-743") {
+  testonly = true
+  manifest = "meta/vulkan-cts-743.cmx"
+  deps = [
+    ":vulkan-cts-743-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-744-data") {
+  sources = [ "data/vulkan-744.txt" ]
+  outputs = [ "data/vk-list-744.txt" ]
+}
+fuchsia_component("vulkan-cts-744") {
+  testonly = true
+  manifest = "meta/vulkan-cts-744.cmx"
+  deps = [
+    ":vulkan-cts-744-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-745-data") {
+  sources = [ "data/vulkan-745.txt" ]
+  outputs = [ "data/vk-list-745.txt" ]
+}
+fuchsia_component("vulkan-cts-745") {
+  testonly = true
+  manifest = "meta/vulkan-cts-745.cmx"
+  deps = [
+    ":vulkan-cts-745-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-746-data") {
+  sources = [ "data/vulkan-746.txt" ]
+  outputs = [ "data/vk-list-746.txt" ]
+}
+fuchsia_component("vulkan-cts-746") {
+  testonly = true
+  manifest = "meta/vulkan-cts-746.cmx"
+  deps = [
+    ":vulkan-cts-746-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-747-data") {
+  sources = [ "data/vulkan-747.txt" ]
+  outputs = [ "data/vk-list-747.txt" ]
+}
+fuchsia_component("vulkan-cts-747") {
+  testonly = true
+  manifest = "meta/vulkan-cts-747.cmx"
+  deps = [
+    ":vulkan-cts-747-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-748-data") {
+  sources = [ "data/vulkan-748.txt" ]
+  outputs = [ "data/vk-list-748.txt" ]
+}
+fuchsia_component("vulkan-cts-748") {
+  testonly = true
+  manifest = "meta/vulkan-cts-748.cmx"
+  deps = [
+    ":vulkan-cts-748-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-749-data") {
+  sources = [ "data/vulkan-749.txt" ]
+  outputs = [ "data/vk-list-749.txt" ]
+}
+fuchsia_component("vulkan-cts-749") {
+  testonly = true
+  manifest = "meta/vulkan-cts-749.cmx"
+  deps = [
+    ":vulkan-cts-749-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-750-data") {
+  sources = [ "data/vulkan-750.txt" ]
+  outputs = [ "data/vk-list-750.txt" ]
+}
+fuchsia_component("vulkan-cts-750") {
+  testonly = true
+  manifest = "meta/vulkan-cts-750.cmx"
+  deps = [
+    ":vulkan-cts-750-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-751-data") {
+  sources = [ "data/vulkan-751.txt" ]
+  outputs = [ "data/vk-list-751.txt" ]
+}
+fuchsia_component("vulkan-cts-751") {
+  testonly = true
+  manifest = "meta/vulkan-cts-751.cmx"
+  deps = [
+    ":vulkan-cts-751-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-752-data") {
+  sources = [ "data/vulkan-752.txt" ]
+  outputs = [ "data/vk-list-752.txt" ]
+}
+fuchsia_component("vulkan-cts-752") {
+  testonly = true
+  manifest = "meta/vulkan-cts-752.cmx"
+  deps = [
+    ":vulkan-cts-752-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-753-data") {
+  sources = [ "data/vulkan-753.txt" ]
+  outputs = [ "data/vk-list-753.txt" ]
+}
+fuchsia_component("vulkan-cts-753") {
+  testonly = true
+  manifest = "meta/vulkan-cts-753.cmx"
+  deps = [
+    ":vulkan-cts-753-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-754-data") {
+  sources = [ "data/vulkan-754.txt" ]
+  outputs = [ "data/vk-list-754.txt" ]
+}
+fuchsia_component("vulkan-cts-754") {
+  testonly = true
+  manifest = "meta/vulkan-cts-754.cmx"
+  deps = [
+    ":vulkan-cts-754-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-755-data") {
+  sources = [ "data/vulkan-755.txt" ]
+  outputs = [ "data/vk-list-755.txt" ]
+}
+fuchsia_component("vulkan-cts-755") {
+  testonly = true
+  manifest = "meta/vulkan-cts-755.cmx"
+  deps = [
+    ":vulkan-cts-755-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-756-data") {
+  sources = [ "data/vulkan-756.txt" ]
+  outputs = [ "data/vk-list-756.txt" ]
+}
+fuchsia_component("vulkan-cts-756") {
+  testonly = true
+  manifest = "meta/vulkan-cts-756.cmx"
+  deps = [
+    ":vulkan-cts-756-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-757-data") {
+  sources = [ "data/vulkan-757.txt" ]
+  outputs = [ "data/vk-list-757.txt" ]
+}
+fuchsia_component("vulkan-cts-757") {
+  testonly = true
+  manifest = "meta/vulkan-cts-757.cmx"
+  deps = [
+    ":vulkan-cts-757-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-758-data") {
+  sources = [ "data/vulkan-758.txt" ]
+  outputs = [ "data/vk-list-758.txt" ]
+}
+fuchsia_component("vulkan-cts-758") {
+  testonly = true
+  manifest = "meta/vulkan-cts-758.cmx"
+  deps = [
+    ":vulkan-cts-758-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-759-data") {
+  sources = [ "data/vulkan-759.txt" ]
+  outputs = [ "data/vk-list-759.txt" ]
+}
+fuchsia_component("vulkan-cts-759") {
+  testonly = true
+  manifest = "meta/vulkan-cts-759.cmx"
+  deps = [
+    ":vulkan-cts-759-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-760-data") {
+  sources = [ "data/vulkan-760.txt" ]
+  outputs = [ "data/vk-list-760.txt" ]
+}
+fuchsia_component("vulkan-cts-760") {
+  testonly = true
+  manifest = "meta/vulkan-cts-760.cmx"
+  deps = [
+    ":vulkan-cts-760-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-761-data") {
+  sources = [ "data/vulkan-761.txt" ]
+  outputs = [ "data/vk-list-761.txt" ]
+}
+fuchsia_component("vulkan-cts-761") {
+  testonly = true
+  manifest = "meta/vulkan-cts-761.cmx"
+  deps = [
+    ":vulkan-cts-761-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-762-data") {
+  sources = [ "data/vulkan-762.txt" ]
+  outputs = [ "data/vk-list-762.txt" ]
+}
+fuchsia_component("vulkan-cts-762") {
+  testonly = true
+  manifest = "meta/vulkan-cts-762.cmx"
+  deps = [
+    ":vulkan-cts-762-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-763-data") {
+  sources = [ "data/vulkan-763.txt" ]
+  outputs = [ "data/vk-list-763.txt" ]
+}
+fuchsia_component("vulkan-cts-763") {
+  testonly = true
+  manifest = "meta/vulkan-cts-763.cmx"
+  deps = [
+    ":vulkan-cts-763-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-764-data") {
+  sources = [ "data/vulkan-764.txt" ]
+  outputs = [ "data/vk-list-764.txt" ]
+}
+fuchsia_component("vulkan-cts-764") {
+  testonly = true
+  manifest = "meta/vulkan-cts-764.cmx"
+  deps = [
+    ":vulkan-cts-764-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-765-data") {
+  sources = [ "data/vulkan-765.txt" ]
+  outputs = [ "data/vk-list-765.txt" ]
+}
+fuchsia_component("vulkan-cts-765") {
+  testonly = true
+  manifest = "meta/vulkan-cts-765.cmx"
+  deps = [
+    ":vulkan-cts-765-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-766-data") {
+  sources = [ "data/vulkan-766.txt" ]
+  outputs = [ "data/vk-list-766.txt" ]
+}
+fuchsia_component("vulkan-cts-766") {
+  testonly = true
+  manifest = "meta/vulkan-cts-766.cmx"
+  deps = [
+    ":vulkan-cts-766-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-767-data") {
+  sources = [ "data/vulkan-767.txt" ]
+  outputs = [ "data/vk-list-767.txt" ]
+}
+fuchsia_component("vulkan-cts-767") {
+  testonly = true
+  manifest = "meta/vulkan-cts-767.cmx"
+  deps = [
+    ":vulkan-cts-767-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-768-data") {
+  sources = [ "data/vulkan-768.txt" ]
+  outputs = [ "data/vk-list-768.txt" ]
+}
+fuchsia_component("vulkan-cts-768") {
+  testonly = true
+  manifest = "meta/vulkan-cts-768.cmx"
+  deps = [
+    ":vulkan-cts-768-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-769-data") {
+  sources = [ "data/vulkan-769.txt" ]
+  outputs = [ "data/vk-list-769.txt" ]
+}
+fuchsia_component("vulkan-cts-769") {
+  testonly = true
+  manifest = "meta/vulkan-cts-769.cmx"
+  deps = [
+    ":vulkan-cts-769-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-770-data") {
+  sources = [ "data/vulkan-770.txt" ]
+  outputs = [ "data/vk-list-770.txt" ]
+}
+fuchsia_component("vulkan-cts-770") {
+  testonly = true
+  manifest = "meta/vulkan-cts-770.cmx"
+  deps = [
+    ":vulkan-cts-770-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-771-data") {
+  sources = [ "data/vulkan-771.txt" ]
+  outputs = [ "data/vk-list-771.txt" ]
+}
+fuchsia_component("vulkan-cts-771") {
+  testonly = true
+  manifest = "meta/vulkan-cts-771.cmx"
+  deps = [
+    ":vulkan-cts-771-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-772-data") {
+  sources = [ "data/vulkan-772.txt" ]
+  outputs = [ "data/vk-list-772.txt" ]
+}
+fuchsia_component("vulkan-cts-772") {
+  testonly = true
+  manifest = "meta/vulkan-cts-772.cmx"
+  deps = [
+    ":vulkan-cts-772-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-773-data") {
+  sources = [ "data/vulkan-773.txt" ]
+  outputs = [ "data/vk-list-773.txt" ]
+}
+fuchsia_component("vulkan-cts-773") {
+  testonly = true
+  manifest = "meta/vulkan-cts-773.cmx"
+  deps = [
+    ":vulkan-cts-773-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-774-data") {
+  sources = [ "data/vulkan-774.txt" ]
+  outputs = [ "data/vk-list-774.txt" ]
+}
+fuchsia_component("vulkan-cts-774") {
+  testonly = true
+  manifest = "meta/vulkan-cts-774.cmx"
+  deps = [
+    ":vulkan-cts-774-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-775-data") {
+  sources = [ "data/vulkan-775.txt" ]
+  outputs = [ "data/vk-list-775.txt" ]
+}
+fuchsia_component("vulkan-cts-775") {
+  testonly = true
+  manifest = "meta/vulkan-cts-775.cmx"
+  deps = [
+    ":vulkan-cts-775-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-776-data") {
+  sources = [ "data/vulkan-776.txt" ]
+  outputs = [ "data/vk-list-776.txt" ]
+}
+fuchsia_component("vulkan-cts-776") {
+  testonly = true
+  manifest = "meta/vulkan-cts-776.cmx"
+  deps = [
+    ":vulkan-cts-776-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-777-data") {
+  sources = [ "data/vulkan-777.txt" ]
+  outputs = [ "data/vk-list-777.txt" ]
+}
+fuchsia_component("vulkan-cts-777") {
+  testonly = true
+  manifest = "meta/vulkan-cts-777.cmx"
+  deps = [
+    ":vulkan-cts-777-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-778-data") {
+  sources = [ "data/vulkan-778.txt" ]
+  outputs = [ "data/vk-list-778.txt" ]
+}
+fuchsia_component("vulkan-cts-778") {
+  testonly = true
+  manifest = "meta/vulkan-cts-778.cmx"
+  deps = [
+    ":vulkan-cts-778-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-779-data") {
+  sources = [ "data/vulkan-779.txt" ]
+  outputs = [ "data/vk-list-779.txt" ]
+}
+fuchsia_component("vulkan-cts-779") {
+  testonly = true
+  manifest = "meta/vulkan-cts-779.cmx"
+  deps = [
+    ":vulkan-cts-779-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-780-data") {
+  sources = [ "data/vulkan-780.txt" ]
+  outputs = [ "data/vk-list-780.txt" ]
+}
+fuchsia_component("vulkan-cts-780") {
+  testonly = true
+  manifest = "meta/vulkan-cts-780.cmx"
+  deps = [
+    ":vulkan-cts-780-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-781-data") {
+  sources = [ "data/vulkan-781.txt" ]
+  outputs = [ "data/vk-list-781.txt" ]
+}
+fuchsia_component("vulkan-cts-781") {
+  testonly = true
+  manifest = "meta/vulkan-cts-781.cmx"
+  deps = [
+    ":vulkan-cts-781-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-782-data") {
+  sources = [ "data/vulkan-782.txt" ]
+  outputs = [ "data/vk-list-782.txt" ]
+}
+fuchsia_component("vulkan-cts-782") {
+  testonly = true
+  manifest = "meta/vulkan-cts-782.cmx"
+  deps = [
+    ":vulkan-cts-782-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-783-data") {
+  sources = [ "data/vulkan-783.txt" ]
+  outputs = [ "data/vk-list-783.txt" ]
+}
+fuchsia_component("vulkan-cts-783") {
+  testonly = true
+  manifest = "meta/vulkan-cts-783.cmx"
+  deps = [
+    ":vulkan-cts-783-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-784-data") {
+  sources = [ "data/vulkan-784.txt" ]
+  outputs = [ "data/vk-list-784.txt" ]
+}
+fuchsia_component("vulkan-cts-784") {
+  testonly = true
+  manifest = "meta/vulkan-cts-784.cmx"
+  deps = [
+    ":vulkan-cts-784-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-785-data") {
+  sources = [ "data/vulkan-785.txt" ]
+  outputs = [ "data/vk-list-785.txt" ]
+}
+fuchsia_component("vulkan-cts-785") {
+  testonly = true
+  manifest = "meta/vulkan-cts-785.cmx"
+  deps = [
+    ":vulkan-cts-785-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-786-data") {
+  sources = [ "data/vulkan-786.txt" ]
+  outputs = [ "data/vk-list-786.txt" ]
+}
+fuchsia_component("vulkan-cts-786") {
+  testonly = true
+  manifest = "meta/vulkan-cts-786.cmx"
+  deps = [
+    ":vulkan-cts-786-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-787-data") {
+  sources = [ "data/vulkan-787.txt" ]
+  outputs = [ "data/vk-list-787.txt" ]
+}
+fuchsia_component("vulkan-cts-787") {
+  testonly = true
+  manifest = "meta/vulkan-cts-787.cmx"
+  deps = [
+    ":vulkan-cts-787-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-788-data") {
+  sources = [ "data/vulkan-788.txt" ]
+  outputs = [ "data/vk-list-788.txt" ]
+}
+fuchsia_component("vulkan-cts-788") {
+  testonly = true
+  manifest = "meta/vulkan-cts-788.cmx"
+  deps = [
+    ":vulkan-cts-788-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-789-data") {
+  sources = [ "data/vulkan-789.txt" ]
+  outputs = [ "data/vk-list-789.txt" ]
+}
+fuchsia_component("vulkan-cts-789") {
+  testonly = true
+  manifest = "meta/vulkan-cts-789.cmx"
+  deps = [
+    ":vulkan-cts-789-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-790-data") {
+  sources = [ "data/vulkan-790.txt" ]
+  outputs = [ "data/vk-list-790.txt" ]
+}
+fuchsia_component("vulkan-cts-790") {
+  testonly = true
+  manifest = "meta/vulkan-cts-790.cmx"
+  deps = [
+    ":vulkan-cts-790-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-791-data") {
+  sources = [ "data/vulkan-791.txt" ]
+  outputs = [ "data/vk-list-791.txt" ]
+}
+fuchsia_component("vulkan-cts-791") {
+  testonly = true
+  manifest = "meta/vulkan-cts-791.cmx"
+  deps = [
+    ":vulkan-cts-791-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-792-data") {
+  sources = [ "data/vulkan-792.txt" ]
+  outputs = [ "data/vk-list-792.txt" ]
+}
+fuchsia_component("vulkan-cts-792") {
+  testonly = true
+  manifest = "meta/vulkan-cts-792.cmx"
+  deps = [
+    ":vulkan-cts-792-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-793-data") {
+  sources = [ "data/vulkan-793.txt" ]
+  outputs = [ "data/vk-list-793.txt" ]
+}
+fuchsia_component("vulkan-cts-793") {
+  testonly = true
+  manifest = "meta/vulkan-cts-793.cmx"
+  deps = [
+    ":vulkan-cts-793-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-794-data") {
+  sources = [ "data/vulkan-794.txt" ]
+  outputs = [ "data/vk-list-794.txt" ]
+}
+fuchsia_component("vulkan-cts-794") {
+  testonly = true
+  manifest = "meta/vulkan-cts-794.cmx"
+  deps = [
+    ":vulkan-cts-794-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-795-data") {
+  sources = [ "data/vulkan-795.txt" ]
+  outputs = [ "data/vk-list-795.txt" ]
+}
+fuchsia_component("vulkan-cts-795") {
+  testonly = true
+  manifest = "meta/vulkan-cts-795.cmx"
+  deps = [
+    ":vulkan-cts-795-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-796-data") {
+  sources = [ "data/vulkan-796.txt" ]
+  outputs = [ "data/vk-list-796.txt" ]
+}
+fuchsia_component("vulkan-cts-796") {
+  testonly = true
+  manifest = "meta/vulkan-cts-796.cmx"
+  deps = [
+    ":vulkan-cts-796-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-797-data") {
+  sources = [ "data/vulkan-797.txt" ]
+  outputs = [ "data/vk-list-797.txt" ]
+}
+fuchsia_component("vulkan-cts-797") {
+  testonly = true
+  manifest = "meta/vulkan-cts-797.cmx"
+  deps = [
+    ":vulkan-cts-797-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-798-data") {
+  sources = [ "data/vulkan-798.txt" ]
+  outputs = [ "data/vk-list-798.txt" ]
+}
+fuchsia_component("vulkan-cts-798") {
+  testonly = true
+  manifest = "meta/vulkan-cts-798.cmx"
+  deps = [
+    ":vulkan-cts-798-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-799-data") {
+  sources = [ "data/vulkan-799.txt" ]
+  outputs = [ "data/vk-list-799.txt" ]
+}
+fuchsia_component("vulkan-cts-799") {
+  testonly = true
+  manifest = "meta/vulkan-cts-799.cmx"
+  deps = [
+    ":vulkan-cts-799-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-800-data") {
+  sources = [ "data/vulkan-800.txt" ]
+  outputs = [ "data/vk-list-800.txt" ]
+}
+fuchsia_component("vulkan-cts-800") {
+  testonly = true
+  manifest = "meta/vulkan-cts-800.cmx"
+  deps = [
+    ":vulkan-cts-800-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-801-data") {
+  sources = [ "data/vulkan-801.txt" ]
+  outputs = [ "data/vk-list-801.txt" ]
+}
+fuchsia_component("vulkan-cts-801") {
+  testonly = true
+  manifest = "meta/vulkan-cts-801.cmx"
+  deps = [
+    ":vulkan-cts-801-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-802-data") {
+  sources = [ "data/vulkan-802.txt" ]
+  outputs = [ "data/vk-list-802.txt" ]
+}
+fuchsia_component("vulkan-cts-802") {
+  testonly = true
+  manifest = "meta/vulkan-cts-802.cmx"
+  deps = [
+    ":vulkan-cts-802-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-803-data") {
+  sources = [ "data/vulkan-803.txt" ]
+  outputs = [ "data/vk-list-803.txt" ]
+}
+fuchsia_component("vulkan-cts-803") {
+  testonly = true
+  manifest = "meta/vulkan-cts-803.cmx"
+  deps = [
+    ":vulkan-cts-803-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-804-data") {
+  sources = [ "data/vulkan-804.txt" ]
+  outputs = [ "data/vk-list-804.txt" ]
+}
+fuchsia_component("vulkan-cts-804") {
+  testonly = true
+  manifest = "meta/vulkan-cts-804.cmx"
+  deps = [
+    ":vulkan-cts-804-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-805-data") {
+  sources = [ "data/vulkan-805.txt" ]
+  outputs = [ "data/vk-list-805.txt" ]
+}
+fuchsia_component("vulkan-cts-805") {
+  testonly = true
+  manifest = "meta/vulkan-cts-805.cmx"
+  deps = [
+    ":vulkan-cts-805-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-806-data") {
+  sources = [ "data/vulkan-806.txt" ]
+  outputs = [ "data/vk-list-806.txt" ]
+}
+fuchsia_component("vulkan-cts-806") {
+  testonly = true
+  manifest = "meta/vulkan-cts-806.cmx"
+  deps = [
+    ":vulkan-cts-806-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-807-data") {
+  sources = [ "data/vulkan-807.txt" ]
+  outputs = [ "data/vk-list-807.txt" ]
+}
+fuchsia_component("vulkan-cts-807") {
+  testonly = true
+  manifest = "meta/vulkan-cts-807.cmx"
+  deps = [
+    ":vulkan-cts-807-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-808-data") {
+  sources = [ "data/vulkan-808.txt" ]
+  outputs = [ "data/vk-list-808.txt" ]
+}
+fuchsia_component("vulkan-cts-808") {
+  testonly = true
+  manifest = "meta/vulkan-cts-808.cmx"
+  deps = [
+    ":vulkan-cts-808-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-809-data") {
+  sources = [ "data/vulkan-809.txt" ]
+  outputs = [ "data/vk-list-809.txt" ]
+}
+fuchsia_component("vulkan-cts-809") {
+  testonly = true
+  manifest = "meta/vulkan-cts-809.cmx"
+  deps = [
+    ":vulkan-cts-809-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-810-data") {
+  sources = [ "data/vulkan-810.txt" ]
+  outputs = [ "data/vk-list-810.txt" ]
+}
+fuchsia_component("vulkan-cts-810") {
+  testonly = true
+  manifest = "meta/vulkan-cts-810.cmx"
+  deps = [
+    ":vulkan-cts-810-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-811-data") {
+  sources = [ "data/vulkan-811.txt" ]
+  outputs = [ "data/vk-list-811.txt" ]
+}
+fuchsia_component("vulkan-cts-811") {
+  testonly = true
+  manifest = "meta/vulkan-cts-811.cmx"
+  deps = [
+    ":vulkan-cts-811-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-812-data") {
+  sources = [ "data/vulkan-812.txt" ]
+  outputs = [ "data/vk-list-812.txt" ]
+}
+fuchsia_component("vulkan-cts-812") {
+  testonly = true
+  manifest = "meta/vulkan-cts-812.cmx"
+  deps = [
+    ":vulkan-cts-812-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-813-data") {
+  sources = [ "data/vulkan-813.txt" ]
+  outputs = [ "data/vk-list-813.txt" ]
+}
+fuchsia_component("vulkan-cts-813") {
+  testonly = true
+  manifest = "meta/vulkan-cts-813.cmx"
+  deps = [
+    ":vulkan-cts-813-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-814-data") {
+  sources = [ "data/vulkan-814.txt" ]
+  outputs = [ "data/vk-list-814.txt" ]
+}
+fuchsia_component("vulkan-cts-814") {
+  testonly = true
+  manifest = "meta/vulkan-cts-814.cmx"
+  deps = [
+    ":vulkan-cts-814-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-815-data") {
+  sources = [ "data/vulkan-815.txt" ]
+  outputs = [ "data/vk-list-815.txt" ]
+}
+fuchsia_component("vulkan-cts-815") {
+  testonly = true
+  manifest = "meta/vulkan-cts-815.cmx"
+  deps = [
+    ":vulkan-cts-815-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-816-data") {
+  sources = [ "data/vulkan-816.txt" ]
+  outputs = [ "data/vk-list-816.txt" ]
+}
+fuchsia_component("vulkan-cts-816") {
+  testonly = true
+  manifest = "meta/vulkan-cts-816.cmx"
+  deps = [
+    ":vulkan-cts-816-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-817-data") {
+  sources = [ "data/vulkan-817.txt" ]
+  outputs = [ "data/vk-list-817.txt" ]
+}
+fuchsia_component("vulkan-cts-817") {
+  testonly = true
+  manifest = "meta/vulkan-cts-817.cmx"
+  deps = [
+    ":vulkan-cts-817-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-818-data") {
+  sources = [ "data/vulkan-818.txt" ]
+  outputs = [ "data/vk-list-818.txt" ]
+}
+fuchsia_component("vulkan-cts-818") {
+  testonly = true
+  manifest = "meta/vulkan-cts-818.cmx"
+  deps = [
+    ":vulkan-cts-818-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-819-data") {
+  sources = [ "data/vulkan-819.txt" ]
+  outputs = [ "data/vk-list-819.txt" ]
+}
+fuchsia_component("vulkan-cts-819") {
+  testonly = true
+  manifest = "meta/vulkan-cts-819.cmx"
+  deps = [
+    ":vulkan-cts-819-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-820-data") {
+  sources = [ "data/vulkan-820.txt" ]
+  outputs = [ "data/vk-list-820.txt" ]
+}
+fuchsia_component("vulkan-cts-820") {
+  testonly = true
+  manifest = "meta/vulkan-cts-820.cmx"
+  deps = [
+    ":vulkan-cts-820-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-821-data") {
+  sources = [ "data/vulkan-821.txt" ]
+  outputs = [ "data/vk-list-821.txt" ]
+}
+fuchsia_component("vulkan-cts-821") {
+  testonly = true
+  manifest = "meta/vulkan-cts-821.cmx"
+  deps = [
+    ":vulkan-cts-821-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-822-data") {
+  sources = [ "data/vulkan-822.txt" ]
+  outputs = [ "data/vk-list-822.txt" ]
+}
+fuchsia_component("vulkan-cts-822") {
+  testonly = true
+  manifest = "meta/vulkan-cts-822.cmx"
+  deps = [
+    ":vulkan-cts-822-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-823-data") {
+  sources = [ "data/vulkan-823.txt" ]
+  outputs = [ "data/vk-list-823.txt" ]
+}
+fuchsia_component("vulkan-cts-823") {
+  testonly = true
+  manifest = "meta/vulkan-cts-823.cmx"
+  deps = [
+    ":vulkan-cts-823-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-824-data") {
+  sources = [ "data/vulkan-824.txt" ]
+  outputs = [ "data/vk-list-824.txt" ]
+}
+fuchsia_component("vulkan-cts-824") {
+  testonly = true
+  manifest = "meta/vulkan-cts-824.cmx"
+  deps = [
+    ":vulkan-cts-824-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-825-data") {
+  sources = [ "data/vulkan-825.txt" ]
+  outputs = [ "data/vk-list-825.txt" ]
+}
+fuchsia_component("vulkan-cts-825") {
+  testonly = true
+  manifest = "meta/vulkan-cts-825.cmx"
+  deps = [
+    ":vulkan-cts-825-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-826-data") {
+  sources = [ "data/vulkan-826.txt" ]
+  outputs = [ "data/vk-list-826.txt" ]
+}
+fuchsia_component("vulkan-cts-826") {
+  testonly = true
+  manifest = "meta/vulkan-cts-826.cmx"
+  deps = [
+    ":vulkan-cts-826-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-827-data") {
+  sources = [ "data/vulkan-827.txt" ]
+  outputs = [ "data/vk-list-827.txt" ]
+}
+fuchsia_component("vulkan-cts-827") {
+  testonly = true
+  manifest = "meta/vulkan-cts-827.cmx"
+  deps = [
+    ":vulkan-cts-827-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-828-data") {
+  sources = [ "data/vulkan-828.txt" ]
+  outputs = [ "data/vk-list-828.txt" ]
+}
+fuchsia_component("vulkan-cts-828") {
+  testonly = true
+  manifest = "meta/vulkan-cts-828.cmx"
+  deps = [
+    ":vulkan-cts-828-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-829-data") {
+  sources = [ "data/vulkan-829.txt" ]
+  outputs = [ "data/vk-list-829.txt" ]
+}
+fuchsia_component("vulkan-cts-829") {
+  testonly = true
+  manifest = "meta/vulkan-cts-829.cmx"
+  deps = [
+    ":vulkan-cts-829-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-830-data") {
+  sources = [ "data/vulkan-830.txt" ]
+  outputs = [ "data/vk-list-830.txt" ]
+}
+fuchsia_component("vulkan-cts-830") {
+  testonly = true
+  manifest = "meta/vulkan-cts-830.cmx"
+  deps = [
+    ":vulkan-cts-830-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-831-data") {
+  sources = [ "data/vulkan-831.txt" ]
+  outputs = [ "data/vk-list-831.txt" ]
+}
+fuchsia_component("vulkan-cts-831") {
+  testonly = true
+  manifest = "meta/vulkan-cts-831.cmx"
+  deps = [
+    ":vulkan-cts-831-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-832-data") {
+  sources = [ "data/vulkan-832.txt" ]
+  outputs = [ "data/vk-list-832.txt" ]
+}
+fuchsia_component("vulkan-cts-832") {
+  testonly = true
+  manifest = "meta/vulkan-cts-832.cmx"
+  deps = [
+    ":vulkan-cts-832-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-833-data") {
+  sources = [ "data/vulkan-833.txt" ]
+  outputs = [ "data/vk-list-833.txt" ]
+}
+fuchsia_component("vulkan-cts-833") {
+  testonly = true
+  manifest = "meta/vulkan-cts-833.cmx"
+  deps = [
+    ":vulkan-cts-833-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-834-data") {
+  sources = [ "data/vulkan-834.txt" ]
+  outputs = [ "data/vk-list-834.txt" ]
+}
+fuchsia_component("vulkan-cts-834") {
+  testonly = true
+  manifest = "meta/vulkan-cts-834.cmx"
+  deps = [
+    ":vulkan-cts-834-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-835-data") {
+  sources = [ "data/vulkan-835.txt" ]
+  outputs = [ "data/vk-list-835.txt" ]
+}
+fuchsia_component("vulkan-cts-835") {
+  testonly = true
+  manifest = "meta/vulkan-cts-835.cmx"
+  deps = [
+    ":vulkan-cts-835-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-836-data") {
+  sources = [ "data/vulkan-836.txt" ]
+  outputs = [ "data/vk-list-836.txt" ]
+}
+fuchsia_component("vulkan-cts-836") {
+  testonly = true
+  manifest = "meta/vulkan-cts-836.cmx"
+  deps = [
+    ":vulkan-cts-836-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-837-data") {
+  sources = [ "data/vulkan-837.txt" ]
+  outputs = [ "data/vk-list-837.txt" ]
+}
+fuchsia_component("vulkan-cts-837") {
+  testonly = true
+  manifest = "meta/vulkan-cts-837.cmx"
+  deps = [
+    ":vulkan-cts-837-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-838-data") {
+  sources = [ "data/vulkan-838.txt" ]
+  outputs = [ "data/vk-list-838.txt" ]
+}
+fuchsia_component("vulkan-cts-838") {
+  testonly = true
+  manifest = "meta/vulkan-cts-838.cmx"
+  deps = [
+    ":vulkan-cts-838-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-839-data") {
+  sources = [ "data/vulkan-839.txt" ]
+  outputs = [ "data/vk-list-839.txt" ]
+}
+fuchsia_component("vulkan-cts-839") {
+  testonly = true
+  manifest = "meta/vulkan-cts-839.cmx"
+  deps = [
+    ":vulkan-cts-839-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-840-data") {
+  sources = [ "data/vulkan-840.txt" ]
+  outputs = [ "data/vk-list-840.txt" ]
+}
+fuchsia_component("vulkan-cts-840") {
+  testonly = true
+  manifest = "meta/vulkan-cts-840.cmx"
+  deps = [
+    ":vulkan-cts-840-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-841-data") {
+  sources = [ "data/vulkan-841.txt" ]
+  outputs = [ "data/vk-list-841.txt" ]
+}
+fuchsia_component("vulkan-cts-841") {
+  testonly = true
+  manifest = "meta/vulkan-cts-841.cmx"
+  deps = [
+    ":vulkan-cts-841-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-842-data") {
+  sources = [ "data/vulkan-842.txt" ]
+  outputs = [ "data/vk-list-842.txt" ]
+}
+fuchsia_component("vulkan-cts-842") {
+  testonly = true
+  manifest = "meta/vulkan-cts-842.cmx"
+  deps = [
+    ":vulkan-cts-842-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-843-data") {
+  sources = [ "data/vulkan-843.txt" ]
+  outputs = [ "data/vk-list-843.txt" ]
+}
+fuchsia_component("vulkan-cts-843") {
+  testonly = true
+  manifest = "meta/vulkan-cts-843.cmx"
+  deps = [
+    ":vulkan-cts-843-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-844-data") {
+  sources = [ "data/vulkan-844.txt" ]
+  outputs = [ "data/vk-list-844.txt" ]
+}
+fuchsia_component("vulkan-cts-844") {
+  testonly = true
+  manifest = "meta/vulkan-cts-844.cmx"
+  deps = [
+    ":vulkan-cts-844-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-845-data") {
+  sources = [ "data/vulkan-845.txt" ]
+  outputs = [ "data/vk-list-845.txt" ]
+}
+fuchsia_component("vulkan-cts-845") {
+  testonly = true
+  manifest = "meta/vulkan-cts-845.cmx"
+  deps = [
+    ":vulkan-cts-845-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-846-data") {
+  sources = [ "data/vulkan-846.txt" ]
+  outputs = [ "data/vk-list-846.txt" ]
+}
+fuchsia_component("vulkan-cts-846") {
+  testonly = true
+  manifest = "meta/vulkan-cts-846.cmx"
+  deps = [
+    ":vulkan-cts-846-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-847-data") {
+  sources = [ "data/vulkan-847.txt" ]
+  outputs = [ "data/vk-list-847.txt" ]
+}
+fuchsia_component("vulkan-cts-847") {
+  testonly = true
+  manifest = "meta/vulkan-cts-847.cmx"
+  deps = [
+    ":vulkan-cts-847-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-848-data") {
+  sources = [ "data/vulkan-848.txt" ]
+  outputs = [ "data/vk-list-848.txt" ]
+}
+fuchsia_component("vulkan-cts-848") {
+  testonly = true
+  manifest = "meta/vulkan-cts-848.cmx"
+  deps = [
+    ":vulkan-cts-848-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-849-data") {
+  sources = [ "data/vulkan-849.txt" ]
+  outputs = [ "data/vk-list-849.txt" ]
+}
+fuchsia_component("vulkan-cts-849") {
+  testonly = true
+  manifest = "meta/vulkan-cts-849.cmx"
+  deps = [
+    ":vulkan-cts-849-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-850-data") {
+  sources = [ "data/vulkan-850.txt" ]
+  outputs = [ "data/vk-list-850.txt" ]
+}
+fuchsia_component("vulkan-cts-850") {
+  testonly = true
+  manifest = "meta/vulkan-cts-850.cmx"
+  deps = [
+    ":vulkan-cts-850-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-851-data") {
+  sources = [ "data/vulkan-851.txt" ]
+  outputs = [ "data/vk-list-851.txt" ]
+}
+fuchsia_component("vulkan-cts-851") {
+  testonly = true
+  manifest = "meta/vulkan-cts-851.cmx"
+  deps = [
+    ":vulkan-cts-851-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-852-data") {
+  sources = [ "data/vulkan-852.txt" ]
+  outputs = [ "data/vk-list-852.txt" ]
+}
+fuchsia_component("vulkan-cts-852") {
+  testonly = true
+  manifest = "meta/vulkan-cts-852.cmx"
+  deps = [
+    ":vulkan-cts-852-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-853-data") {
+  sources = [ "data/vulkan-853.txt" ]
+  outputs = [ "data/vk-list-853.txt" ]
+}
+fuchsia_component("vulkan-cts-853") {
+  testonly = true
+  manifest = "meta/vulkan-cts-853.cmx"
+  deps = [
+    ":vulkan-cts-853-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-854-data") {
+  sources = [ "data/vulkan-854.txt" ]
+  outputs = [ "data/vk-list-854.txt" ]
+}
+fuchsia_component("vulkan-cts-854") {
+  testonly = true
+  manifest = "meta/vulkan-cts-854.cmx"
+  deps = [
+    ":vulkan-cts-854-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-855-data") {
+  sources = [ "data/vulkan-855.txt" ]
+  outputs = [ "data/vk-list-855.txt" ]
+}
+fuchsia_component("vulkan-cts-855") {
+  testonly = true
+  manifest = "meta/vulkan-cts-855.cmx"
+  deps = [
+    ":vulkan-cts-855-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-856-data") {
+  sources = [ "data/vulkan-856.txt" ]
+  outputs = [ "data/vk-list-856.txt" ]
+}
+fuchsia_component("vulkan-cts-856") {
+  testonly = true
+  manifest = "meta/vulkan-cts-856.cmx"
+  deps = [
+    ":vulkan-cts-856-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-857-data") {
+  sources = [ "data/vulkan-857.txt" ]
+  outputs = [ "data/vk-list-857.txt" ]
+}
+fuchsia_component("vulkan-cts-857") {
+  testonly = true
+  manifest = "meta/vulkan-cts-857.cmx"
+  deps = [
+    ":vulkan-cts-857-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-858-data") {
+  sources = [ "data/vulkan-858.txt" ]
+  outputs = [ "data/vk-list-858.txt" ]
+}
+fuchsia_component("vulkan-cts-858") {
+  testonly = true
+  manifest = "meta/vulkan-cts-858.cmx"
+  deps = [
+    ":vulkan-cts-858-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-859-data") {
+  sources = [ "data/vulkan-859.txt" ]
+  outputs = [ "data/vk-list-859.txt" ]
+}
+fuchsia_component("vulkan-cts-859") {
+  testonly = true
+  manifest = "meta/vulkan-cts-859.cmx"
+  deps = [
+    ":vulkan-cts-859-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-860-data") {
+  sources = [ "data/vulkan-860.txt" ]
+  outputs = [ "data/vk-list-860.txt" ]
+}
+fuchsia_component("vulkan-cts-860") {
+  testonly = true
+  manifest = "meta/vulkan-cts-860.cmx"
+  deps = [
+    ":vulkan-cts-860-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-861-data") {
+  sources = [ "data/vulkan-861.txt" ]
+  outputs = [ "data/vk-list-861.txt" ]
+}
+fuchsia_component("vulkan-cts-861") {
+  testonly = true
+  manifest = "meta/vulkan-cts-861.cmx"
+  deps = [
+    ":vulkan-cts-861-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-862-data") {
+  sources = [ "data/vulkan-862.txt" ]
+  outputs = [ "data/vk-list-862.txt" ]
+}
+fuchsia_component("vulkan-cts-862") {
+  testonly = true
+  manifest = "meta/vulkan-cts-862.cmx"
+  deps = [
+    ":vulkan-cts-862-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-863-data") {
+  sources = [ "data/vulkan-863.txt" ]
+  outputs = [ "data/vk-list-863.txt" ]
+}
+fuchsia_component("vulkan-cts-863") {
+  testonly = true
+  manifest = "meta/vulkan-cts-863.cmx"
+  deps = [
+    ":vulkan-cts-863-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-864-data") {
+  sources = [ "data/vulkan-864.txt" ]
+  outputs = [ "data/vk-list-864.txt" ]
+}
+fuchsia_component("vulkan-cts-864") {
+  testonly = true
+  manifest = "meta/vulkan-cts-864.cmx"
+  deps = [
+    ":vulkan-cts-864-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-865-data") {
+  sources = [ "data/vulkan-865.txt" ]
+  outputs = [ "data/vk-list-865.txt" ]
+}
+fuchsia_component("vulkan-cts-865") {
+  testonly = true
+  manifest = "meta/vulkan-cts-865.cmx"
+  deps = [
+    ":vulkan-cts-865-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-866-data") {
+  sources = [ "data/vulkan-866.txt" ]
+  outputs = [ "data/vk-list-866.txt" ]
+}
+fuchsia_component("vulkan-cts-866") {
+  testonly = true
+  manifest = "meta/vulkan-cts-866.cmx"
+  deps = [
+    ":vulkan-cts-866-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-867-data") {
+  sources = [ "data/vulkan-867.txt" ]
+  outputs = [ "data/vk-list-867.txt" ]
+}
+fuchsia_component("vulkan-cts-867") {
+  testonly = true
+  manifest = "meta/vulkan-cts-867.cmx"
+  deps = [
+    ":vulkan-cts-867-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-868-data") {
+  sources = [ "data/vulkan-868.txt" ]
+  outputs = [ "data/vk-list-868.txt" ]
+}
+fuchsia_component("vulkan-cts-868") {
+  testonly = true
+  manifest = "meta/vulkan-cts-868.cmx"
+  deps = [
+    ":vulkan-cts-868-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-869-data") {
+  sources = [ "data/vulkan-869.txt" ]
+  outputs = [ "data/vk-list-869.txt" ]
+}
+fuchsia_component("vulkan-cts-869") {
+  testonly = true
+  manifest = "meta/vulkan-cts-869.cmx"
+  deps = [
+    ":vulkan-cts-869-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-870-data") {
+  sources = [ "data/vulkan-870.txt" ]
+  outputs = [ "data/vk-list-870.txt" ]
+}
+fuchsia_component("vulkan-cts-870") {
+  testonly = true
+  manifest = "meta/vulkan-cts-870.cmx"
+  deps = [
+    ":vulkan-cts-870-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-871-data") {
+  sources = [ "data/vulkan-871.txt" ]
+  outputs = [ "data/vk-list-871.txt" ]
+}
+fuchsia_component("vulkan-cts-871") {
+  testonly = true
+  manifest = "meta/vulkan-cts-871.cmx"
+  deps = [
+    ":vulkan-cts-871-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-872-data") {
+  sources = [ "data/vulkan-872.txt" ]
+  outputs = [ "data/vk-list-872.txt" ]
+}
+fuchsia_component("vulkan-cts-872") {
+  testonly = true
+  manifest = "meta/vulkan-cts-872.cmx"
+  deps = [
+    ":vulkan-cts-872-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-873-data") {
+  sources = [ "data/vulkan-873.txt" ]
+  outputs = [ "data/vk-list-873.txt" ]
+}
+fuchsia_component("vulkan-cts-873") {
+  testonly = true
+  manifest = "meta/vulkan-cts-873.cmx"
+  deps = [
+    ":vulkan-cts-873-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-874-data") {
+  sources = [ "data/vulkan-874.txt" ]
+  outputs = [ "data/vk-list-874.txt" ]
+}
+fuchsia_component("vulkan-cts-874") {
+  testonly = true
+  manifest = "meta/vulkan-cts-874.cmx"
+  deps = [
+    ":vulkan-cts-874-data",
+    "..:cts-deps",
+  ]
+}
+
+resource("vulkan-cts-875-data") {
+  sources = [ "data/vulkan-875.txt" ]
+  outputs = [ "data/vk-list-875.txt" ]
+}
+fuchsia_component("vulkan-cts-875") {
+  testonly = true
+  manifest = "meta/vulkan-cts-875.cmx"
+  deps = [
+    ":vulkan-cts-875-data",
+    "..:cts-deps",
+  ]
+}
+
 fuchsia_test_package("vulkan-cts-split") {
   test_components = [
     ":vulkan-cts-000",
@@ -7995,6 +11986,313 @@ fuchsia_test_package("vulkan-cts-split") {
     ":vulkan-cts-566",
     ":vulkan-cts-567",
     ":vulkan-cts-568",
+    ":vulkan-cts-569",
+    ":vulkan-cts-570",
+    ":vulkan-cts-571",
+    ":vulkan-cts-572",
+    ":vulkan-cts-573",
+    ":vulkan-cts-574",
+    ":vulkan-cts-575",
+    ":vulkan-cts-576",
+    ":vulkan-cts-577",
+    ":vulkan-cts-578",
+    ":vulkan-cts-579",
+    ":vulkan-cts-580",
+    ":vulkan-cts-581",
+    ":vulkan-cts-582",
+    ":vulkan-cts-583",
+    ":vulkan-cts-584",
+    ":vulkan-cts-585",
+    ":vulkan-cts-586",
+    ":vulkan-cts-587",
+    ":vulkan-cts-588",
+    ":vulkan-cts-589",
+    ":vulkan-cts-590",
+    ":vulkan-cts-591",
+    ":vulkan-cts-592",
+    ":vulkan-cts-593",
+    ":vulkan-cts-594",
+    ":vulkan-cts-595",
+    ":vulkan-cts-596",
+    ":vulkan-cts-597",
+    ":vulkan-cts-598",
+    ":vulkan-cts-599",
+    ":vulkan-cts-600",
+    ":vulkan-cts-601",
+    ":vulkan-cts-602",
+    ":vulkan-cts-603",
+    ":vulkan-cts-604",
+    ":vulkan-cts-605",
+    ":vulkan-cts-606",
+    ":vulkan-cts-607",
+    ":vulkan-cts-608",
+    ":vulkan-cts-609",
+    ":vulkan-cts-610",
+    ":vulkan-cts-611",
+    ":vulkan-cts-612",
+    ":vulkan-cts-613",
+    ":vulkan-cts-614",
+    ":vulkan-cts-615",
+    ":vulkan-cts-616",
+    ":vulkan-cts-617",
+    ":vulkan-cts-618",
+    ":vulkan-cts-619",
+    ":vulkan-cts-620",
+    ":vulkan-cts-621",
+    ":vulkan-cts-622",
+    ":vulkan-cts-623",
+    ":vulkan-cts-624",
+    ":vulkan-cts-625",
+    ":vulkan-cts-626",
+    ":vulkan-cts-627",
+    ":vulkan-cts-628",
+    ":vulkan-cts-629",
+    ":vulkan-cts-630",
+    ":vulkan-cts-631",
+    ":vulkan-cts-632",
+    ":vulkan-cts-633",
+    ":vulkan-cts-634",
+    ":vulkan-cts-635",
+    ":vulkan-cts-636",
+    ":vulkan-cts-637",
+    ":vulkan-cts-638",
+    ":vulkan-cts-639",
+    ":vulkan-cts-640",
+    ":vulkan-cts-641",
+    ":vulkan-cts-642",
+    ":vulkan-cts-643",
+    ":vulkan-cts-644",
+    ":vulkan-cts-645",
+    ":vulkan-cts-646",
+    ":vulkan-cts-647",
+    ":vulkan-cts-648",
+    ":vulkan-cts-649",
+    ":vulkan-cts-650",
+    ":vulkan-cts-651",
+    ":vulkan-cts-652",
+    ":vulkan-cts-653",
+    ":vulkan-cts-654",
+    ":vulkan-cts-655",
+    ":vulkan-cts-656",
+    ":vulkan-cts-657",
+    ":vulkan-cts-658",
+    ":vulkan-cts-659",
+    ":vulkan-cts-660",
+    ":vulkan-cts-661",
+    ":vulkan-cts-662",
+    ":vulkan-cts-663",
+    ":vulkan-cts-664",
+    ":vulkan-cts-665",
+    ":vulkan-cts-666",
+    ":vulkan-cts-667",
+    ":vulkan-cts-668",
+    ":vulkan-cts-669",
+    ":vulkan-cts-670",
+    ":vulkan-cts-671",
+    ":vulkan-cts-672",
+    ":vulkan-cts-673",
+    ":vulkan-cts-674",
+    ":vulkan-cts-675",
+    ":vulkan-cts-676",
+    ":vulkan-cts-677",
+    ":vulkan-cts-678",
+    ":vulkan-cts-679",
+    ":vulkan-cts-680",
+    ":vulkan-cts-681",
+    ":vulkan-cts-682",
+    ":vulkan-cts-683",
+    ":vulkan-cts-684",
+    ":vulkan-cts-685",
+    ":vulkan-cts-686",
+    ":vulkan-cts-687",
+    ":vulkan-cts-688",
+    ":vulkan-cts-689",
+    ":vulkan-cts-690",
+    ":vulkan-cts-691",
+    ":vulkan-cts-692",
+    ":vulkan-cts-693",
+    ":vulkan-cts-694",
+    ":vulkan-cts-695",
+    ":vulkan-cts-696",
+    ":vulkan-cts-697",
+    ":vulkan-cts-698",
+    ":vulkan-cts-699",
+    ":vulkan-cts-700",
+    ":vulkan-cts-701",
+    ":vulkan-cts-702",
+    ":vulkan-cts-703",
+    ":vulkan-cts-704",
+    ":vulkan-cts-705",
+    ":vulkan-cts-706",
+    ":vulkan-cts-707",
+    ":vulkan-cts-708",
+    ":vulkan-cts-709",
+    ":vulkan-cts-710",
+    ":vulkan-cts-711",
+    ":vulkan-cts-712",
+    ":vulkan-cts-713",
+    ":vulkan-cts-714",
+    ":vulkan-cts-715",
+    ":vulkan-cts-716",
+    ":vulkan-cts-717",
+    ":vulkan-cts-718",
+    ":vulkan-cts-719",
+    ":vulkan-cts-720",
+    ":vulkan-cts-721",
+    ":vulkan-cts-722",
+    ":vulkan-cts-723",
+    ":vulkan-cts-724",
+    ":vulkan-cts-725",
+    ":vulkan-cts-726",
+    ":vulkan-cts-727",
+    ":vulkan-cts-728",
+    ":vulkan-cts-729",
+    ":vulkan-cts-730",
+    ":vulkan-cts-731",
+    ":vulkan-cts-732",
+    ":vulkan-cts-733",
+    ":vulkan-cts-734",
+    ":vulkan-cts-735",
+    ":vulkan-cts-736",
+    ":vulkan-cts-737",
+    ":vulkan-cts-738",
+    ":vulkan-cts-739",
+    ":vulkan-cts-740",
+    ":vulkan-cts-741",
+    ":vulkan-cts-742",
+    ":vulkan-cts-743",
+    ":vulkan-cts-744",
+    ":vulkan-cts-745",
+    ":vulkan-cts-746",
+    ":vulkan-cts-747",
+    ":vulkan-cts-748",
+    ":vulkan-cts-749",
+    ":vulkan-cts-750",
+    ":vulkan-cts-751",
+    ":vulkan-cts-752",
+    ":vulkan-cts-753",
+    ":vulkan-cts-754",
+    ":vulkan-cts-755",
+    ":vulkan-cts-756",
+    ":vulkan-cts-757",
+    ":vulkan-cts-758",
+    ":vulkan-cts-759",
+    ":vulkan-cts-760",
+    ":vulkan-cts-761",
+    ":vulkan-cts-762",
+    ":vulkan-cts-763",
+    ":vulkan-cts-764",
+    ":vulkan-cts-765",
+    ":vulkan-cts-766",
+    ":vulkan-cts-767",
+    ":vulkan-cts-768",
+    ":vulkan-cts-769",
+    ":vulkan-cts-770",
+    ":vulkan-cts-771",
+    ":vulkan-cts-772",
+    ":vulkan-cts-773",
+    ":vulkan-cts-774",
+    ":vulkan-cts-775",
+    ":vulkan-cts-776",
+    ":vulkan-cts-777",
+    ":vulkan-cts-778",
+    ":vulkan-cts-779",
+    ":vulkan-cts-780",
+    ":vulkan-cts-781",
+    ":vulkan-cts-782",
+    ":vulkan-cts-783",
+    ":vulkan-cts-784",
+    ":vulkan-cts-785",
+    ":vulkan-cts-786",
+    ":vulkan-cts-787",
+    ":vulkan-cts-788",
+    ":vulkan-cts-789",
+    ":vulkan-cts-790",
+    ":vulkan-cts-791",
+    ":vulkan-cts-792",
+    ":vulkan-cts-793",
+    ":vulkan-cts-794",
+    ":vulkan-cts-795",
+    ":vulkan-cts-796",
+    ":vulkan-cts-797",
+    ":vulkan-cts-798",
+    ":vulkan-cts-799",
+    ":vulkan-cts-800",
+    ":vulkan-cts-801",
+    ":vulkan-cts-802",
+    ":vulkan-cts-803",
+    ":vulkan-cts-804",
+    ":vulkan-cts-805",
+    ":vulkan-cts-806",
+    ":vulkan-cts-807",
+    ":vulkan-cts-808",
+    ":vulkan-cts-809",
+    ":vulkan-cts-810",
+    ":vulkan-cts-811",
+    ":vulkan-cts-812",
+    ":vulkan-cts-813",
+    ":vulkan-cts-814",
+    ":vulkan-cts-815",
+    ":vulkan-cts-816",
+    ":vulkan-cts-817",
+    ":vulkan-cts-818",
+    ":vulkan-cts-819",
+    ":vulkan-cts-820",
+    ":vulkan-cts-821",
+    ":vulkan-cts-822",
+    ":vulkan-cts-823",
+    ":vulkan-cts-824",
+    ":vulkan-cts-825",
+    ":vulkan-cts-826",
+    ":vulkan-cts-827",
+    ":vulkan-cts-828",
+    ":vulkan-cts-829",
+    ":vulkan-cts-830",
+    ":vulkan-cts-831",
+    ":vulkan-cts-832",
+    ":vulkan-cts-833",
+    ":vulkan-cts-834",
+    ":vulkan-cts-835",
+    ":vulkan-cts-836",
+    ":vulkan-cts-837",
+    ":vulkan-cts-838",
+    ":vulkan-cts-839",
+    ":vulkan-cts-840",
+    ":vulkan-cts-841",
+    ":vulkan-cts-842",
+    ":vulkan-cts-843",
+    ":vulkan-cts-844",
+    ":vulkan-cts-845",
+    ":vulkan-cts-846",
+    ":vulkan-cts-847",
+    ":vulkan-cts-848",
+    ":vulkan-cts-849",
+    ":vulkan-cts-850",
+    ":vulkan-cts-851",
+    ":vulkan-cts-852",
+    ":vulkan-cts-853",
+    ":vulkan-cts-854",
+    ":vulkan-cts-855",
+    ":vulkan-cts-856",
+    ":vulkan-cts-857",
+    ":vulkan-cts-858",
+    ":vulkan-cts-859",
+    ":vulkan-cts-860",
+    ":vulkan-cts-861",
+    ":vulkan-cts-862",
+    ":vulkan-cts-863",
+    ":vulkan-cts-864",
+    ":vulkan-cts-865",
+    ":vulkan-cts-866",
+    ":vulkan-cts-867",
+    ":vulkan-cts-868",
+    ":vulkan-cts-869",
+    ":vulkan-cts-870",
+    ":vulkan-cts-871",
+    ":vulkan-cts-872",
+    ":vulkan-cts-873",
+    ":vulkan-cts-874",
+    ":vulkan-cts-875",
   ]
   test_specs = {
     environments = labeled_magma_hardware_envs

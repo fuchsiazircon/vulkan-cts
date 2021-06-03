@@ -248,6 +248,10 @@ dEQP-VK.api.info.format_properties.g16_b16r16_2plane_420_unorm
 dEQP-VK.api.info.format_properties.g16_b16_r16_3plane_422_unorm
 dEQP-VK.api.info.format_properties.g16_b16r16_2plane_422_unorm
 dEQP-VK.api.info.format_properties.g16_b16_r16_3plane_444_unorm
+dEQP-VK.api.info.format_properties.g8_b8r8_2plane_444_unorm_ext
+dEQP-VK.api.info.format_properties.g10x6_b10x6r10x6_2plane_444_unorm_3pack16_ext
+dEQP-VK.api.info.format_properties.g12x4_b12x4r12x4_2plane_444_unorm_3pack16_ext
+dEQP-VK.api.info.format_properties.g16_b16r16_2plane_444_unorm_ext
 dEQP-VK.api.info.format_properties.depth_stencil
 dEQP-VK.api.info.format_properties.compressed_formats
 dEQP-VK.api.info.image_format_properties.1d.optimal.r4g4_unorm_pack8
@@ -836,6 +840,10 @@ dEQP-VK.api.info.image_format_properties.2d.optimal.g16_b16r16_2plane_420_unorm
 dEQP-VK.api.info.image_format_properties.2d.optimal.g16_b16_r16_3plane_422_unorm
 dEQP-VK.api.info.image_format_properties.2d.optimal.g16_b16r16_2plane_422_unorm
 dEQP-VK.api.info.image_format_properties.2d.optimal.g16_b16_r16_3plane_444_unorm
+dEQP-VK.api.info.image_format_properties.2d.optimal.g8_b8r8_2plane_444_unorm_ext
+dEQP-VK.api.info.image_format_properties.2d.optimal.g10x6_b10x6r10x6_2plane_444_unorm_3pack16_ext
+dEQP-VK.api.info.image_format_properties.2d.optimal.g12x4_b12x4r12x4_2plane_444_unorm_3pack16_ext
+dEQP-VK.api.info.image_format_properties.2d.optimal.g16_b16r16_2plane_444_unorm_ext
 dEQP-VK.api.info.image_format_properties.2d.linear.r4g4_unorm_pack8
 dEQP-VK.api.info.image_format_properties.2d.linear.r4g4b4a4_unorm_pack16
 dEQP-VK.api.info.image_format_properties.2d.linear.b4g4r4a4_unorm_pack16
@@ -990,11 +998,3 @@ dEQP-VK.api.info.image_format_properties.2d.linear.etc2_r8g8b8a8_unorm_block
 dEQP-VK.api.info.image_format_properties.2d.linear.etc2_r8g8b8a8_srgb_block
 dEQP-VK.api.info.image_format_properties.2d.linear.eac_r11_unorm_block
 dEQP-VK.api.info.image_format_properties.2d.linear.eac_r11_snorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.eac_r11g11_unorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.eac_r11g11_snorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_4x4_unorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_4x4_srgb_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_5x4_unorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_5x4_srgb_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_5x5_unorm_block
-dEQP-VK.api.info.image_format_properties.2d.linear.astc_5x5_srgb_block
