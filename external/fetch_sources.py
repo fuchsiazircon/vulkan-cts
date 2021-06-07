@@ -322,7 +322,8 @@ PACKAGES = [
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
 		"2849c2bd8cc40867dc1554fef671cf81b55663f5",
-		"glslang"),
+		"glslang",
+		removeTags = ["master-tot"]),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-headers",
 		None,
