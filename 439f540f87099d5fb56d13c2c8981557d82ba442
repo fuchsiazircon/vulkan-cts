@@ -16,6 +16,23 @@
       "message": "Modified so only vulkan-cts-unified is affected.",
       "revId": "439f540f87099d5fb56d13c2c8981557d82ba442",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6ca862c6_37935c6d",
+        "filename": "fuchsia/BUILD.gn",
+        "patchSetId": 2
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2021-07-30T19:53:19Z",
+      "side": 1,
+      "message": "Won\u0027t this cause it to run on the bot and fail? The bot won\u0027t pass the right commnd-line arguments. Without this change the component should still be included in the package, but you\u0027d need to use `fx shell run` instead of `fx test` to run it.",
+      "revId": "439f540f87099d5fb56d13c2c8981557d82ba442",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
