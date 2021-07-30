@@ -165,15 +165,18 @@ fuchsia_component("vulkan-cts-zircon-component") {
   deps = [ ":cts-deps" ]
 }
 
-fuchsia_component("vulkan-cts-no-args") {
+fuchsia_component("vulkan-cts-no-args-component") {
   testonly = true
+  component_name = "vulkan-cts-no-args"
   manifest = "meta/vulkan-cts-no-args.cmx"
   deps = [ ":cts-deps" ]
 }
 
 fuchsia_test_package("vulkan-cts-unified") {
-  test_components = [ ":vulkan-cts-component" ]
-  deps = [ ":vulkan-cts-no-args" ]
+  test_components = [
+    ":vulkan-cts-component",
+    ":vulkan-cts-no-args-component",
+  ]
   test_specs = {
     environments = labeled_hardware_envs
   }
