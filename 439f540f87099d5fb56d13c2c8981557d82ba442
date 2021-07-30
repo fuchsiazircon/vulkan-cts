@@ -33,6 +33,24 @@
       "message": "Won\u0027t this cause it to run on the bot and fail? The bot won\u0027t pass the right commnd-line arguments. Without this change the component should still be included in the package, but you\u0027d need to use `fx shell run` instead of `fx test` to run it.",
       "revId": "439f540f87099d5fb56d13c2c8981557d82ba442",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e6e1803a_139b56f4",
+        "filename": "fuchsia/BUILD.gn",
+        "patchSetId": 2
+      },
+      "lineNbr": 178,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2021-07-30T20:51:15Z",
+      "side": 1,
+      "message": "It might, I\u0027m not sure how the bot works.  Changed just to update the comments instead.",
+      "parentUuid": "6ca862c6_37935c6d",
+      "revId": "439f540f87099d5fb56d13c2c8981557d82ba442",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
