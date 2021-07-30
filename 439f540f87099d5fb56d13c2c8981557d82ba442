@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8715df73_e6c597ac",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2021-07-30T19:43:58Z",
+      "side": 1,
+      "message": "Modified so only vulkan-cts-unified is affected.",
+      "revId": "439f540f87099d5fb56d13c2c8981557d82ba442",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
