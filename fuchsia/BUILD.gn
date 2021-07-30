@@ -148,9 +148,12 @@ group("vulkan-cts") {
   }
 }
 
-# To run on device: run fuchsia-pkg://fuchsia.com/vulkan-cts#meta/vulkan-cts.cmx
-# The following command line args are provided by the cmx:
-# --deqp-caselist-file=/pkg/data/vk-default-1.1.3.txt --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa
+# To run on device:
+#
+# run fuchsia-pkg://fuchsia.com/vulkan-cts-unified#meta/vulkan-cts.cmx
+#
+# Command line args are specified in the component manifest.
+#
 fuchsia_component("vulkan-cts-component") {
   component_name = "vulkan-cts"
   testonly = true
@@ -158,6 +161,10 @@ fuchsia_component("vulkan-cts-component") {
   deps = [ ":cts-deps" ]
 }
 
+# To run on device:
+#
+# run fuchsia-pkg://fuchsia.com/vulkan-cts-zircon#meta/vulkan-cts-zircon.cmx
+#
 fuchsia_component("vulkan-cts-zircon-component") {
   testonly = true
   component_name = "vulkan-cts-zircon"
@@ -165,6 +172,10 @@ fuchsia_component("vulkan-cts-zircon-component") {
   deps = [ ":cts-deps" ]
 }
 
+# To run on device:
+#
+# run fuchsia-pkg://fuchsia.com/vulkan-cts-unified#meta/vulkan-cts-no-args.cmx --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa --deqp-archive-dir=/pkg/data --deqp-case=dEQP-VK.*
+#
 fuchsia_component("vulkan-cts-no-args") {
   testonly = true
   manifest = "meta/vulkan-cts-no-args.cmx"
