@@ -30,7 +30,6 @@
 
 #include "vkDefs.hpp"
 #include "vktTestGroupUtil.hpp"
-#include "vktTestCase.hpp"
 #include "vktAmberTestCase.hpp"
 #include "vktSpvAsmSpirvVersion1p4Tests.hpp"
 #include "vktTestGroupUtil.hpp"
