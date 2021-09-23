@@ -78,16 +78,6 @@ set(VKUTILNOSHADER_SRCS
 	vkRayTracingUtil.cpp
 	)
 
-if (DE_OS_IS_FUCHSIA)
-	set(VKUTILNOSHADER_SRCS
-	${VKUTILNOSHADER_SRCS}
-	vkRenderDocUtilStub.cpp)
-else ()
-	set(VKUTILNOSHADER_SRCS
-	${VKUTILNOSHADER_SRCS}
-	vkRenderDocUtil.cpp)
-endif ()
-
 set(VKUTIL_SRCS
 	vkPrograms.cpp
 	vkPrograms.hpp
