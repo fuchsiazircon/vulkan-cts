@@ -17,6 +17,14 @@ cts_resources = [
     source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
     dest = "data/vk-default.txt"
   },
+  {
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
+    dest = "data/external/vulkancts/mustpass/master/vk-default.txt"
+  },
+  {
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt")
+    dest = "data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt"
+  },
 """)
 
 files = subprocess.check_output(
@@ -175,3 +183,58 @@ group("split-cts") {
 """ % (combined_component_list))
 
 out_file.close()
+
+dirs_to_delete = ["meta"]
+for dir_delete in dirs_to_delete:
+    assert (os.path.isdir(os.path.join("upstream-split-cts", dir_delete)))
+    for f in glob.glob("upstream-split-cts/" + dir_delete + "/*.cmx"):
+        os.remove(f)
+
+# According to the Vulkan CTS README, the fraction count can be at most 8 for
+# conformance submissions.
+FRACTION_COUNT = 8
+for i in range(FRACTION_COUNT):
+    with open("upstream-split-cts/meta/vulkan-cts-upstream-split-%d.cmx" % i,
+              "w") as out_file:
+        # Only pass arguments allowed by the conformance submission process.
+        out_file.write(
+            """{
+    "facets": {
+        "fuchsia.test": {
+            "system-services": [
+                "fuchsia.sysmem.Allocator",
+                "fuchsia.vulkan.loader.Loader"
+            ]
+        }
+    },
+    "program": {
+        "args": [
+            "--deqp-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-default.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/data/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
+            "--deqp-log-flush=disable",
+            "--deqp-fraction=%d,%d",
+            "--deqp-fraction-mandatory-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt",
+            "--deqp-shadercache-filename=/cache/shadercache.bin"
+        ],
+        "binary": "test/vulkan-cts"
+    },
+    "sandbox": {
+        "dev": [
+            "class/framebuffer"
+        ],
+        "features": [
+            "isolated-cache-storage",
+            "isolated-persistent-storage"
+        ],
+        "services": [
+            "fuchsia.logger.LogSink",
+            "fuchsia.sysmem.Allocator",
+            "fuchsia.tracing.provider.Registry",
+            "fuchsia.vulkan.loader.Loader"
+        ]
+    }
+}
+""" % (i, FRACTION_COUNT))

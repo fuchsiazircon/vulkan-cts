@@ -6,6 +6,14 @@ cts_resources = [
     dest = "data/vk-default.txt"
   },
   {
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
+    dest = "data/external/vulkancts/mustpass/master/vk-default.txt"
+  },
+  {
+    source = rebase_path("../external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt")
+    dest = "data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt"
+  },
+  {
     source = rebase_path("../external/vulkancts/data/vulkan/.gitignore")
     dest = "data/vulkan/.gitignore"
   },
