@@ -319,9 +319,9 @@ PACKAGES = [
 		"cd590fa3341284cd6d1ee82366155786cfd44c96",
 		"spirv-tools"),
 	GitRepo(
-		"https://github.com/KhronosGroup/glslang.git",
+            "https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"ffccefddfd9a02ec0c0b6dd04ef5e1042279c97f",
+                "2849c2bd8cc40867dc1554fef671cf81b55663f5",
 		"glslang",
 		removeTags = ["master-tot"]),
 	GitRepo(

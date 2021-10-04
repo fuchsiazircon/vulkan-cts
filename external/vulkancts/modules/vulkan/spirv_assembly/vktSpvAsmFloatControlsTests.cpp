@@ -38,6 +38,11 @@
 #include <limits>
 #include <fenv.h>
 
+// <string> may include fcntl.h which #defines O_TRUNC in musl
+#ifdef O_TRUNC
+#undef O_TRUNC
+#endif
+
 namespace vkt
 {
 namespace SpirVAssembly
