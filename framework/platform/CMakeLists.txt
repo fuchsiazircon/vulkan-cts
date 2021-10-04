@@ -136,6 +136,11 @@ if (NOT DEFINED TCUTIL_PLATFORM_SRCS)
 			osx/tcuOSXMetalView.hpp
 			)
 
+	elseif (DE_OS_IS_FUCHSIA)
+		set(TCUTIL_PLATFORM_SRCS
+			fuchsia/tcuFuchsiaPlatform.cpp
+			)
+
 	else ()
 		set(TCUTIL_PLATFORM_SRCS
 			vanilla/tcuVanillaPlatform.cpp

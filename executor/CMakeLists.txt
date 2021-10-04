@@ -49,9 +49,9 @@ target_link_libraries(xecore ${XECORE_LIBS})
 include_directories(.)
 include_directories(../framework/xexml)
 
-if (DE_OS_IS_WIN32 OR DE_OS_IS_UNIX OR DE_OS_IS_OSX OR DE_OS_IS_ANDROID)
+if (DE_OS_IS_WIN32 OR DE_OS_IS_UNIX OR DE_OS_IS_OSX OR DE_OS_IS_ANDROID OR DE_OS_IS_FUCHSIA)
 	add_executable(executor tools/xeCommandLineExecutor.cpp)
-	target_link_libraries(executor xecore)
+	target_link_libraries(executor xecore ${DEQP_PLATFORM_LIBRARIES})
 endif ()
 
 if (DE_OS_IS_WIN32 OR DE_OS_IS_UNIX OR DE_OS_IS_OSX)

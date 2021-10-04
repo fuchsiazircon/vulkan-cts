@@ -336,13 +336,13 @@ static void timerThread (void* arg)
 		if (sleepTime > 0)
 			deSleep(sleepTime);
 
+		if (thread->state == TIMERSTATE_DISABLED)
+			break;
+
 		lastCallback = (deInt64)deGetMicroseconds();
 		thread->callback(thread->callbackArg);
 		numCallbacks += 1;
 	}
-
-	/* State lock is held when loop is exited. */
-	deMutex_unlock(thread->lock);
 
 	if (destroy)
 	{

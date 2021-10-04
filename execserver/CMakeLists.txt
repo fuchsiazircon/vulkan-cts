@@ -38,17 +38,17 @@ target_link_libraries(xscore ${XSCORE_LIBS})
 
 include_directories(.)
 
-if (DE_OS_IS_WIN32 OR DE_OS_IS_OSX OR DE_OS_IS_UNIX)
+if (DE_OS_IS_WIN32 OR DE_OS_IS_OSX OR DE_OS_IS_UNIX OR DE_OS_IS_FUCHSIA)
 	# Build standalone execserver binary
 	add_executable(execserver tools/xsMain.cpp)
-	target_link_libraries(execserver xscore)
+	target_link_libraries(execserver xscore ${DEQP_PLATFORM_LIBRARIES})
 
 	# Tests
 	add_executable(execserver-test tools/xsTest.cpp)
-	target_link_libraries(execserver-test xscore)
+	target_link_libraries(execserver-test xscore ${DEQP_PLATFORM_LIBRARIES})
 	add_dependencies(execserver-test execserver)
 
 	# Basic client
 	add_executable(execserver-client tools/xsClient.cpp)
-	target_link_libraries(execserver-client xscore)
+	target_link_libraries(execserver-client xscore ${DEQP_PLATFORM_LIBRARIES})
 endif ()
