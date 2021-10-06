@@ -18,6 +18,24 @@
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4bb8e7bb_a8196663",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2021-10-06T19:36:43Z",
+      "side": 1,
+      "message": "I hope it will eventually. Currently the larger shards are causing problems on sherlock because they cause OOMs - see fxbug.dev/13051. I hope that we\u0027ll be able to get vim3s with 4GB of RAM and that will solve the problem.",
+      "parentUuid": "2661fb5c_9da02c5e",
+      "revId": "585138e855ec512cad1a0d8d03a8dd811f4f4c93",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "87422063_e95724d4",
@@ -31,6 +49,30 @@
       "writtenOn": "2021-10-06T18:38:25Z",
       "side": 1,
       "message": "define a string and use that here and below?",
+      "range": {
+        "startLine": 189,
+        "startChar": 40,
+        "endLine": 189,
+        "endChar": 58
+      },
+      "revId": "585138e855ec512cad1a0d8d03a8dd811f4f4c93",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ccdc5b36_ce9e4f5f",
+        "filename": "fuchsia/gen.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 189,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2021-10-06T19:36:43Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "87422063_e95724d4",
       "range": {
         "startLine": 189,
         "startChar": 40,
