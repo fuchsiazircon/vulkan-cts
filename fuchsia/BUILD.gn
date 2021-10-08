@@ -114,7 +114,7 @@ cpp_binary_deps = [
 ]
 
 resource("vulkan-cts-executable") {
-  deps = [ ":strip" ]
+  deps = [ ":strip", ":vulkan_cts_build_id" ]
   data_deps = [ "//src/lib/vulkan" ] + cpp_binary_deps
 
   sources = [ "$root_build_dir/vulkan-cts" ]
