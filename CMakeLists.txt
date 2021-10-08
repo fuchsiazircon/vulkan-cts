@@ -356,5 +356,8 @@ elseif (DE_OS_IS_IOS)
 endif ()
 
 if (DE_OS_IS_FUCHSIA)
-	set_target_properties(deqp-vk PROPERTIES LINK_FLAGS "-Wl,-z,stack-size=0x100000")
+	# The default Fuchsia stack is small, so the size needs to be increased to at
+	# least 2**20 bytes. The bump to 2**24 bytes is needed because of
+	# fxbug.dev/51937.
+	set_target_properties(deqp-vk PROPERTIES LINK_FLAGS "-Wl,-z,stack-size=0x1000000")
 endif ()
