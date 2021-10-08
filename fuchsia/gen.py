@@ -218,7 +218,7 @@ for i in range(FRACTION_COUNT):
             "--deqp-log-flush=disable",
             "--deqp-fraction=%d,%d",
             "--deqp-fraction-mandatory-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt",
-            "--deqp-shadercache-filename=/cache/shadercache.bin"
+            "--deqp-shadercache-filename=/tmp/shadercache.bin"
         ],
         "binary": "test/vulkan-cts"
     },
@@ -228,7 +228,8 @@ for i in range(FRACTION_COUNT):
         ],
         "features": [
             "isolated-cache-storage",
-            "isolated-persistent-storage"
+            "isolated-persistent-storage",
+            "isolated-temp"
         ],
         "services": [
             "fuchsia.logger.LogSink",
