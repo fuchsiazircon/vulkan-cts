@@ -903,6 +903,12 @@ tcu::TestStatus testWithSizeReduction (Context& context, const CaseDef& caseDef)
 	context.getTestContext().getPlatform().getVulkanPlatform().getMemoryLimits(memoryLimits);
 	maxMemory = std::min(maxMemory, VkDeviceSize(memoryLimits.totalSystemMemory));
 
+#ifdef __Fuchsia__
+	// TODO(fxb/45016): remove this workaround
+	constexpr uint64_t kMaxPinnableSizeFuchsia = 512ull * 1024 * 1024;
+	maxMemory = std::min(maxMemory, kMaxPinnableSizeFuchsia);
+#endif
+
 	const VkDeviceSize				deviceMemoryBudget	= std::min(neededMemory, maxMemory);
 	bool							allocationPossible	= false;
 

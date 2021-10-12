@@ -118,7 +118,7 @@ deCommandLine* deCommandLine_parse (const char* commandLine)
 	{
 		deCommandLine* cmdLine = (deCommandLine*)deCalloc(sizeof(deCommandLine));
 
-		if (!cmdLine || !(cmdLine->args = (char**)deCalloc(sizeof(char*)*(size_t)CharPtrArray_getNumElements(args))))
+		if (!cmdLine || !(cmdLine->args = (char**)deCalloc(sizeof(char*)*(1 + (size_t)CharPtrArray_getNumElements(args)))))
 		{
 			deFree(cmdLine);
 			deFree(buf);
@@ -131,6 +131,7 @@ deCommandLine* deCommandLine_parse (const char* commandLine)
 
 		for (argNdx = 0; argNdx < cmdLine->numArgs; argNdx++)
 			cmdLine->args[argNdx] = CharPtrArray_get(args, argNdx);
+		cmdLine->args[cmdLine->numArgs] = 0;
 
 		deMemPool_destroy(tmpPool);
 		return cmdLine;

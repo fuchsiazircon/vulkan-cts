@@ -97,7 +97,7 @@ PLATFORM_TYPES		= [
 	# VK_EXT_acquire_xlib_display
 	(["RROutput"],							["RROutput"],					"void*"),
 
-	(["zx_handle_t"],						["zx_handle_t"],				"deInt32"),
+	(["zx_handle_t"],						["zx_handle_t"],				"deUint32"),
 	(["GgpFrameToken"],						["GgpFrameToken"],				"deInt32"),
 	(["GgpStreamDescriptor"],				["GgpStreamDescriptor"],		"deInt32"),
 	(["CAMetalLayer"],						["CAMetalLayer"],				"void*"),
@@ -155,6 +155,7 @@ def prefixName (prefix, name):
 	name = name.replace("VULKAN_12_PROPERTIES", "VULKAN_1_2_PROPERTIES")
 	name = name.replace("INT_8_", "INT8_")
 	name = name.replace("AABBNV", "AABB_NV")
++	name = name.replace("IMAGE_PIPE", "IMAGEPIPE")
 
 	return prefix + name
 
