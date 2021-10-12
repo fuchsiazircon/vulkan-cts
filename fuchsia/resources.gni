@@ -18,10 +18,6 @@ cts_resources = [
     dest = "data/vulkan/.gitignore"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/api/descriptor_set/descriptor_set_layout_binding/layout_binding_order.amber")
-    dest = "data/vulkan/amber/api/descriptor_set/descriptor_set_layout_binding/layout_binding_order.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/binding_model/dynamic_offset/shader_reuse_differing_layout_compute.amber")
     dest = "data/vulkan/amber/binding_model/dynamic_offset/shader_reuse_differing_layout_compute.amber"
   },
@@ -36,18 +32,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/combined_operations/notxor.amber")
     dest = "data/vulkan/amber/combined_operations/notxor.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_basic.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_basic.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_two_invocations.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_two_invocations.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_variable_pointers.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_variable_pointers.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/write_ssbo_array.amber")
@@ -254,10 +238,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cosh-return-inf-unused.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-access-array-dot.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-access-array-dot.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-analysis-reachable-from-many.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-analysis-reachable-from-many.amber"
   },
@@ -266,64 +246,16 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-acos-ldexp.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-determinant-for-if.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-determinant-for-if.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-determinant.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-determinant.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-mix-nan.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-mix-nan.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-mod-zero.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-mod-zero.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-negative-step-func.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-negative-step-func.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-reflect-denorm.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-reflect-denorm.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-sinh-negative-log2.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-sinh-negative-log2.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-tanh.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-tanh.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-undefined-matrix-mul.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-undefined-matrix-mul.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-apfloat-unpackunorm-loop.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-apfloat-unpackunorm-loop.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-asin-undefined-smoothstep.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-asin-undefined-smoothstep.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-basic-block-discard-in-function.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-basic-block-discard-in-function.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-bitfieldExtract-undefined.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-bitfieldExtract-undefined.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-bitfieldinsert-undefined.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-bitfieldinsert-undefined.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-bitfieldreverse-left-shift-findmsb.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-bitfieldreverse-left-shift-findmsb.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-blockfrequency-several-for-loops.amber")
@@ -334,16 +266,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-branch-probability-identity-matrix.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-color-overwrite-identity-matrix-multiply.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-color-overwrite-identity-matrix-multiply.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-combine-and-or-xor-gt-lt.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-combine-and-or-xor-gt-lt.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-const-folding-bitfieldinsert-div-one.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-const-folding-bitfieldinsert-div-one.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-const-folding-ceil-vec4.amber")
@@ -390,14 +314,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-const-folding-min-as-loop-range.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-const-folding-mod-one-one-lte.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-const-folding-mod-one-one-lte.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-const-folding-pow-large-exp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-const-folding-pow-large-exp.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-const-folding-same-condition.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-const-folding-same-condition.amber"
   },
@@ -412,10 +328,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-constant-folding-atan-over-tanh.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-constant-folding-atan-over-tanh.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-constants-combine-add-sub.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-constants-combine-add-sub.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-constants-mix-uniform.amber")
@@ -434,10 +346,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-copy-prop-arrays-param-uniform.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-clamp-undefined-access-array.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-clamp-undefined-access-array.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-combine-casts-legalize-vector-types-xyz-swizzle-for-loop.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-combine-casts-legalize-vector-types-xyz-swizzle-for-loop.amber"
   },
@@ -446,16 +354,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-findmsb-loop.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-glf_color.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-glf_color.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-increment-color.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-increment-color.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-loop-bitfieldreverse.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-dag-combiner-loop-bitfieldreverse.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dag-combiner-neg-div-pow2.amber")
@@ -472,10 +372,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-dead-code-unreachable-merge.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-dead-code-unreachable-merge.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-findlsb-division-by-zero.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-findlsb-division-by-zero.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-fold-and-in-for-loop-range.amber")
@@ -606,20 +502,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-folding-rules-vec-mix-uniform.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-fract-smoothstep-undefined.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-fract-smoothstep-undefined.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-fragcoord-clamp-array-access.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-fragcoord-clamp-array-access.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-if-conversion-identical-branches.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-if-conversion-identical-branches.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inc-array-element-loop-lsb.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inc-array-element-loop-lsb.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inc-inside-switch-and-for.amber")
@@ -646,92 +530,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-inline-pass-unreachable-func.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-determinant.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-determinant.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-increase-negative.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-increase-negative.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-neg-func-arg.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-add-sub-neg-func-arg.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-for-bitfieldinsert.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-for-bitfieldinsert.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-pack-unpack.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-pack-unpack.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-switch.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-switch.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-xor-add.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-and-or-xor-xor-add.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-combine-select-uaddcarry.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-combine-select-uaddcarry.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-isnan.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-isnan.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-ldexp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-ldexp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-pre-increment-clamp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-pre-increment-clamp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-ternary-vector-access.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-ternary-vector-access.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-while-modulo.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-compares-while-modulo.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-mul-div-rem-if-undefined-divide-mix.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-mul-div-rem-if-undefined-divide-mix.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-pack-unpack.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-pack-unpack.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-select-findlsb-uaddcarry.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-select-findlsb-uaddcarry.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-shifts-bitfield-bitcount.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-shifts-bitfield-bitcount.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-shifts-mix-mix-clamp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-shifts-mix-mix-clamp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-pack-unpack.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-pack-unpack.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-packsnorm-unpackunorm.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-packsnorm-unpackunorm.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-switch-or-xor.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-simplify-demanded-switch-or-xor.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-combine-vector-ops-asin.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-inst-combine-vector-ops-asin.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-inst-peephole-optimizer-acosh.amber")
@@ -744,10 +544,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-instr-emitter-pow-asinh.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-instr-emitter-pow-asinh.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-instr-info-det-mat-min.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-instr-info-det-mat-min.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-instruction-simplify-atanh-log-undefined.amber")
@@ -782,14 +578,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-instructions-first-value-phi.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-instructions-for-if-less-than-equal.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-instructions-for-if-less-than-equal.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-integer-modulo-negative.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-integer-modulo-negative.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-intervalmap-set-stop.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-intervalmap-set-stop.amber"
   },
@@ -802,24 +590,12 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-irbuilder-matrix-cell-uniform.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-ldexp-undefined-mat-vec-multiply.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-ldexp-undefined-mat-vec-multiply.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-liveinterval-different-dest.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-liveinterval-different-dest.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-loop-findmsb-findlsb.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-loop-findmsb-findlsb.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-machine-basic-block-for-for-for-less-than.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-machine-basic-block-for-for-for-less-than.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-machine-scheduler-for-if-pow.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-machine-scheduler-for-if-pow.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-machinevaluetype-one-iter-loop.amber")
@@ -842,20 +618,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-merge-return-condition-twice.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-mod-acosh.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-mod-acosh.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-modf-clamp-for.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-modf-clamp-for.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-modf-integer-to-private.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-modf-integer-to-private.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-not-clamp-matrix-access.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-not-clamp-matrix-access.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-optimize-phis-for-for-do-while-if-if.amber")
@@ -878,10 +642,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-peephole-optimizer-target-instr-info-for-if-if-if.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-pow-undefined.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-pow-undefined.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-reduce-load-array-replace-extract.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-reduce-load-array-replace-extract.amber"
   },
@@ -890,36 +650,16 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-reduce-load-replace-extract.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-register-coalescer-live-intervals-target-instr-info-for-discard-for-discard.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-register-coalescer-live-intervals-target-instr-info-for-discard-for-discard.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-replace-copy-object.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-replace-copy-object.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-return-after-do-while.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-return-after-do-while.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-scaled-number-nested-loops-array-access.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-scaled-number-nested-loops-array-access.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-scaled-number-nested-loops.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-scaled-number-nested-loops.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-schedule-dag-rrlist-mix-log-cos.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-schedule-dag-rrlist-mix-log-cos.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-selection-dag-assign-back-and-forth.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-selection-dag-assign-back-and-forth.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-selection-dag-inverse-clamp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-selection-dag-inverse-clamp.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-selection-dag-lt-gt.amber")
@@ -946,10 +686,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-clamp-max-itself.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-combine-compares-max-max-one.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-combine-compares-max-max-one.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-component-uniform-idx.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-component-uniform-idx.amber"
   },
@@ -958,20 +694,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-div-by-uint-one.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-for-bitwise-condition.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-for-bitwise-condition.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-ldexp-exponent-zero.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-ldexp-exponent-zero.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-max-multiplied-values.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-max-multiplied-values.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-modulo-1.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-modulo-1.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-mul-identity.amber")
@@ -980,10 +704,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-not-less-than-neg.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-not-less-than-neg.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-right-shift-greater-than-zero.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-simplify-right-shift-greater-than-zero.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-simplify-select-fragcoord.amber")
@@ -1006,20 +726,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-single-store-elim-assume-store.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-sinh-ldexp.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-sinh-ldexp.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-ssa-rewrite-case-with-default.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-ssa-rewrite-case-with-default.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-tail-duplicator-for-for-for.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-tail-duplicator-for-for-for.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-tail-duplicator-infinite-loops.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-tail-duplicator-infinite-loops.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-target-lowering-dfdx-cos.amber")
@@ -1032,10 +740,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-types-return-in-main-never-hit.amber")
     dest = "data/vulkan/amber/graphicsfuzz/cov-types-return-in-main-never-hit.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-undefined-inversesqrt-reflect.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-undefined-inversesqrt-reflect.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-val-cfg-case-fallthrough.amber")
@@ -1098,26 +802,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/cov-wrap-op-kill-two-branches.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-apfloat-nan-cos-cos.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-apfloat-nan-cos-cos.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-determinant-exp-acos.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-determinant-exp-acos.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-machine-value-type-uint-to-float.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-machine-value-type-uint-to-float.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-negative-left-shift.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-negative-left-shift.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-selection-dag-struct-array-clamp-index.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/cov-x86-isel-lowering-selection-dag-struct-array-clamp-index.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/create-color-in-do-while-for-loop.amber")
     dest = "data/vulkan/amber/graphicsfuzz/create-color-in-do-while-for-loop.amber"
   },
@@ -1158,10 +842,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/do-while-false-loops.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-if-return.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/do-while-if-return.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber")
     dest = "data/vulkan/amber/graphicsfuzz/do-while-loop-in-conditionals.amber"
   },
@@ -1180,10 +860,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/find-msb-from-lsb.amber")
     dest = "data/vulkan/amber/graphicsfuzz/find-msb-from-lsb.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/flag-always-false-if.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/flag-always-false-if.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/for-condition-always-false.amber")
@@ -1406,76 +1082,8 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/spv-null-in-phi-and-unroll.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-bifurcation-Os-mutate-var-vector-shuffle.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-bifurcation-Os-mutate-var-vector-shuffle.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-collatz-O-mutate-composite-construct-extract.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-collatz-O-mutate-composite-construct-extract.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-colorgrid-modulo-O-move-block-down.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-colorgrid-modulo-O-move-block-down.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-maze-flatten-copy-composite.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-maze-flatten-copy-composite.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-O-prop-up-mutate-var.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-O-prop-up-mutate-var.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-flatten-selection-dead-continues.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-flatten-selection-dead-continues.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-func-inline-mutate-var.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-mergesort-func-inline-mutate-var.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-orbit-O-mutate-variable.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-orbit-O-mutate-variable.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-orbit-Os-access-chain-mutate-pointer.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-orbit-Os-access-chain-mutate-pointer.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-pillars-O-op-select-to-op-phi.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-pillars-O-op-select-to-op-phi.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-quicksort-mat-func-param.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-quicksort-mat-func-param.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/spv-stable-rects-Os-mutate-var-push-through-var.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/spv-stable-rects-Os-mutate-var-push-through-var.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-false-if-discard-loop.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-false-if-discard-loop.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-fragcoord-less-than-zero.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-fragcoord-less-than-zero.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-nested-if-and-conditional.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-nested-if-and-conditional.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-with-loop-read-write-global.amber")
     dest = "data/vulkan/amber/graphicsfuzz/stable-binarysearch-tree-with-loop-read-write-global.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-collatz-push-constant-with-nested-min-max.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-collatz-push-constant-with-nested-min-max.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-colorgrid-modulo-double-always-false-discard.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-colorgrid-modulo-double-always-false-discard.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-colorgrid-modulo-injected-conditional-true.amber")
@@ -1488,14 +1096,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-colorgrid-modulo-vec3-values-from-matrix.amber")
     dest = "data/vulkan/amber/graphicsfuzz/stable-colorgrid-modulo-vec3-values-from-matrix.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-mergesort-for-always-false-if-discard.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-mergesort-for-always-false-if-discard.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-mergesort-reversed-for-loop.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-mergesort-reversed-for-loop.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-quicksort-for-loop-with-injection.amber")
@@ -1512,14 +1112,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-rects-vec4-clamp-conditional-min-mix.amber")
     dest = "data/vulkan/amber/graphicsfuzz/stable-rects-vec4-clamp-conditional-min-mix.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-triangle-array-nested-loop.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-triangle-array-nested-loop.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/stable-triangle-nested-for-loop-and-true-if.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/stable-triangle-nested-for-loop-and-true-if.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/struct-and-unreachable-infinite-loop.amber")
@@ -1658,10 +1250,6 @@ cts_resources = [
     dest = "data/vulkan/amber/graphicsfuzz/uv-value-comparison-as-boolean.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/vec2-modf.amber")
-    dest = "data/vulkan/amber/graphicsfuzz/vec2-modf.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/graphicsfuzz/vector-values-multiplied-by-fragcoord.amber")
     dest = "data/vulkan/amber/graphicsfuzz/vector-values-multiplied-by-fragcoord.amber"
   },
@@ -1702,12 +1290,8 @@ cts_resources = [
     dest = "data/vulkan/amber/non_robust_buffer_access/unexecuted_oob_underflow.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/pipeline/position_to_ssbo.amber")
-    dest = "data/vulkan/amber/pipeline/position_to_ssbo.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/pipeline/primitive_id_from_tess.amber")
-    dest = "data/vulkan/amber/pipeline/primitive_id_from_tess.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber")
+    dest = "data/vulkan/amber/pipeline/vertex_only/position_to_ssbo.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/line_list.amber")
@@ -1744,18 +1328,6 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber")
     dest = "data/vulkan/amber/provoking_vertex/triangle_strip_with_adjacency.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/rasterization/depth_bias/d16_unorm.amber")
-    dest = "data/vulkan/amber/rasterization/depth_bias/d16_unorm.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/rasterization/depth_bias/d24_unorm.amber")
-    dest = "data/vulkan/amber/rasterization/depth_bias/d24_unorm.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/rasterization/depth_bias/d32_sfloat.amber")
-    dest = "data/vulkan/amber/rasterization/depth_bias/d32_sfloat.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/rasterization/line_continuity/line-strip.amber")
@@ -1902,108 +1474,8 @@ cts_resources = [
     dest = "data/vulkan/amber/spirv_assembly/instruction/compute/unreachable/unreachable-switch-merge-in-loop.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/variable_pointer/dynamic_offset/select_descriptor_array.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/compute/variable_pointer/dynamic_offset/select_descriptor_array.amber"
-  },
-  {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/compute/vector_shuffle/vector_shuffle.amber")
     dest = "data/vulkan/amber/spirv_assembly/instruction/compute/vector_shuffle/vector_shuffle.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_comp.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_comp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_frag.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_frag.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_geom.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_geom.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_tesc.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_tesc.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_tese.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_tese.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_vert.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_1_vert.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_comp.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_comp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_frag.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_frag.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_geom.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_geom.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_tesc.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_tesc.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_tese.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_tese.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_vert.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_2_vert.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_comp.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_comp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_frag.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_frag.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_geom.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_geom.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_tesc.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_tesc.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_tese.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_tese.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_vert.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_3_vert.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_comp.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_comp.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_frag.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_frag.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_geom.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_geom.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_tesc.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_tesc.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_tese.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_tese.amber"
-  },
-  {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_vert.amber")
-    dest = "data/vulkan/amber/spirv_assembly/instruction/float32/comparison/frexpstruct_4_vert.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/spirv_assembly/instruction/float32/comparison/grid_vertices.txt")
