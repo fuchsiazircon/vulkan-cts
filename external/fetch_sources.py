@@ -321,7 +321,7 @@ PACKAGES = [
 	GitRepo(
 		"https://github.com/KhronosGroup/glslang.git",
 		None,
-		"ffccefddfd9a02ec0c0b6dd04ef5e1042279c97f",
+		"a7f846a86cb2c82445b6310c449408bb66959a01",
 		"glslang",
 		removeTags = ["master-tot"]),
 	GitRepo(
