@@ -899,16 +899,6 @@ tcu::TestStatus testWithSizeReduction (Context& context, const CaseDef& caseDef)
 	VkDeviceSize					neededMemory		= static_cast<VkDeviceSize>(static_cast<float>(colorSize + depthStencilSize) * additionalMemory) + reserveForChecking;
 	VkDeviceSize					maxMemory			= getMaxDeviceHeapSize(context, caseDef) >> 2;
 
-	vk::PlatformMemoryLimits		memoryLimits;
-	context.getTestContext().getPlatform().getVulkanPlatform().getMemoryLimits(memoryLimits);
-	maxMemory = std::min(maxMemory, VkDeviceSize(memoryLimits.totalSystemMemory));
-
-#ifdef __Fuchsia__
-	// TODO(fxb/45016): remove this workaround
-	constexpr uint64_t kMaxPinnableSizeFuchsia = 512ull * 1024 * 1024;
-	maxMemory = std::min(maxMemory, kMaxPinnableSizeFuchsia);
-#endif
-
 	const VkDeviceSize				deviceMemoryBudget	= std::min(neededMemory, maxMemory);
 	bool							allocationPossible	= false;
 
