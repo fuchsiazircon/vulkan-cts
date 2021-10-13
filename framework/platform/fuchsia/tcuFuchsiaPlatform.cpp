@@ -28,6 +28,19 @@ class FuchsiaVkPlatform : public vk::Platform {
 public:
     vk::Library* createLibrary() const { return new FuchsiaVkLibrary(); }
 
+    void describePlatform (std::ostream& dst) const
+    {
+
+        dst << "OS: Fuchsia\n";
+        const char* cpu = "Unknown";
+#if defined(__x86_64__)
+        cpu = "x86_64";
+#elif defined(__aarch64__)
+        cpu = "aarch64";
+#endif
+        dst << "CPU: " << cpu << "\n";
+    }
+
     void getMemoryLimits(vk::PlatformMemoryLimits& limits) const {
         // Copied from tcuX11VulkanPlatform.cpp
         limits.totalSystemMemory = 256 * 1024 * 1024;
