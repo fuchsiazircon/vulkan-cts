@@ -422,14 +422,6 @@ deBool deProcess_waitForFinish (deProcess* process)
 	return DE_TRUE;
 }
 
-#if (DE_OS == DE_OS_FUCHSIA)
-static deBool deProcess_sendSignal (deProcess* process, int sigNum)
-{
-	deProcess_setError(process, "Fuchsia doesn't support signals");
-	(void)sigNum;
-	return DE_FALSE;
-}
-#else
 static deBool deProcess_sendSignal (deProcess* process, int sigNum)
 {
 	if (process->state != PROCESSSTATE_RUNNING)
@@ -446,7 +438,6 @@ static deBool deProcess_sendSignal (deProcess* process, int sigNum)
 		return DE_FALSE;
 	}
 }
-#endif
 
 deBool deProcess_terminate (deProcess* process)
 {
