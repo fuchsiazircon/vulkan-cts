@@ -15,7 +15,8 @@
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
             "--deqp-log-flush=disable",
-            "--deqp-shadercache-filename=/data/shadercache.bin"
+            "--deqp-shadercache-filename=/data/shadercache.bin",
+            "--deqp-waiver-file=/pkg/data/fuchsia-gi-waivers.xml"
         ],
         "binary": "test/vulkan-cts"
     },
