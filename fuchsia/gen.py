@@ -25,6 +25,10 @@ cts_resources = [
     source = rebase_path("../external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt")
     dest = "data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt"
   },
+  {
+    source = rebase_path("fuchsia-ci-waivers.xml")
+    dest = "data/fuchsia-ci-waivers.xml"
+  },
 """)
 
 files = subprocess.check_output(
@@ -142,7 +146,8 @@ for current_index in range(len(cts_chunks)):
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/data/TestResults.qpa",
             "--deqp-log-flush=disable",
-            "--deqp-shadercache-filename=/data/shadercache.bin"
+            "--deqp-shadercache-filename=/data/shadercache.bin",
+            "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml"
         ],
         "binary": "test/vulkan-cts"
     },
