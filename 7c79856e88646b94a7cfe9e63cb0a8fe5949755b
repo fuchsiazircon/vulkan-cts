@@ -16,6 +16,24 @@
       "message": "What is \u0027gi\u0027 in \u0027fuchsia-gi-waivers\u0027 ?",
       "revId": "7c79856e88646b94a7cfe9e63cb0a8fe5949755b",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "89b1bc3d_4f48307e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2021-10-27T18:00:41Z",
+      "side": 1,
+      "message": "\"global integration\", since this waiver list is most important for global integration bots - actual testing for conformance submissions shouldn\u0027t be using it. I could rename it to something else if you want.",
+      "parentUuid": "a7ea362b_ccdccf72",
+      "revId": "7c79856e88646b94a7cfe9e63cb0a8fe5949755b",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
