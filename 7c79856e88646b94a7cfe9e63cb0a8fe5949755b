@@ -34,6 +34,24 @@
       "parentUuid": "a7ea362b_ccdccf72",
       "revId": "7c79856e88646b94a7cfe9e63cb0a8fe5949755b",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "186f4035_fca41fb2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2021-10-27T18:10:14Z",
+      "side": 1,
+      "message": "Ok, how about CI for continuous integration?",
+      "parentUuid": "89b1bc3d_4f48307e",
+      "revId": "7c79856e88646b94a7cfe9e63cb0a8fe5949755b",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
