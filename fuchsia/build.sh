@@ -24,7 +24,6 @@ if [[ $target_cpu == "arm64" ]]; then
 	# stack after exceptions are caught.
 	# TODO(fxb/41627): Re-enable.
 	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DFUCHSIA_COMPILER_TARGET=aarch64-fuchsia -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
-	c_cxx_flags="$c_cxx_flags -fno-sanitize=shadow-call-stack"
 else
 	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=x86_64 -DFUCHSIA_COMPILER_TARGET=x86_64-fuchsia"
 fi
