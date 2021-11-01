@@ -1,0 +1,40 @@
+// NOTE: This file auto-generated from gen.py
+{
+    include: [
+        "//src/sys/test_manager/system-test.shard.cml",
+        "sys/testing/elf_test_runner.shard.cml",
+        "syslog/client.shard.cml",
+        "vulkan/client.shard.cml",
+    ],
+    program: {
+        binary: "test/vulkan-cts",
+        args: [
+            "--deqp-caselist-file=/pkg/data/vk-list-080.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/artifacts/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
+            "--deqp-log-flush=disable",
+            "--deqp-shadercache-filename=/tmp/shadercache.bin",
+            "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml",
+        ],
+    },
+    use: [
+        {
+            storage: "cache",
+            path: "/cache",
+        },
+        {
+            storage: "data",
+            path: "/data",
+        },
+        {
+            storage: "tmp",
+            path: "/tmp",
+        },
+        {
+            storage: "custom_artifacts",
+            path: "/artifacts",
+        },
+    ],
+}
