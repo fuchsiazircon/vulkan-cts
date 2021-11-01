@@ -42,7 +42,7 @@ cts_components = []
 foreach(cts_item, cts_item_list) {
   fuchsia_component("vulkan-cts-upstream-split-$cts_item") {
     testonly = true
-    manifest = "meta/vulkan-cts-upstream-split-$cts_item.cmx"
+    manifest = "meta/vulkan-cts-upstream-split-$cts_item.cml"
     deps = [ "..:cts-deps" ]
   }
   cts_components += [ ":vulkan-cts-upstream-split-$cts_item" ]

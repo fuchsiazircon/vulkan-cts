@@ -1,0 +1,40 @@
+{
+    include: [
+        "sys/testing/elf_test_runner.shard.cml",
+        "//src/sys/test_manager/system-test.shard.cml",
+        "syslog/client.shard.cml",
+        "vulkan/client.shard.cml",
+    ],
+    program: {
+        binary: "test/vulkan-cts",
+        args: [
+            "--deqp-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-default.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/artifacts/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
+            "--deqp-log-flush=disable",
+            "--deqp-fraction=0,8",
+            "--deqp-fraction-mandatory-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt",
+            "--deqp-shadercache-filename=/tmp/shadercache.bin"
+        ],
+    },
+    use: [
+        {
+            storage: "cache",
+            path: "/cache",
+        },
+        {
+            storage: "data",
+            path: "/data",
+        },
+        {
+            storage: "tmp",
+            path: "/tmp",
+        },
+        {
+            storage: "custom_artifacts",
+            path: "/artifacts",
+        },
+    ],
+}
