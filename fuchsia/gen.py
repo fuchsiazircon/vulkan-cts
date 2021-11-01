@@ -51,6 +51,9 @@ dirs_to_delete = ["data", "meta"]
 for dir_delete in dirs_to_delete:
     assert (os.path.isdir(os.path.join("split-cts", dir_delete)))
 
+for f in glob.glob("split-cts/meta/*.cml"):
+    os.remove(f)
+
 for f in glob.glob("split-cts/meta/*.cmx"):
     os.remove(f)
 
@@ -113,7 +116,7 @@ resource("%s-data") {
 }
 fuchsia_component("%s") {
   testonly = true
-  manifest = "meta/%s.cmx"
+  manifest = "meta/%s.cml"
   deps = [
     ":%s-data",
     "..:cts-deps",
@@ -127,45 +130,45 @@ fuchsia_component("%s") {
 for current_index in range(len(cts_chunks)):
     with open("split-cts/data/vulkan-%03d.txt" % current_index, "w") as f:
         f.write("\n".join(cts_chunks[current_index]))
-    with open("split-cts/meta/vulkan-cts-%03d.cmx" % current_index, "w") as f:
+    with open("split-cts/meta/vulkan-cts-%03d.cml" % current_index, "w") as f:
         f.write(
             """{
-    "facets": {
-        "fuchsia.test": {
-            "system-services": [
-                "fuchsia.sysmem.Allocator",
-                "fuchsia.vulkan.loader.Loader"
-            ]
-        }
-    },
-    "program": {
-        "args": [
+    include: [
+        "//src/sys/test_runners/elf/default.shard.cml",
+        "syslog/client.shard.cml",
+        "vulkan/client.shard.cml",
+    ],
+    program: {
+        binary: "test/vulkan-cts",
+        args: [
             "--deqp-caselist-file=/pkg/data/vk-list-%03d.txt",
-            "--deqp-archive-dir=/pkg/data",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
-            "--deqp-log-filename=/data/TestResults.qpa",
+            "--deqp-log-filename=/artifacts/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
             "--deqp-log-flush=disable",
-            "--deqp-shadercache-filename=/data/shadercache.bin",
+            "--deqp-shadercache-filename=/tmp/shadercache.bin",
             "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml"
         ],
-        "binary": "test/vulkan-cts"
     },
-    "sandbox": {
-        "dev": [
-            "class/framebuffer"
-        ],
-        "features": [
-            "isolated-persistent-storage",
-            "vulkan"
-        ],
-        "services": [
-            "fuchsia.logger.LogSink",
-            "fuchsia.sysmem.Allocator",
-            "fuchsia.tracing.provider.Registry",
-            "fuchsia.vulkan.loader.Loader"
-        ]
-    }
+    use: [
+        {
+            storage: "cache",
+            path: "/cache",
+        },
+        {
+            storage: "data",
+            path: "/data",
+        },
+        {
+            storage: "tmp",
+            path: "/tmp",
+        },
+        {
+            storage: "custom_artifacts",
+            path: "/artifacts",
+        },
+    ],
 }
 """ % (current_index))
 
