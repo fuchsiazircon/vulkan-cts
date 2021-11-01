@@ -33,7 +33,7 @@ resource("vulkan-cts-000-data") {
 }
 fuchsia_component("vulkan-cts-000") {
   testonly = true
-  manifest = "meta/vulkan-cts-000.cmx"
+  manifest = "meta/vulkan-cts-000.cml"
   deps = [
     ":vulkan-cts-000-data",
     "..:cts-deps",
