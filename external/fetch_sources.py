@@ -306,7 +306,7 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/libpng",
 		None,
-		"master",
+		"4941bcdcbbaf3c49a269f5788b440a723b2fa800",
 		"libpng"),
 	SourceFile(
 		"https://raw.githubusercontent.com/baldurk/renderdoc/v1.1/renderdoc/api/app/renderdoc_app.h",
