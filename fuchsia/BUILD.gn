@@ -119,6 +119,7 @@ resource("vulkan-cts-executable") {
 
   sources = [ "$root_build_dir/vulkan-cts" ]
   outputs = [ "test/vulkan-cts" ]
+  allow_binary_output_dir = true
 }
 
 resource_group("cts-resources") {
