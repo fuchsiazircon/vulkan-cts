@@ -1,0 +1,31 @@
+{
+  "version": "0",
+  "artifacts": {
+    "artifact-0/custom-0": {
+      "artifact_type": "CUSTOM",
+      "component_moniker": "."
+    },
+    "artifact-0/syslog.txt": {
+      "artifact_type": "SYSLOG"
+    }
+  },
+  "outcome": "PASSED",
+  "name": "fuchsia-pkg://fuchsia.com/vulkan-cts-split?hash=dc0ea0dfa42df1b0831b58ecafa2ee2f65d9d66d1dadfb66af661d49c159de46#meta/vulkan-cts-000.cm",
+  "cases": [
+    {
+      "artifacts": {
+        "artifact-0-0/stdout.txt": {
+          "artifact_type": "STDOUT"
+        },
+        "artifact-0-0/stderr.txt": {
+          "artifact_type": "STDERR"
+        }
+      },
+      "outcome": "PASSED",
+      "name": "main",
+      "start_time": 1635783944814
+    }
+  ],
+  "start_time": 1635783944814,
+  "duration_milliseconds": 3633
+}
