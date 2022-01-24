@@ -23,7 +23,7 @@ if (current_toolchain == target_toolchain) {
     # TODO(fxbug.dev/71971): Fix.
     hermetic_deps = false
     deps = [
-      "//build/unification/lib/sysroot",
+      "//zircon/public/sysroot:system_libc_deps",
       "//sdk:zircon_sysroot_export",
       "//sdk/lib/fdio:fdio_sdk",
       "//src/lib/vulkan",
@@ -106,7 +106,7 @@ foreach(env, hardware_envs) {
 # from the variant_target template in //build/config/BUILDCONFIG.gn.
 cpp_binary_deps = [
   "//build/toolchain/runtime:shared-libc++-deps",
-  "//build/unification/lib/sysroot:sysroot",
+  "//zircon/public/sysroot:system_libc_deps",
   "//sdk/lib/fdio",
   "//src/zircon/lib/zircon",
   "//zircon/public/sysroot:cpp_binary_deps",
