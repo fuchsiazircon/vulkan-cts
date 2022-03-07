@@ -28,6 +28,8 @@ if (current_toolchain == target_toolchain) {
       "//sdk/lib/fdio:fdio_sdk",
       "//src/lib/vulkan",
     ]
+    # Use absolute paths to avoid having to track relative paths through CMake.
+    no_output_dir_leaks = false
 
     depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
     outputs = [
@@ -58,6 +60,8 @@ if (current_toolchain == target_toolchain) {
       "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
     ]
     deps = [ ":build" ]
+    # output path is built into executable.
+    no_output_dir_leaks = false
   }
 
   build_id_entry("vulkan_cts_build_id") {
