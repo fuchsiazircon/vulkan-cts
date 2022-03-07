@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3.8
 # Copyright 2018 The Fuchsia Authors. All rights reserved.
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
@@ -22,9 +22,9 @@ def main():
   ])
   file_lines = files.splitlines()
 
-  with open(args.depsfile, "w") as depsfile:
-    depsfile.write("build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk: ")
-    depsfile.write(" ".join(x.replace(' ', '\\ ') for x in file_lines))
+  with open(args.depsfile, "wb") as depsfile:
+    depsfile.write(("build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk: ").encode("utf-8"))
+    depsfile.write(b" ".join(x.replace(b' ', b'\\ ') for x in file_lines))
   return 0
 
 
