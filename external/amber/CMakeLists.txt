@@ -10,3 +10,8 @@ set(AMBER_ENABLE_RTTI TRUE CACHE BOOL "Enable runtime type information" FORCE)
 set(Vulkan-Headers_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vulkancts/framework/vulkan/)
 
 add_subdirectory(src)
+
+# TODO(fxbug.dev/97589): Remove when errors are fixed.
+target_compile_options(libamber PRIVATE
+  -Wno-unused-but-set-variable
+)
