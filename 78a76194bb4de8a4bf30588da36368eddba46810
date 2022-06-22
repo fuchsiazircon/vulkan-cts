@@ -16,6 +16,24 @@
       "message": "Is this needed?",
       "revId": "78a76194bb4de8a4bf30588da36368eddba46810",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0a929541_79cbbf17",
+        "filename": "fuchsia/BUILD.gn",
+        "patchSetId": 1
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-06-22T23:02:26Z",
+      "side": 1,
+      "message": "Yes, an environment needs to have a \"dimensions\" variable, which should match some actual fuchsia platform. This is the easiest way to ensure that happens.",
+      "parentUuid": "c429a6bf_e6dd6069",
+      "revId": "78a76194bb4de8a4bf30588da36368eddba46810",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
