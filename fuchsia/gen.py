@@ -33,7 +33,7 @@ cts_resources = [
 
 files = subprocess.check_output(
     ["find", "../external/vulkancts/data/vulkan", "-type", "f"])
-file_lines = files.splitlines()
+file_lines = files.decode("utf-8").splitlines()
 
 for file in sorted(file_lines):
     file_split = file.split("/")
