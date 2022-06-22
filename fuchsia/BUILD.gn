@@ -23,11 +23,12 @@ if (current_toolchain == target_toolchain) {
     # TODO(fxbug.dev/71971): Fix.
     hermetic_deps = false
     deps = [
-      "//zircon/public/sysroot:system_libc_deps",
       "//sdk:zircon_sysroot_export",
       "//sdk/lib/fdio:fdio_sdk",
       "//src/lib/vulkan",
+      "//zircon/public/sysroot:system_libc_deps",
     ]
+
     # Use absolute paths to avoid having to track relative paths through CMake.
     no_output_dir_leaks = false
 
@@ -60,6 +61,7 @@ if (current_toolchain == target_toolchain) {
       "$root_out_dir/build-vulkancts/external/vulkancts/modules/vulkan/deqp-vk",
     ]
     deps = [ ":build" ]
+
     # output path is built into executable.
     no_output_dir_leaks = false
   }
@@ -110,15 +112,18 @@ foreach(env, hardware_envs) {
 # from the variant_target template in //build/config/BUILDCONFIG.gn.
 cpp_binary_deps = [
   "//build/toolchain/runtime:shared-libc++-deps",
-  "//zircon/public/sysroot:system_libc_deps",
   "//sdk/lib/fdio",
   "//src/zircon/lib/zircon",
   "//zircon/public/sysroot:cpp_binary_deps",
   "//zircon/public/sysroot:crt1_deps",
+  "//zircon/public/sysroot:system_libc_deps",
 ]
 
 resource("vulkan-cts-executable") {
-  deps = [ ":strip", ":vulkan_cts_build_id" ]
+  deps = [
+    ":strip",
+    ":vulkan_cts_build_id",
+  ]
   data_deps = [ "//src/lib/vulkan" ] + cpp_binary_deps
 
   sources = [ "$root_build_dir/vulkan-cts" ]
@@ -155,35 +160,36 @@ group("vulkan-cts") {
 
 # To run on device:
 #
-# run fuchsia-pkg://fuchsia.com/vulkan-cts-unified#meta/vulkan-cts.cmx
+# fx test -o vulkan-cts.cm
 #
 # Command line args are specified in the component manifest.
 #
 fuchsia_component("vulkan-cts-component") {
   component_name = "vulkan-cts"
   testonly = true
-  manifest = "meta/vulkan-cts.cmx"
+  manifest = "meta/vulkan-cts.cml"
   deps = [ ":cts-deps" ]
 }
 
 # To run on device:
 #
-# run fuchsia-pkg://fuchsia.com/vulkan-cts-zircon#meta/vulkan-cts-zircon.cmx
+# fx test -o vulkan-cts-zircon
 #
 fuchsia_component("vulkan-cts-zircon-component") {
   testonly = true
   component_name = "vulkan-cts-zircon"
-  manifest = "meta/vulkan-cts-zircon.cmx"
+  manifest = "meta/vulkan-cts-zircon.cml"
   deps = [ ":cts-deps" ]
 }
 
 # To run on device:
 #
-# run fuchsia-pkg://fuchsia.com/vulkan-cts-unified#meta/vulkan-cts-no-args.cmx --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/data/TestResults.qpa --deqp-archive-dir=/pkg/data --deqp-case=dEQP-VK.*
+# fx test -o vulkan-cts-no-args -- --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/artifacts/TestResults.qpa --deqp-archive-dir=/pkg/data --deqp-case=dEQP-VK.*
 #
-fuchsia_component("vulkan-cts-no-args") {
+fuchsia_component("vulkan-cts-no-args-component") {
   testonly = true
-  manifest = "meta/vulkan-cts-no-args.cmx"
+  component_name = "vulkan-cts-no-args"
+  manifest = "meta/vulkan-cts-no-args.cml"
   deps = [ ":cts-deps" ]
 }
 
@@ -192,6 +198,21 @@ fuchsia_test_package("vulkan-cts-unified") {
   deps = [ ":vulkan-cts-no-args" ]
   test_specs = {
     environments = labeled_hardware_envs
+  }
+}
+
+fuchsia_test_package("vulkan-cts-no-args") {
+  test_components = [ ":vulkan-cts-no-args-component" ]
+  test_specs = {
+    environments = [
+      {
+        forward_variables_from(aemu_env, "*")
+
+        # This test should only be run manually (it needs command-line arguments to work), so use a
+        # tag that's never enabled on infra.
+        tags = [ "disabled-vulkan-cts" ]
+      },
+    ]
   }
 }
 
@@ -206,6 +227,7 @@ group("fuchsia") {
   testonly = true
   public_deps = [
     ":vulkan-cts",
+    ":vulkan-cts-no-args",
     "//src/graphics/bundles:vulkan",
   ]
 }
