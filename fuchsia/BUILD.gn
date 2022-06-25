@@ -139,6 +139,7 @@ group("cts-deps") {
   deps = [
     ":cts-resources",
     ":vulkan-cts-executable",
+    "//src/lib/vulkan/validation_layers",
   ]
 }
 
