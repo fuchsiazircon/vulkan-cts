@@ -2,14 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
-    include: [
-        "sys/testing/elf_test_runner.shard.cml",
-        "sys/testing/system-test.shard.cml",
-        "syslog/client.shard.cml",
-        "vulkan/client.shard.cml",
-    ],
+    include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
     program: {
-        binary: "test/vulkan-cts",
         args: [
             "--deqp-caselist-file=/pkg/data/vk-default.txt",
             "--deqp-log-images=disable",
@@ -20,22 +14,4 @@
             "--deqp-minimize-stdout=enable",
         ],
     },
-    use: [
-        {
-            storage: "cache",
-            path: "/cache",
-        },
-        {
-            storage: "data",
-            path: "/data",
-        },
-        {
-            storage: "tmp",
-            path: "/tmp",
-        },
-        {
-            storage: "custom_artifacts",
-            path: "/artifacts",
-        },
-    ],
 }
