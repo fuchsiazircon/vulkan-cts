@@ -134,14 +134,8 @@ for current_index in range(len(cts_chunks)):
         f.write(
             """// NOTE: This file auto-generated from gen.py
 {
-    include: [
-        "sys/testing/elf_test_runner.shard.cml",
-        "sys/testing/system-test.shard.cml",
-        "syslog/client.shard.cml",
-        "vulkan/client.shard.cml",
-    ],
+    include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
     program: {
-        binary: "test/vulkan-cts",
         args: [
             "--deqp-caselist-file=/pkg/data/vk-list-%03d.txt",
             "--deqp-log-images=disable",
@@ -153,24 +147,6 @@ for current_index in range(len(cts_chunks)):
             "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml",
         ],
     },
-    use: [
-        {
-            storage: "cache",
-            path: "/cache",
-        },
-        {
-            storage: "data",
-            path: "/data",
-        },
-        {
-            storage: "tmp",
-            path: "/tmp",
-        },
-        {
-            storage: "custom_artifacts",
-            path: "/artifacts",
-        },
-    ],
 }
 """ % (current_index))
 
@@ -211,14 +187,8 @@ for i in range(FRACTION_COUNT):
         out_file.write(
             """// NOTE: This file auto-generated from gen.py
 {
-    include: [
-        "sys/testing/elf_test_runner.shard.cml",
-        "sys/testing/system-test.shard.cml",
-        "syslog/client.shard.cml",
-        "vulkan/client.shard.cml",
-    ],
+    include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
     program: {
-        binary: "test/vulkan-cts",
         args: [
             "--deqp-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-default.txt",
             "--deqp-log-images=disable",
@@ -231,23 +201,5 @@ for i in range(FRACTION_COUNT):
             "--deqp-shadercache-filename=/tmp/shadercache.bin",
         ],
     },
-    use: [
-        {
-            storage: "cache",
-            path: "/cache",
-        },
-        {
-            storage: "data",
-            path: "/data",
-        },
-        {
-            storage: "tmp",
-            path: "/tmp",
-        },
-        {
-            storage: "custom_artifacts",
-            path: "/artifacts",
-        },
-    ],
 }
 """ % (i, FRACTION_COUNT))
