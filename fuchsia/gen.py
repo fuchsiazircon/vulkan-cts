@@ -135,8 +135,8 @@ for current_index in range(len(cts_chunks)):
             """// NOTE: This file auto-generated from gen.py
 {
     include: [
-        "//src/sys/test_manager/system-test.shard.cml",
         "sys/testing/elf_test_runner.shard.cml",
+        "sys/testing/system-test.shard.cml",
         "syslog/client.shard.cml",
         "vulkan/client.shard.cml",
     ],
@@ -212,8 +212,8 @@ for i in range(FRACTION_COUNT):
             """// NOTE: This file auto-generated from gen.py
 {
     include: [
-        "//src/sys/test_manager/system-test.shard.cml",
         "sys/testing/elf_test_runner.shard.cml",
+        "sys/testing/system-test.shard.cml",
         "syslog/client.shard.cml",
         "vulkan/client.shard.cml",
     ],
