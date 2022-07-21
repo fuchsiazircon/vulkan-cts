@@ -298,10 +298,17 @@ def postExtractLibpng (path):
 				os.path.join(path, "pnglibconf.h"))
 
 PACKAGES = [
+<<<<<<< HEAD   (a29556 Use CML shard for common manifest entries)
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/zlib",
 		None,
 		"master",
+=======
+	SourcePackage(
+		"http://zlib.net/zlib-1.2.12.tar.gz",
+		"zlib-1.2.12.tar.gz",
+		"91844808532e5ce316b3c010929493c0244f3d37593afd6de04f71821d5136d9",
+>>>>>>> BRANCH (4e483b Modify Store Op setting )
 		"zlib"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/libpng",
@@ -316,23 +323,32 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
-		"f11f7434815838bbad349124767b258ce7df41f0",
+		"20b122b2e0d43fcc322a383354d1a3f4514e3757",
 		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
+<<<<<<< HEAD   (a29556 Use CML shard for common manifest entries)
 		"2849c2bd8cc40867dc1554fef671cf81b55663f5",
+=======
+		"43d585d8636ebf765e567cef197b4580af8518fb",
+>>>>>>> BRANCH (4e483b Modify Store Op setting )
 		"glslang",
 		removeTags = ["master-tot"]),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-headers",
 		None,
-		"faa570afbc91ac73d594d787486bcf8f2df1ace0",
+		"b42ba6d92faf6b4938e6f22ddd186dbdacc98d78",
 		"spirv-headers"),
+	GitRepo(
+		"https://github.com/KhronosGroup/Vulkan-Docs.git",
+		None,
+		"ee155139142a2a71b56238419bf0a6859f7b0a93",
+		"vulkan-docs"),
 	GitRepo(
 		"https://github.com/google/amber.git",
 		None,
-		"dabae26164714abf951c6815a2b4513260f7c6a4",
+		"615ab4863f7d2e31d3037d0c6a0f641fd6fc0d07",
 		"amber"),
 ]
 

@@ -80,6 +80,12 @@ struct TestImageParameters
 	ImageType				imageType;
 	std::vector<tcu::UVec3>	imageSizes;
 	std::vector<TestFormat>	formats;
+
+	TestImageParameters (ImageType imageType_, const std::vector<tcu::UVec3>& imageSizes_, const std::vector<TestFormat>& formats_)
+		: imageType		(imageType_)
+		, imageSizes	(imageSizes_)
+		, formats		(formats_)
+		{}
 };
 
 bool							formatIsR64							(const vk::VkFormat& format);
@@ -246,6 +252,10 @@ deUint32						getSparseAspectRequirementsIndex	(const std::vector<vk::VkSparseIm
 
 vk::VkFormat					getPlaneCompatibleFormatForWriting	(const vk::PlanarFormatDescription&	formatInfo,
 																	 deUint32							planeNdx);
+
+bool							areLsb6BitsDontCare(vk::VkFormat format);
+
+bool							areLsb4BitsDontCare(vk::VkFormat format);
 
 template<typename T>
 inline de::SharedPtr<vk::Unique<T> > makeVkSharedPtr (vk::Move<T> vkMove)

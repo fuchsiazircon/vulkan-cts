@@ -291,7 +291,9 @@ void TestSessionExecutor::leaveTestCase (TestCase* testCase, const std::string& 
 		}
 
 		// terminateAfter, Resource error or any error in deinit means that execution should end
-		if (terminateAfter || testResult == QP_TEST_RESULT_RESOURCE_ERROR)
+		if (terminateAfter || testResult == QP_TEST_RESULT_RESOURCE_ERROR ||
+			(m_status.numFailed > 0 && m_testCtx.getCommandLine().isTerminateOnFailEnabled()))
+
 			m_abortSession = true;
 	}
 

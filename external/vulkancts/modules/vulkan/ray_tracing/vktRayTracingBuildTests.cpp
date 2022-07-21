@@ -38,6 +38,8 @@
 
 #include "deClock.h"
 
+#include <limits>
+
 namespace vkt
 {
 namespace RayTracing
@@ -531,7 +533,7 @@ deUint32 RayTracingBuildTestInstance::validateBuffer (de::MovePtr<BufferWithMemo
 
 		if (bufferPtr[pos] != expectedValue)
 		{
-			if (m_data.testType == TEST_TYPE_AABBS)
+			if (m_data.testType == TEST_TYPE_AABBS || m_data.testType == TEST_TYPE_MIXED)
 			{
 				// In the case of AABB geometries, implementations may increase their size in
 				// an acceleration structure in order to mitigate precision issues. This may
@@ -556,28 +558,11 @@ deUint32 RayTracingBuildTestInstance::validateBuffer (de::MovePtr<BufferWithMemo
 
 deUint32 RayTracingBuildTestInstance::iterateWithWorkers (void)
 {
-	const deUint64					singleThreadTimeStart	= deGetMicroseconds();
 	de::MovePtr<BufferWithMemory>	singleThreadBufferCPU	= runTest(false, 0);
 	const deUint32					singleThreadFailures	= validateBuffer(singleThreadBufferCPU);
-	const deUint64					singleThreadTime		= deGetMicroseconds() - singleThreadTimeStart;
-
-	deUint64						multiThreadTimeStart	= deGetMicroseconds();
 	de::MovePtr<BufferWithMemory>	multiThreadBufferCPU	= runTest(false, m_data.workerThreadsCount);
 	const deUint32					multiThreadFailures		= validateBuffer(multiThreadBufferCPU);
-	deUint64						multiThreadTime			= deGetMicroseconds() - multiThreadTimeStart;
-	const deUint64					multiThreadTimeOut		= 10 * singleThreadTime;
-
 	const deUint32					failures				= singleThreadFailures + multiThreadFailures;
-
-	DE_ASSERT(multiThreadTimeOut > singleThreadTime);
-
-	if (multiThreadTime > multiThreadTimeOut)
-	{
-		string failMsg	= "Time of multithreaded test execution " + de::toString(multiThreadTime) +
-						  " that is longer than expected execution time " + de::toString(multiThreadTimeOut);
-
-		TCU_FAIL(failMsg);
-	}
 
 	return failures;
 }
@@ -619,7 +604,7 @@ tcu::TestCaseGroup*	createBuildTests (tcu::TestContext& testCtx)
 		"level_geometries",
 		"level_instances"
 	};
-	const deUint32	sizes[]		= { 4, 16, 64, 256 };
+	const deUint32	sizes[]		= { 4, 16, 64, 256, 1024 };
 	const deUint32	factors[]	= { 1, 4 };
 	const deUint32	threads[]	= { 0, 1, 2, 3, 4, 8, std::numeric_limits<deUint32>::max() };
 
@@ -635,6 +620,8 @@ tcu::TestCaseGroup*	createBuildTests (tcu::TestContext& testCtx)
 															: threadsCount > 0 ? "Compare results of run with acceleration structures build on GPU and using host threading"
 															: "Run acceleration structures build using host threading";
 
+		const bool						deviceBuild			= !defferedOperation || threadsCount == 0;
+
 		de::MovePtr<tcu::TestCaseGroup>	groupGpuCpuHt		(new tcu::TestCaseGroup(testCtx, groupName.c_str(), groupDesc.c_str()));
 
 		for (size_t testsNdx = 0; testsNdx < DE_LENGTH_OF_ARRAY(tests); ++testsNdx)
@@ -644,6 +631,9 @@ tcu::TestCaseGroup*	createBuildTests (tcu::TestContext& testCtx)
 			for (size_t factorNdx = 0; factorNdx < DE_LENGTH_OF_ARRAY(factors); ++factorNdx)
 			for (size_t sizesNdx = 0; sizesNdx < DE_LENGTH_OF_ARRAY(sizes); ++sizesNdx)
 			{
+				if (deviceBuild && sizes[sizesNdx] > 256)
+					continue;
+
 				const deUint32	factor					= factors[factorNdx];
 				const deUint32	largestGroup			= sizes[sizesNdx] * sizes[sizesNdx] / factor / factor;
 				const deUint32	squaresGroupCount		= testsNdx == 0 ? largestGroup : factor;
@@ -672,6 +662,9 @@ tcu::TestCaseGroup*	createBuildTests (tcu::TestContext& testCtx)
 			for (size_t factorNdx = 0; factorNdx < DE_LENGTH_OF_ARRAY(factors); ++factorNdx)
 			for (size_t sizesNdx = 0; sizesNdx < DE_LENGTH_OF_ARRAY(sizes); ++sizesNdx)
 			{
+				if (deviceBuild && sizes[sizesNdx] > 256)
+					continue;
+
 				const deUint32	factor					= factors[factorNdx];
 				const deUint32	largestGroup			= sizes[sizesNdx] * sizes[sizesNdx] / factor / factor;
 				const deUint32	squaresGroupCount		= testsNdx == 0 ? largestGroup : factor;
@@ -700,6 +693,9 @@ tcu::TestCaseGroup*	createBuildTests (tcu::TestContext& testCtx)
 			for (size_t factorNdx = 0; factorNdx < DE_LENGTH_OF_ARRAY(factors); ++factorNdx)
 			for (size_t sizesNdx = 0; sizesNdx < DE_LENGTH_OF_ARRAY(sizes); ++sizesNdx)
 			{
+				if (deviceBuild && sizes[sizesNdx] > 256)
+					continue;
+
 				const deUint32	factor					= factors[factorNdx];
 				const deUint32	largestGroup			= sizes[sizesNdx] * sizes[sizesNdx] / factor / factor;
 				const deUint32	squaresGroupCount		= testsNdx == 0 ? largestGroup : factor;
