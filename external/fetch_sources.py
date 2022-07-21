@@ -316,7 +316,7 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
-		"f11f7434815838bbad349124767b258ce7df41f0",
+		"20b122b2e0d43fcc322a383354d1a3f4514e3757",
 		"spirv-tools"),
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
@@ -327,12 +327,17 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/spirv-headers",
 		None,
-		"faa570afbc91ac73d594d787486bcf8f2df1ace0",
+		"b42ba6d92faf6b4938e6f22ddd186dbdacc98d78",
 		"spirv-headers"),
+	GitRepo(
+		"https://github.com/KhronosGroup/Vulkan-Docs.git",
+		None,
+		"ee155139142a2a71b56238419bf0a6859f7b0a93",
+		"vulkan-docs"),
 	GitRepo(
 		"https://github.com/google/amber.git",
 		None,
-		"dabae26164714abf951c6815a2b4513260f7c6a4",
+		"615ab4863f7d2e31d3037d0c6a0f641fd6fc0d07",
 		"amber"),
 ]
 

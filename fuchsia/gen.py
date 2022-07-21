@@ -14,18 +14,6 @@ out_file.write(
 
 cts_resources = [
   {
-    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
-    dest = "data/vk-default.txt"
-  },
-  {
-    source = rebase_path("../external/vulkancts/mustpass/master/vk-default.txt")
-    dest = "data/external/vulkancts/mustpass/master/vk-default.txt"
-  },
-  {
-    source = rebase_path("../external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt")
-    dest = "data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt"
-  },
-  {
     source = rebase_path("fuchsia-ci-waivers.xml")
     dest = "data/fuchsia-ci-waivers.xml"
   },
@@ -38,6 +26,19 @@ file_lines = files.decode("utf-8").splitlines()
 for file in sorted(file_lines):
     file_split = file.split("/")
     file_split = file_split[4:]
+    out_file.write("  {\n")
+    out_file.write('    source = rebase_path("%s")\n' % file)
+    out_file.write('    dest = "data/%s"\n' % "/".join(file_split))
+    out_file.write("  },\n")
+
+mustpass_files = subprocess.check_output(
+    ["find", "../external/vulkancts/mustpass/master", "-type", "f"])
+file_lines = mustpass_files.decode("utf-8").splitlines()
+for file in sorted(file_lines):
+    file_split = file.split("/")
+    # Remove everything up to and including "master", since the test harness
+    # treats the subgroup filepaths as being directly inside the archive dir.
+    file_split = file_split[5:]
     out_file.write("  {\n")
     out_file.write('    source = rebase_path("%s")\n' % file)
     out_file.write('    dest = "data/%s"\n' % "/".join(file_split))
@@ -93,9 +94,21 @@ foreach(env, magma_hardware_envs) {
 }
 """)
 
-cts_file_list = open(
-    "../external/vulkancts/mustpass/%s/vk-default.txt" % cts_version,
+cts_file_dir = "../external/vulkancts/mustpass/%s" % cts_version
+cts_file_list = open(os.path.join(cts_file_dir, "vk-default.txt"),
     "r").read().split("\n")
+
+
+unchunked_cts_file = []
+for item in cts_file_list:
+  if item.endswith(".txt"):
+    partial_cts_file_list = open(os.path.join(cts_file_dir, item),
+      "r").read().split("\n")
+    unchunked_cts_file += partial_cts_file_list
+  else:
+    unchunked_cts_file.append(item)
+
+cts_file_list = unchunked_cts_file
 
 chunk_size = 1000
 cts_chunks = []
@@ -107,12 +120,12 @@ while cts_file_list:
 component_list = []
 component_name_list = []
 for chunk_num in range(len(cts_chunks)):
-    component_name = "vulkan-cts-%03d" % chunk_num
+    component_name = "vulkan-cts-%04d" % chunk_num
     out_file.write(
         """
 resource("%s-data") {
-  sources = [ "data/vulkan-%03d.txt" ]
-  outputs = [ "data/vk-list-%03d.txt" ]
+  sources = [ "data/vulkan-%04d.txt" ]
+  outputs = [ "data/vk-list-%04d.txt" ]
 }
 fuchsia_component("%s") {
   testonly = true
@@ -128,16 +141,16 @@ fuchsia_component("%s") {
     component_name_list.append('":' + component_name + '"')
 
 for current_index in range(len(cts_chunks)):
-    with open("split-cts/data/vulkan-%03d.txt" % current_index, "w") as f:
+    with open("split-cts/data/vulkan-%04d.txt" % current_index, "w") as f:
         f.write("\n".join(cts_chunks[current_index]))
-    with open("split-cts/meta/vulkan-cts-%03d.cml" % current_index, "w") as f:
+    with open("split-cts/meta/vulkan-cts-%04d.cml" % current_index, "w") as f:
         f.write(
             """// NOTE: This file auto-generated from gen.py
 {
     include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
     program: {
         args: [
-            "--deqp-caselist-file=/pkg/data/vk-list-%03d.txt",
+            "--deqp-caselist-file=/pkg/data/vk-list-%04d.txt",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/artifacts/TestResults.qpa",
@@ -190,14 +203,14 @@ for i in range(FRACTION_COUNT):
     include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
     program: {
         args: [
-            "--deqp-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-default.txt",
+            "--deqp-caselist-file=/pkg/data/vk-default.txt",
             "--deqp-log-images=disable",
             "--deqp-log-shader-sources=disable",
             "--deqp-log-filename=/artifacts/TestResults.qpa",
             "--deqp-archive-dir=/pkg/data",
             "--deqp-log-flush=disable",
             "--deqp-fraction=%d,%d",
-            "--deqp-fraction-mandatory-caselist-file=/pkg/data/external/vulkancts/mustpass/master/vk-fraction-mandatory-tests.txt",
+            "--deqp-fraction-mandatory-caselist-file=/pkg/data/vk-fraction-mandatory-tests.txt",
             "--deqp-shadercache-filename=/tmp/shadercache.bin",
         ],
     },

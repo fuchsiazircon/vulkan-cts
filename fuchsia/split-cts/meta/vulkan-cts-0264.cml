@@ -1,0 +1,16 @@
+// NOTE: This file auto-generated from gen.py
+{
+    include: [ "//third_party/vulkan-cts/fuchsia/meta/vulkan-cts.shard.cml" ],
+    program: {
+        args: [
+            "--deqp-caselist-file=/pkg/data/vk-list-0264.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/artifacts/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
+            "--deqp-log-flush=disable",
+            "--deqp-shadercache-filename=/tmp/shadercache.bin",
+            "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml",
+        ],
+    },
+}
