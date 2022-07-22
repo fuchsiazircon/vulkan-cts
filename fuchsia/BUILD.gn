@@ -152,8 +152,8 @@ group("vulkan-cts") {
     ]
   } else {
     deps = [
-      ":vulkan-cts-unified",
       ":vulkan-cts-zircon",
+      "upstream-split-cts:vulkan-cts-upstream-split",
     ]
   }
 }
