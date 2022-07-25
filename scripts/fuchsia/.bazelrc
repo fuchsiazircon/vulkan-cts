@@ -1,0 +1,6 @@
+build --strategy=FuchsiaPmPublish=local
+build --flag_alias=package_repo=@rules_fuchsia//fuchsia:package_repo
+
+common:fuchsia_x64 --cpu=k8
+common:fuchsia_arm64 --cpu=aarch64
+
