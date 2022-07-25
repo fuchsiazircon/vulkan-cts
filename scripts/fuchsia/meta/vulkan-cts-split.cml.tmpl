@@ -1,0 +1,35 @@
+// -------------------------------------------------------------------------
+//  Vulkan Conformance Tests
+//  ------------------------
+//
+//  Copyright (c) 2022 Google Inc.
+//
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+//
+//       http://www.apache.org/licenses/LICENSE-2.0
+//
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+//
+// --------------------------------------------------------------------
+{
+    include: [ "meta/vulkan-cts.shard.cml" ],
+    program: {
+        args: [
+            "--deqp-caselist-file=/pkg/data/vk-default.txt",
+            "--deqp-log-images=disable",
+            "--deqp-log-shader-sources=disable",
+            "--deqp-log-filename=/artifacts/TestResults.qpa",
+            "--deqp-archive-dir=/pkg/data",
+            "--deqp-log-flush=disable",
+            "--deqp-fraction={{INDEX}},8",
+            "--deqp-fraction-mandatory-caselist-file=/pkg/data/vk-fraction-mandatory-tests.txt",
+            "--deqp-shadercache-filename=/tmp/shadercache.bin",
+        ],
+    },
+}
