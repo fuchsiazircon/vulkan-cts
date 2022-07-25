@@ -1,0 +1,164 @@
+# -------------------------------------------------------------------------
+#  Vulkan Conformance Tests
+#  ------------------------
+#
+#  Copyright (c) 2022 Google Inc.
+#
+#  Licensed under the Apache License, Version 2.0 (the "License");
+#  you may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+#  Unless required by applicable law or agreed to in writing, software
+#  distributed under the License is distributed on an "AS IS" BASIS,
+#  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#  See the License for the specific language governing permissions and
+#  limitations under the License.
+#
+# --------------------------------------------------------------------
+
+# The default compile flags are used in unexpected places in the cmake build, causing it it fail. So remove them.
+package(features = ["-default_compile_flags"])
+
+load("@rules_foreign_cc//foreign_cc:defs.bzl", "cmake")
+load(
+    "@rules_fuchsia//fuchsia:defs.bzl",
+    "fuchsia_component",
+    "fuchsia_component_manifest",
+    "fuchsia_component_manifest_shard",
+    "fuchsia_package",
+    "fuchsia_package_resource",
+    "fuchsia_test_component",
+    "fuchsia_test_package",
+    "fuchsia_wrap_cc_binary",
+)
+load("utils.bzl", "multiple_resources", "selectccinfo", "split_cts")
+load("@bazel_skylib//lib:dicts.bzl", "dicts")
+
+cmake_cache = {
+    "CMAKE_BUILD_TYPE": "RelWithAsserts",
+    "DE_OS": "DE_OS_FUCHSIA",
+    "DEQP_TARGET": "fuchsia",
+    "CMAKE_SYSTEM_NAME": "Fuchsia",
+    "SKIP_SPIRV_TOOLS_INSTALL": "1",
+}
+
+cmake(
+    name = "vulkan_cts",
+    cache_entries = select({
+        ":x86_64_build": dicts.add(
+            cmake_cache,
+            {
+                "CMAKE_C_FLAGS": "--target=x86_64-fuchsia",
+                "CMAKE_CXX_FLAGS": "--target=x86_64-fuchsia",
+            },
+        ),
+        ":aarch64_build": dicts.add(
+            cmake_cache,
+            {
+                "CMAKE_C_FLAGS": "--target=aarch64-fuchsia",
+                "CMAKE_CXX_FLAGS": "--target=aarch64-fuchsia",
+            },
+        ),
+    }),
+    generate_args = [
+        "-GNinja",
+    ],
+    lib_source = "@src//:all_srcs",
+    out_binaries = ["deqp-vk"],
+    tags = ["local"],
+    targets = [
+        "deqp-vk",
+    ],
+    deps = [
+        "@fuchsia_sdk//pkg/fdio",
+        "@fuchsia_sdk//pkg/vulkan",
+    ],
+)
+
+config_setting(
+    name = "aarch64_build",
+    values = {"cpu": "aarch64"},
+)
+
+config_setting(
+    name = "x86_64_build",
+    values = {
+        "cpu": "x86_64",
+    },
+)
+
+selectccinfo(
+    name = "vulkan-cts-file",
+    srcs = ":vulkan_cts",
+    filename = "deqp-vk",
+)
+
+fuchsia_wrap_cc_binary(
+    name = "vulkan-cts-wrapped",
+    bin_name = "vulkan-cts",
+    cc_binary = ":vulkan-cts-file",
+    exact_cc_binary_deps = [
+        "@fuchsia_sdk//pkg/fdio",
+        "@fuchsia_sdk//pkg/vulkan",
+    ],
+)
+
+fuchsia_package_resource(
+    name = "vulkan-cts-resource",
+    src = ":vulkan-cts-file",
+    dest = "test/vulkan-cts",
+)
+
+multiple_resources(
+    name = "data_include",
+    srcs = "@src//:data_srcs",
+    prefix_to_add = "data/",
+    prefix_to_remove = "external/src/external/vulkancts/data/",
+)
+
+multiple_resources(
+    name = "mustpass_include",
+    srcs = "@src//:mustpass_srcs",
+    prefix_to_add = "data/",
+    prefix_to_remove = "external/src/external/vulkancts/mustpass/master/",
+)
+
+fuchsia_component_manifest_shard(
+    name = "cts-shard",
+    src = "meta/vulkan-cts.shard.cml",
+    include_path = "meta",
+)
+
+fuchsia_component_manifest(
+    name = "manifest",
+    src = "meta/vulkan-cts.cml",
+    includes = [
+        ":cts-shard",
+        "@fuchsia_sdk//pkg/sys/testing:elf_test_runner",
+        "@fuchsia_sdk//pkg/sys/testing:system-test",
+        "@fuchsia_sdk//pkg/syslog:client",
+        "@fuchsia_sdk//pkg/vulkan:client",
+    ],
+)
+
+fuchsia_test_component(
+    name = "component",
+    manifest = ":manifest",
+    deps = [
+        ":data_include",
+        ":mustpass_include",
+        ":vulkan-cts-wrapped",
+        "@fuchsia_sdk//pkg/fdio",
+        "@fuchsia_sdk//pkg/vulkan",
+    ],
+)
+
+fuchsia_test_package(
+    name = "vulkan-cts",
+    package_name = "vulkan-cts",
+    deps = [":component"],
+)
+
+split_cts("vulkan-cts-split")
