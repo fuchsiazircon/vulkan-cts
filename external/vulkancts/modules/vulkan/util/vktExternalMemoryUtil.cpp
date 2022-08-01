@@ -135,7 +135,11 @@ NativeHandle::NativeHandle (const NativeHandle& other)
 		DE_ASSERT(other.m_fd == -1);
 		DE_ASSERT(!other.m_win32Handle.internal);
 		m_androidHardwareBuffer = other.m_androidHardwareBuffer;
-		AndroidHardwareBufferExternalApi::getInstance()->acquire(m_androidHardwareBuffer);
+
+		if (AndroidHardwareBufferExternalApi* ahbApi = AndroidHardwareBufferExternalApi::getInstance())
+			ahbApi->acquire(m_androidHardwareBuffer);
+		else
+			DE_FATAL("Platform doesn't support Android Hardware Buffer handles");
 	}
 	else
 		DE_FATAL("Native handle can't be duplicated");
@@ -223,7 +227,11 @@ void NativeHandle::reset (void)
 	{
 		DE_ASSERT(m_fd == -1);
 		DE_ASSERT(!m_win32Handle.internal);
-		AndroidHardwareBufferExternalApi::getInstance()->release(m_androidHardwareBuffer);
+
+		if (AndroidHardwareBufferExternalApi* ahbApi = AndroidHardwareBufferExternalApi::getInstance())
+			ahbApi->release(m_androidHardwareBuffer);
+		else
+			DE_FATAL("Platform doesn't support Android Hardware Buffer handles");
 	}
 	m_fd					= -1;
 	m_zirconHandle		= vk::pt::zx_handle_t(0);
@@ -1226,7 +1234,7 @@ static vk::Move<vk::VkDeviceMemory> importMemory (const vk::DeviceInterface&				
 			0u
 		};
 
-		vkd.getAndroidHardwareBufferPropertiesANDROID(device, handle.getAndroidHardwareBuffer(), &ahbProperties);
+		VK_CHECK(vkd.getAndroidHardwareBufferPropertiesANDROID(device, handle.getAndroidHardwareBuffer(), &ahbProperties));
 
 		vk::VkImportAndroidHardwareBufferInfoANDROID	importInfo =
 		{
