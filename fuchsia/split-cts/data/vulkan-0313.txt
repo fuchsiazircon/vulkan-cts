@@ -1,4 +1,3 @@
-dEQP-VK.binding_model.mutable_descriptor.single.switches.storage_buffer_sampler.update_write.no_source.no_source.pool_same_types.update_after_bind.no_array.rgen
 dEQP-VK.binding_model.mutable_descriptor.single.switches.storage_buffer_sampler.update_write.no_source.no_source.pool_no_types.pre_update.no_array.comp
 dEQP-VK.binding_model.mutable_descriptor.single.switches.storage_buffer_sampler.update_write.no_source.no_source.pool_no_types.pre_update.no_array.vert
 dEQP-VK.binding_model.mutable_descriptor.single.switches.storage_buffer_sampler.update_write.no_source.no_source.pool_no_types.pre_update.no_array.frag
@@ -998,3 +997,4 @@ dEQP-VK.binding_model.mutable_descriptor.single.switches.input_attachment_combin
 dEQP-VK.binding_model.mutable_descriptor.single.switches.input_attachment_combined_image_sampler.update_copy.nonmutable_source.host_only_source.pool_expand_types.pre_update.no_array.frag
 dEQP-VK.binding_model.mutable_descriptor.single.switches.input_attachment_sampled_image.update_write.no_source.no_source.pool_same_types.pre_update.no_array.frag
 dEQP-VK.binding_model.mutable_descriptor.single.switches.input_attachment_sampled_image.update_write.no_source.no_source.pool_no_types.pre_update.no_array.frag
+dEQP-VK.binding_model.mutable_descriptor.single.switches.input_attachment_sampled_image.update_write.no_source.no_source.pool_expand_types.pre_update.no_array.frag

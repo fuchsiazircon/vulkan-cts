@@ -1,4 +1,3 @@
-dEQP-VK.binding_model.descriptorset_random.sets16.unifindexed.ubolimitlow.sbolimithigh.sampledimglow.lowimgsingletex.noiub.uab.chit.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets16.unifindexed.ubolimitlow.sbolimithigh.sampledimglow.lowimgsingletex.noiub.uab.miss.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets16.unifindexed.ubolimitlow.sbolimithigh.sampledimglow.lowimgsingletex.noiub.uab.call.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets16.unifindexed.ubolimitlow.sbolimithigh.sampledimglow.lowimgsingletex.iublimitlow.nouab.comp.noia.0
@@ -998,3 +997,4 @@ dEQP-VK.binding_model.descriptorset_random.sets16.dynindexed.ubolimitlow.nosbo.n
 dEQP-VK.binding_model.descriptorset_random.sets16.dynindexed.ubolimitlow.nosbo.nosampledimg.outimgonly.noiub.uab.rgen.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets16.dynindexed.ubolimitlow.nosbo.nosampledimg.outimgonly.noiub.uab.sect.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets16.dynindexed.ubolimitlow.nosbo.nosampledimg.outimgonly.noiub.uab.ahit.noia.0
+dEQP-VK.binding_model.descriptorset_random.sets16.dynindexed.ubolimitlow.nosbo.nosampledimg.outimgonly.noiub.uab.chit.noia.0

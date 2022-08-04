@@ -1,4 +1,3 @@
-dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.noubo.nosbo.nosampledimg.lowimgsingletex.iublimithigh.uab.call.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.noubo.nosbo.nosampledimg.storageimghigh.noiub.nouab.comp.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.noubo.nosbo.nosampledimg.storageimghigh.noiub.nouab.frag.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.noubo.nosbo.nosampledimg.storageimghigh.noiub.nouab.vert.noia.0
@@ -998,3 +997,4 @@ dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.ubolimitlow.nosbo.n
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.ubolimitlow.nosbo.nosampledimg.outimgonly.iublimitlow.nouab.rgen.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.ubolimitlow.nosbo.nosampledimg.outimgonly.iublimitlow.nouab.sect.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.ubolimitlow.nosbo.nosampledimg.outimgonly.iublimitlow.nouab.ahit.noia.0
+dEQP-VK.binding_model.descriptorset_random.sets4.runtimesize.ubolimitlow.nosbo.nosampledimg.outimgonly.iublimitlow.nouab.chit.noia.0
