@@ -1,12 +1,3 @@
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_4_resolve_level_3
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_4_resolve_level_4
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_8
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_8_resolve_level_2
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_8_resolve_level_3
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32_sfloat.samples_8_resolve_level_4
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_2
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_2_resolve_level_2
-dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_2_resolve_level_3
 dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_2_resolve_level_4
 dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_4
 dEQP-VK.dynamic_rendering.suballocation.multisample_resolve.layers_3.r32g32b32a32_uint.samples_4_resolve_level_2
@@ -998,3 +989,12 @@ dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16_sfloat.load.draw
 dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16_sfloat.load.clear_draw
 dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16_sfloat.dont_care.clear
 dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16_sfloat.dont_care.draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16_sfloat.dont_care.clear_draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.clear.clear
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.clear.draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.clear.clear_draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.load.clear
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.load.draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.load.clear_draw
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.dont_care.clear
+dEQP-VK.dynamic_rendering.dedicated_allocation.formats.r16g16_unorm.dont_care.draw

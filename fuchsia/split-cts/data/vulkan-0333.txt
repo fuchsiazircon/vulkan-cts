@@ -1,10 +1,3 @@
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.no_instances.tess_geom.multiview.no_offset
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.no_instances.tess_geom.multiview.offset_6
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.vert_only.single_view.no_offset
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.vert_only.single_view.offset_6
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.vert_only.multiview.no_offset
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.vert_only.multiview.offset_6
-dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.with_geom.single_view.no_offset
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.with_geom.single_view.offset_6
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.with_geom.multiview.no_offset
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_random.max_draws.stride_extra_12.1_instance.with_geom.multiview.offset_6
@@ -998,3 +991,10 @@ dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.vert_only.multiview.offset_6
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_geom.single_view.no_offset
 dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_geom.single_view.offset_6
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_geom.multiview.no_offset
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_geom.multiview.offset_6
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_tess.single_view.no_offset
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_tess.single_view.offset_6
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_tess.multiview.no_offset
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.with_tess.multiview.offset_6
+dEQP-VK.draw.dynamic_rendering.multi_draw.mosaic.indexed_packed.max_draws.stride_extra_4.2_instances_base_3.tess_geom.single_view.no_offset

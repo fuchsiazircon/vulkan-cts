@@ -1,4 +1,3 @@
-dEQP-VK.binding_model.mutable_descriptor.single.sampler.update_copy.mutable_source.host_only_source.pool_expand_types.update_after_bind.no_array.tese
 dEQP-VK.binding_model.mutable_descriptor.single.sampler.update_copy.mutable_source.host_only_source.pool_expand_types.update_after_bind.no_array.geom
 dEQP-VK.binding_model.mutable_descriptor.single.sampler.update_copy.mutable_source.host_only_source.pool_expand_types.update_after_bind.no_array.frag
 dEQP-VK.binding_model.mutable_descriptor.single.sampler.update_copy.mutable_source.host_only_source.pool_expand_types.update_after_bind.no_array.rgen
@@ -998,3 +997,4 @@ dEQP-VK.binding_model.mutable_descriptor.single.storage_image.update_copy.mutabl
 dEQP-VK.binding_model.mutable_descriptor.single.storage_image.update_copy.mutable_source.normal_source.pool_expand_types.pre_update.no_array.geom
 dEQP-VK.binding_model.mutable_descriptor.single.storage_image.update_copy.mutable_source.normal_source.pool_expand_types.pre_update.no_array.frag
 dEQP-VK.binding_model.mutable_descriptor.single.storage_image.update_copy.mutable_source.normal_source.pool_expand_types.pre_update.no_array.rgen
+dEQP-VK.binding_model.mutable_descriptor.single.storage_image.update_copy.mutable_source.normal_source.pool_expand_types.pre_update.no_array.isec

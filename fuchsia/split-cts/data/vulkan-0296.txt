@@ -1,4 +1,3 @@
-dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.noubo.sbolimithigh.nosampledimg.outimgonly.iublimithigh.nouab.frag.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.noubo.sbolimithigh.nosampledimg.outimgonly.iublimithigh.nouab.vert.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.noubo.sbolimithigh.nosampledimg.outimgonly.iublimithigh.nouab.rgnv.noia.0
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.noubo.sbolimithigh.nosampledimg.outimgonly.iublimithigh.nouab.rgen.noia.0
@@ -998,3 +997,4 @@ dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.ubolimithigh.nosbo.
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.ubolimithigh.sbolimitlow.nosampledimg.outimgtexlow.noiub.nouab.frag.ialimitlow.0
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.ubolimithigh.sbolimitlow.nosampledimg.outimgtexlow.noiub.uab.frag.ialimitlow.0
 dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.ubolimithigh.sbolimitlow.nosampledimg.outimgtexlow.iublimitlow.nouab.frag.ialimitlow.0
+dEQP-VK.binding_model.descriptorset_random.sets32.dynindexed.ubolimithigh.sbolimitlow.nosampledimg.outimgtexlow.iublimitlow.uab.frag.ialimitlow.0

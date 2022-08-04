@@ -104,6 +104,7 @@ for item in cts_file_list:
   if item.endswith(".txt"):
     partial_cts_file_list = open(os.path.join(cts_file_dir, item),
       "r").read().split("\n")
+    partial_cts_file_list = [x for x in partial_cts_file_list if x != ""]
     unchunked_cts_file += partial_cts_file_list
   else:
     unchunked_cts_file.append(item)
