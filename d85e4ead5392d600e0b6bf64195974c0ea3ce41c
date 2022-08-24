@@ -22,6 +22,30 @@
       },
       "revId": "d85e4ead5392d600e0b6bf64195974c0ea3ce41c",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e03730c9_d1722331",
+        "filename": "fuchsia/fuchsia-ci-waivers.xml",
+        "patchSetId": 1
+      },
+      "lineNbr": 4,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-08-24T20:17:28Z",
+      "side": 1,
+      "message": "Updated",
+      "parentUuid": "1a04a9a3_a3ef84ce",
+      "range": {
+        "startLine": 4,
+        "startChar": 15,
+        "endLine": 4,
+        "endChar": 78
+      },
+      "revId": "d85e4ead5392d600e0b6bf64195974c0ea3ce41c",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
