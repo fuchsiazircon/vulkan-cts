@@ -28,5 +28,6 @@
             storage: "custom_artifacts",
             path: "/artifacts",
         },
+        { protocol: "fuchsia.media.ProfileProvider" },
     ],
 }
