@@ -41,7 +41,7 @@ fi
 export PATH="$PATH:$(dirname $cmake)"
 
 pushd $fuchsia_root/third_party/vulkan-cts
-python3.8 external/fetch_sources.py
+$fuchsia_root/scripts/fuchsia-vendored-python external/fetch_sources.py
 popd
 
 mkdir -p $build_dir
