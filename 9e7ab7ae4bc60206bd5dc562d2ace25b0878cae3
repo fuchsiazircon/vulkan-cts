@@ -1,0 +1,210 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "10804fc7_2096737e",
+        "filename": "external/glslang/CMakeLists.txt",
+        "patchSetId": 3
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Should this be configurable (like SKIP_SPIRV_TOOLS_INSTALL) or do you think we can upstream this change?",
+      "range": {
+        "startLine": 25,
+        "startChar": 26,
+        "endLine": 25,
+        "endChar": 29
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "02c0538c_47d38025",
+        "filename": "external/vulkancts/modules/vulkan/CMakeLists.txt",
+        "patchSetId": 3
+      },
+      "lineNbr": 196,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Comment? (why do this only for Fuchsia)",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "255c44b6_465d62ba",
+        "filename": "scripts/fuchsia/BUILD.bazel",
+        "patchSetId": 3
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "to",
+      "range": {
+        "startLine": 41,
+        "startChar": 89,
+        "endLine": 41,
+        "endChar": 91
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "327dc569_2705fb18",
+        "filename": "scripts/fuchsia/BUILD.bazel",
+        "patchSetId": 3
+      },
+      "lineNbr": 92,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "I\u0027m not clear on the wrapping, comment?",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fdae8c18_eef71cda",
+        "filename": "scripts/fuchsia/BUILD.src",
+        "patchSetId": 3
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Suggest adding \"by using new_local_respository()\" to give additional context to this comment.",
+      "range": {
+        "startLine": 21,
+        "startChar": 31,
+        "endLine": 21,
+        "endChar": 47
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1d70a201_1a40f994",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Add an intro section explaining the high level build design, ie using the Bazel build with foreign rules to invoke cmake...?\n\nAlso document the build quirks here, eg the rules_foreign_cc_patch?",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "10fa30df_37f78830",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "maybe just use \u003ccasename\u003e",
+      "range": {
+        "startLine": 18,
+        "startChar": 151,
+        "endLine": 18,
+        "endChar": 212
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "726b168b_7670ea23",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Terminating back tick?",
+      "range": {
+        "startLine": 24,
+        "startChar": 0,
+        "endLine": 24,
+        "endChar": 1
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f89efdf2_2a8820d0",
+        "filename": "scripts/fuchsia/WORKSPACE.bazel",
+        "patchSetId": 3
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Neat",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0eba83c3_ff91d64f",
+        "filename": "scripts/fuchsia/utils.bzl",
+        "patchSetId": 3
+      },
+      "lineNbr": 79,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2022-09-23T21:15:20Z",
+      "side": 1,
+      "message": "Would it make sense to have cts-shard defined in this file?",
+      "range": {
+        "startLine": 79,
+        "startChar": 17,
+        "endLine": 79,
+        "endChar": 27
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
