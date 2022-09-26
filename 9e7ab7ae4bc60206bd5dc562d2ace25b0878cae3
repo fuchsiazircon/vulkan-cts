@@ -24,6 +24,30 @@
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2bbe5e3d_9ee1120c",
+        "filename": "external/glslang/CMakeLists.txt",
+        "patchSetId": 3
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "This should be upstreamable. The comment on line #24 mentions that not installing glslang was the expected behavior, so the previous code is a bug. Since deqp-vk isn\u0027t normally installable through cmake install, there\u0027s no reason a user would want to try to install a vulkan-cts build, so that\u0027s probably why no one\u0027s noticed the bug.",
+      "parentUuid": "10804fc7_2096737e",
+      "range": {
+        "startLine": 25,
+        "startChar": 26,
+        "endLine": 25,
+        "endChar": 29
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "02c0538c_47d38025",
@@ -37,6 +61,24 @@
       "writtenOn": "2022-09-23T21:15:20Z",
       "side": 1,
       "message": "Comment? (why do this only for Fuchsia)",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "3f3708d9_1bca12a0",
+        "filename": "external/vulkancts/modules/vulkan/CMakeLists.txt",
+        "patchSetId": 3
+      },
+      "lineNbr": 196,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "02c0538c_47d38025",
       "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
@@ -64,6 +106,30 @@
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ca0482a6_392ee0cf",
+        "filename": "scripts/fuchsia/BUILD.bazel",
+        "patchSetId": 3
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "255c44b6_465d62ba",
+      "range": {
+        "startLine": 41,
+        "startChar": 89,
+        "endLine": 41,
+        "endChar": 91
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "327dc569_2705fb18",
@@ -77,6 +143,24 @@
       "writtenOn": "2022-09-23T21:15:20Z",
       "side": 1,
       "message": "I\u0027m not clear on the wrapping, comment?",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "05c936ba_61e3d871",
+        "filename": "scripts/fuchsia/BUILD.bazel",
+        "patchSetId": 3
+      },
+      "lineNbr": 92,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "327dc569_2705fb18",
       "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
@@ -104,6 +188,30 @@
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "a86e551e_830eed6f",
+        "filename": "scripts/fuchsia/BUILD.src",
+        "patchSetId": 3
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "fdae8c18_eef71cda",
+      "range": {
+        "startLine": 21,
+        "startChar": 31,
+        "endLine": 21,
+        "endChar": 47
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "1d70a201_1a40f994",
@@ -117,6 +225,24 @@
       "writtenOn": "2022-09-23T21:15:20Z",
       "side": 1,
       "message": "Add an intro section explaining the high level build design, ie using the Bazel build with foreign rules to invoke cmake...?\n\nAlso document the build quirks here, eg the rules_foreign_cc_patch?",
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0ea56978_e66633bd",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "1d70a201_1a40f994",
       "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
@@ -144,6 +270,30 @@
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "533c0d56_b93e209b",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "10fa30df_37f78830",
+      "range": {
+        "startLine": 18,
+        "startChar": 151,
+        "endLine": 18,
+        "endChar": 212
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "726b168b_7670ea23",
@@ -157,6 +307,30 @@
       "writtenOn": "2022-09-23T21:15:20Z",
       "side": 1,
       "message": "Terminating back tick?",
+      "range": {
+        "startLine": 24,
+        "startChar": 0,
+        "endLine": 24,
+        "endChar": 1
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "20be835d_6144148a",
+        "filename": "scripts/fuchsia/README.md",
+        "patchSetId": 3
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "726b168b_7670ea23",
       "range": {
         "startLine": 24,
         "startChar": 0,
@@ -197,6 +371,30 @@
       "writtenOn": "2022-09-23T21:15:20Z",
       "side": 1,
       "message": "Would it make sense to have cts-shard defined in this file?",
+      "range": {
+        "startLine": 79,
+        "startChar": 17,
+        "endLine": 79,
+        "endChar": 27
+      },
+      "revId": "9e7ab7ae4bc60206bd5dc562d2ace25b0878cae3",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6267704b_bdbeb8c8",
+        "filename": "scripts/fuchsia/utils.bzl",
+        "patchSetId": 3
+      },
+      "lineNbr": 79,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2022-09-26T17:22:09Z",
+      "side": 1,
+      "message": "These \"bazel extension files\" can\u0027t include targets at their toplevel. We could put the code to define it in a macro, but we\u0027d have to invoke that macro exactly once or name multiple invocations of it, which would cause unnecessary duplication of the definition of this target.\n\ncts-shard is included in :manifest in BUILD.bazel, so it makes sense to have a single target building it in BUILD.bazel as well. I\u0027ve changed this include slightly to make sure it always references //:cts-shard.",
+      "parentUuid": "0eba83c3_ff91d64f",
       "range": {
         "startLine": 79,
         "startChar": 17,
