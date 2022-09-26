@@ -1,0 +1,21 @@
+[submodule "external/zlib/src"]
+	path = external/zlib/src
+	url = https://fuchsia.googlesource.com/third_party/zlib
+[submodule "external/libpng/src"]
+	path = external/libpng/src
+	url = https://fuchsia.googlesource.com/third_party/libpng
+[submodule "external/glslang/src"]
+	path = external/glslang/src
+	url = https://fuchsia.googlesource.com/third_party/glslang
+[submodule "external/spirv-tools/src"]
+	path = external/spirv-tools/src
+	url = https://fuchsia.googlesource.com/third_party/spirv-tools
+[submodule "external/spirv-headers/src"]
+	path = external/spirv-headers/src
+	url = https://fuchsia.googlesource.com/third_party/spirv-headers
+[submodule "external/vulkan-docs/src"]
+	path = external/vulkan-docs/src
+	url = https://github.com/KhronosGroup/Vulkan-Docs.git
+[submodule "external/amber/src"]
+	path = external/amber/src
+	url = https://github.com/google/amber.git
