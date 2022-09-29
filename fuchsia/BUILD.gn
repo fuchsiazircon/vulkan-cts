@@ -156,6 +156,8 @@ group("vulkan-cts") {
       "upstream-split-cts:vulkan-cts-upstream-split",
     ]
   }
+
+  deps += [ ":base_bundle" ]
 }
 
 # To run on device:
@@ -229,5 +231,14 @@ group("fuchsia") {
     ":vulkan-cts",
     ":vulkan-cts-no-args",
     "//src/graphics/bundles:vulkan",
+  ]
+}
+
+group("base_bundle") {
+  testonly = true
+  deps = [
+    # Must be included in base for fuchsia.media.ProfileProvider to be available for changing thread
+    # priorities.
+    "//src/media/audio/bundles:services",
   ]
 }
