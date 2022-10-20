@@ -100,5 +100,5 @@ def split_cts(name):
     fuchsia_test_package(
         name = name,
         package_name = name,
-        deps = test_components,
+        components = test_components,
     )
