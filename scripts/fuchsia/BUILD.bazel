@@ -154,7 +154,7 @@ fuchsia_test_component(
 fuchsia_test_package(
     name = "vulkan-cts",
     package_name = "vulkan-cts",
-    deps = [":component"],
+    components = [":component"],
 )
 
 split_cts(name = "vulkan-cts-split")

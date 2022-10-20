@@ -40,9 +40,9 @@ versions.check(minimum_bazel_version = "5.1.0")
 
 git_repository(
     name = "rules_fuchsia",
-    commit = "b9181b6b1e7caa5b0f401748da84770c4a313ba9",
+    commit = "864b80e94ac37705c3f328f06e683858b719d5e7",
     remote = "https://fuchsia.googlesource.com/sdk-integration",
-    shallow_since = "1663835127 +0000",
+    shallow_since = "1666281755 +0000",
     strip_prefix = "bazel_rules_fuchsia",
 )
 
