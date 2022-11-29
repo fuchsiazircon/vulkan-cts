@@ -20,7 +20,7 @@ caselist_out_dir=$root_out_dir/build-vulkancts/cases
 # This matches what Fuchsia's binaries are compiled with.
 c_cxx_flags="-fexperimental-relative-c++-abi-vtables"
 # TODO(fxbug.dev/97589): Remove when errors are fixed.
-c_cxx_flags="${c_cxx_flags} -Wno-unused-but-set-variable"
+c_cxx_flags="${c_cxx_flags} -Wno-unused-but-set-variable -Wno-cast-function-type-strict"
 if [[ $target_cpu == "arm64" ]]; then
 	extra_args="-DFUCHSIA_SYSTEM_PROCESSOR=aarch64 -DFUCHSIA_COMPILER_TARGET=aarch64-fuchsia -DDE_CPU=DE_CPU_ARM_64 -DDE_PTR_SIZE=8"
 else
