@@ -321,7 +321,7 @@ PACKAGES = [
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
-		"2849c2bd8cc40867dc1554fef671cf81b55663f5",
+		"43d585d8636ebf765e567cef197b4580af8518fb",
 		"glslang",
 		removeTags = ["master-tot"]),
 	GitRepo(
