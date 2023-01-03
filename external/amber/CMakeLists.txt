@@ -15,4 +15,7 @@ add_subdirectory(src)
 # TODO(fxbug.dev/97589): Remove when errors are fixed.
 target_compile_options(libamber PRIVATE
   -Wno-unused-but-set-variable
+  -Wno-cast-function-type-strict
+  -Wno-unsafe-buffer-usage
 )
+target_compile_options(libamberenginevulkan PRIVATE -Wno-cast-function-type-strict)
