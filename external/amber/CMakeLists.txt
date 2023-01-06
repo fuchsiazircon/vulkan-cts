@@ -17,5 +17,6 @@ target_compile_options(libamber PRIVATE
   -Wno-unused-but-set-variable
   -Wno-cast-function-type-strict
   -Wno-unsafe-buffer-usage
+  -Wno-everything
 )
-target_compile_options(libamberenginevulkan PRIVATE -Wno-cast-function-type-strict)
+target_compile_options(libamberenginevulkan PRIVATE -Wno-cast-function-type-strict -Wno-everything)
