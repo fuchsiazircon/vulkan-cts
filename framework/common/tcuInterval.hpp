@@ -31,6 +31,11 @@
 #include <limits>
 #include <cmath>
 
+// Prevents an issue with instruction re-ordering around the calls to
+// set rounding mound in TCU_SET_INTERVAL_BOUNDS.
+// TODO(fxbug.dev/119516) replace with upstream solution.
+#pragma STDC FENV_ACCESS ON
+
 #define TCU_INFINITY	(::std::numeric_limits<float>::infinity())
 #define TCU_NAN			(::std::numeric_limits<float>::quiet_NaN())
 
