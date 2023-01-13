@@ -115,6 +115,7 @@ double deFractExp (double x, int* exponent)
 	{
 		int		tmpExp	= 0;
 		double	fract	= frexp(x, &tmpExp);
+		printf("%s:%d frexp(%g 0x%lx) fract %g tmpExp %d\n", __FILE__, __LINE__, x, (uint64_t)x, fract, tmpExp);
 		*exponent = tmpExp - 1;
 		return fract * 2.0;
 	}

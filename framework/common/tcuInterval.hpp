@@ -31,6 +31,8 @@
 #include <limits>
 #include <cmath>
 
+//#pragma STDC FENV_ACCESS ON
+
 #define TCU_INFINITY	(::std::numeric_limits<float>::infinity())
 #define TCU_NAN			(::std::numeric_limits<float>::quiet_NaN())
 

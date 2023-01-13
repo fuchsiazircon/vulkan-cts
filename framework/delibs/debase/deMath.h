@@ -28,6 +28,7 @@
 
 #include <math.h>
 #include <float.h>
+#include <stdio.h>
 
 DE_BEGIN_EXTERN_C
 
@@ -176,7 +177,7 @@ float				deFloatFractExp		(float x, int* exponent);
 
 DE_INLINE double	deSign				(double x)						{ return deIsNaN(x) ? x : (double)((x > 0.0) - (x < 0.0)); }
 DE_INLINE int		deIntSign			(double x)						{ return (x > 0.0) - (x < 0.0); }
-DE_INLINE double	deFloor				(double a)						{ return floor(a); }
+DE_INLINE double	deFloor				(double a)						{ printf("*** floor(%g)\n", a); return floor(a); }
 DE_INLINE double	deCeil				(double a)						{ return ceil(a); }
 DE_INLINE double	deRound				(double a)						{ return floor(a + 0.5); }
 DE_INLINE double	deFrac				(double a)						{ return a - deFloor(a); }

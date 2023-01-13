@@ -144,6 +144,7 @@ double FloatFormat::round (double d, bool upward) const
 	const double	frac		= deFractExp(d, &exp);
 	const int		shift		= exponentShift(exp);
 	const double	shiftFrac	= deLdExp(frac, shift);
+	printf("%s:%d round %g shiftFrac %g upward %d frac %g shift %d\n", __FILE__, __LINE__, d, shiftFrac, upward, frac, shift);
 	const double	roundFrac	= upward ? deCeil(shiftFrac) : deFloor(shiftFrac);
 
 	return deLdExp(roundFrac, exp - shift);
@@ -188,8 +189,11 @@ Interval FloatFormat::convert (const Interval& x) const
 	}
 
 	// Round both bounds _inwards_ to closest representable values.
-	if (!tmp.empty())
+	if (!tmp.empty()) {
+		printf("%s:%d tmp length %g\n", __FILE__, __LINE__, tmp.length());
 		ret |= clampValue(round(tmp.lo(), false)) | clampValue(round(tmp.hi(), true));
+		printf("%s:%d ret length %g\n", __FILE__, __LINE__, ret.length());
+	}
 
 	// If this format's precision is not exact, the (possibly out-of-bounds)
 	// original value is also a possible result.
@@ -206,8 +210,11 @@ double FloatFormat::roundOut (double d, bool upward, bool roundUnderOverflow) co
 
 	if (roundUnderOverflow && exp > m_maxExp && (upward == (d < 0.0)))
 		return deSign(d) * getMaxValue();
-	else
-		return round(d, upward);
+	else {
+		double ret = round(d, upward);
+		printf("%s:%d roundOut 0x%lx returning %g\n", __FILE__, __LINE__, d, ret);
+		return ret;
+	}
 }
 
 //! Round output of an operation.

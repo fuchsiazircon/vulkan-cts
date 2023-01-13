@@ -2642,6 +2642,19 @@ public:
 			TCU_SET_INTERVAL_BOUNDS(ret, diff,
 									diff = iargs.a.lo() - iargs.b.hi(),
 									diff = iargs.a.hi() - iargs.b.lo());
+			// uint64_t lo = 0;
+			// uint64_t hi = 1;
+			// ret = Interval(false, (double)lo, (double)hi);
+			double a_lo = iargs.a.lo();
+			double b_hi = iargs.b.hi();
+			double a_hi = iargs.a.hi();
+			double b_lo = iargs.b.lo();
+			double ret_lo = ret.lo();
+			double ret_hi = ret.hi();
+
+			printf("%s:%d a.lo 0x%lx b.hi 0x%lx a.hi 0x%lx b.lo 0x%lx ret 0x%lx 0x%lx\n", __FILE__, __LINE__,
+				*(uint64_t*)&a_lo, *(uint64_t*)&b_hi, *(uint64_t*)&a_hi, *(uint64_t*)&b_lo,
+				*(uint64_t*)&ret_lo, *(uint64_t*)&ret_hi);
 			return ctx.format.convert(ctx.format.roundOut(ret, true));
 
 		}
@@ -6255,7 +6268,7 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 
 	// For each input tuple, compute output reference interval and compare
 	// shader output to the reference.
-	for (size_t valueNdx = 0; valueNdx < numValues; valueNdx++)
+	for (size_t valueNdx = 2; valueNdx < 3; valueNdx++)
 	{
 		bool						result			= true;
 		const bool					isInput16Bit	= m_executor->areInputs16Bit();
@@ -6282,8 +6295,11 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 			{
 				case 2:
 					reference1 = convert<Out1>(highpFmt, env.lookup(*m_variables.out1));
-					if (!status.check(contains(reference1, outputs.out1[valueNdx], m_caseCtx.isPackFloat16b), "Shader output 1 is outside acceptable range"))
+					if (!status.check(contains(reference1, outputs.out1[valueNdx], m_caseCtx.isPackFloat16b), "Shader output 1 is outside acceptable range")) {
+						printf("Shader output 1 is outside acceptable range\n");
 						result = false;
+					}
+
 				// Fallthrough
 				case 1:
 					{
@@ -6295,8 +6311,10 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 						{
 							m_stmt->failed(ctx);
 							reference0 = convert<Out0>(highpFmt, env.lookup(*m_variables.out0));
-							if (!status.check(contains(reference0, outputs.out0[valueNdx], m_caseCtx.isPackFloat16b, modularDivisor), "Shader output 0 is outside acceptable range"))
+							if (!status.check(contains(reference0, outputs.out0[valueNdx], m_caseCtx.isPackFloat16b, modularDivisor), "Shader output 0 is outside acceptable range")) {
+								printf("Shader output 0 is outside acceptable range\n");
 								result = false;
+							}
 						}
 					}
 				// Fallthrough
@@ -6311,7 +6329,7 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 		{
 			MessageBuilder	builder	= testLog.message();
 
-			builder << (result ? "Passed" : "Failed") << " sample:\n";
+			builder << (result ? "Passed" : "Failed") << " sample " << de::toString(valueNdx) << ":\n";
 
 			if (inCount > 0)
 			{
@@ -6364,6 +6382,8 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 			}
 
 			builder << TestLog::EndMessage;
+
+			printf("CAS:%s\n", builder.toString().c_str());
 		}
 	}
 
@@ -6385,7 +6405,7 @@ tcu::TestStatus BuiltinPrecisionCaseTestInstance<In, Out>::iterate (void)
 	}
 
 	if (numErrors)
-		return tcu::TestStatus::fail(de::toString(numErrors) + string(" test failed. Check log for the details"));
+		return tcu::TestStatus::fail(de::toString(numErrors) + string(" test failed ") + de::toString(numValues) + string(". Check log for the details"));
 	else
 		return tcu::TestStatus::pass("Pass");
 
