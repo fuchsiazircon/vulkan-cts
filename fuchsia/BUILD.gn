@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/build_id.gni")
+import("//build/components/fuchsia_test_component.gni")
 import("//build/components/fuchsia_test_package.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
 import("resources.gni")
@@ -166,33 +167,36 @@ group("vulkan-cts") {
 #
 # Command line args are specified in the component manifest.
 #
-fuchsia_component("vulkan-cts-component") {
+fuchsia_test_component("vulkan-cts-component") {
   component_name = "vulkan-cts"
   testonly = true
   manifest = "meta/vulkan-cts.cml"
   deps = [ ":cts-deps" ]
+  test_type = "system"
 }
 
 # To run on device:
 #
 # fx test -o vulkan-cts-zircon
 #
-fuchsia_component("vulkan-cts-zircon-component") {
+fuchsia_test_component("vulkan-cts-zircon-component") {
   testonly = true
   component_name = "vulkan-cts-zircon"
   manifest = "meta/vulkan-cts-zircon.cml"
   deps = [ ":cts-deps" ]
+  test_type = "system"
 }
 
 # To run on device:
 #
 # fx test -o vulkan-cts-no-args -- --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/artifacts/TestResults.qpa --deqp-archive-dir=/pkg/data --deqp-case=dEQP-VK.*
 #
-fuchsia_component("vulkan-cts-no-args-component") {
+fuchsia_test_component("vulkan-cts-no-args-component") {
   testonly = true
   component_name = "vulkan-cts-no-args"
   manifest = "meta/vulkan-cts-no-args.cml"
   deps = [ ":cts-deps" ]
+  test_type = "system"
 }
 
 fuchsia_test_package("vulkan-cts-unified") {
