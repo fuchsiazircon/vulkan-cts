@@ -39,6 +39,9 @@ fi
 # Export buildtools' cmake to the scripts below.
 export PATH="$PATH:$(dirname $cmake)"
 
+echo $PATH
+exit 1
+
 pushd $fuchsia_root/third_party/vulkan-cts
 $fuchsia_root/scripts/fuchsia-vendored-python external/fetch_sources.py
 popd

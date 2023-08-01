@@ -37,6 +37,7 @@
 #include "vkPlatform.hpp"
 #include "vkWsiUtil.hpp"
 #include "vkDeviceUtil.hpp"
+#include "vkSafetyCriticalUtil.hpp"
 
 #include "deUniquePtr.hpp"
 #include "deSharedPtr.hpp"
@@ -527,7 +528,7 @@ Move<VkImage> makeImage (const DeviceInterface&		vk,
 
 	const VkImageFormatListCreateInfo formatListInfo =
 	{
-		VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO_KHR,	// VkStructureType			sType;
+		VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO,		// VkStructureType			sType;
 		DE_NULL,												// const void*				pNext;
 		2u,														// deUint32					viewFormatCount
 		formatList												// const VkFormat*			pViewFormats
@@ -648,35 +649,6 @@ Move<VkPipeline> makeGraphicsPipeline (const DeviceInterface&		vk,
 									subpass,							// const deUint32                                subpass
 									0u,									// const deUint32                                patchControlPoints
 									&vertexInputStateCreateInfo);		// const VkPipelineVertexInputStateCreateInfo*   vertexInputStateCreateInfo
-}
-
-Move<VkPipeline> makeComputePipeline (const DeviceInterface&		vk,
-									  const VkDevice				device,
-									  const VkPipelineLayout		pipelineLayout,
-									  const VkShaderModule			shaderModule,
-									  const VkSpecializationInfo*	specInfo)
-{
-	const VkPipelineShaderStageCreateInfo shaderStageInfo =
-	{
-		VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,	// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		(VkPipelineShaderStageCreateFlags)0,					// VkPipelineShaderStageCreateFlags	flags;
-		VK_SHADER_STAGE_COMPUTE_BIT,							// VkShaderStageFlagBits			stage;
-		shaderModule,											// VkShaderModule					module;
-		"main",													// const char*						pName;
-		specInfo,												// const VkSpecializationInfo*		pSpecializationInfo;
-	};
-	const VkComputePipelineCreateInfo pipelineInfo =
-	{
-		VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,			// VkStructureType					sType;
-		DE_NULL,												// const void*						pNext;
-		(VkPipelineCreateFlags)0,								// VkPipelineCreateFlags			flags;
-		shaderStageInfo,										// VkPipelineShaderStageCreateInfo	stage;
-		pipelineLayout,											// VkPipelineLayout					layout;
-		DE_NULL,												// VkPipeline						basePipelineHandle;
-		0,														// deInt32							basePipelineIndex;
-	};
-	return createComputePipeline(vk, device, DE_NULL , &pipelineInfo);
 }
 
 Move<VkRenderPass> makeRenderPass (const DeviceInterface&	vk,
@@ -1054,7 +1026,7 @@ void UploadDownloadExecutor::run(Context& context, VkBuffer buffer)
 	beginCommandBuffer(m_vk, *m_cmdBuffer);
 
 	const VkImageUsageFlags		imageUsage	= getImageUsageForTestCase(m_caseDef);
-	const VkImageCreateFlags	imageFlags	= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT | (m_haveMaintenance2 ? VK_IMAGE_CREATE_EXTENDED_USAGE_BIT_KHR : 0);
+	const VkImageCreateFlags	imageFlags	= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT | (m_haveMaintenance2 ? VK_IMAGE_CREATE_EXTENDED_USAGE_BIT : 0);
 
 	VkImageFormatProperties	properties;
 	if ((context.getInstanceInterface().getPhysicalDeviceImageFormatProperties(context.getPhysicalDevice(),
@@ -1150,7 +1122,7 @@ void UploadDownloadExecutor::uploadStore(Context& context)
 {
 	const vk::VkImageViewUsageCreateInfo viewUsageCreateInfo =
 	{
-		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO_KHR,	// VkStructureType		sType
+		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,		// VkStructureType		sType
 		DE_NULL,											// const void*			pNext
 		VK_IMAGE_USAGE_STORAGE_BIT,							// VkImageUsageFlags	usage;
 	};
@@ -1170,7 +1142,7 @@ void UploadDownloadExecutor::uploadStore(Context& context)
 	m_uStore.descriptorSet			= makeDescriptorSet(m_vk, m_device, *m_uStore.descriptorPool, *m_uStore.descriptorSetLayout);
 	m_uStore.imageDescriptorInfo	= makeDescriptorImageInfo(DE_NULL, *m_uStore.imageView, VK_IMAGE_LAYOUT_GENERAL);
 	m_uStore.computeModule			= createShaderModule(m_vk, m_device, context.getBinaryCollection().get("uploadStoreComp"), 0);
-	m_uStore.computePipeline		= makeComputePipeline(m_vk, m_device, *m_uStore.pipelineLayout, *m_uStore.computeModule, DE_NULL);
+	m_uStore.computePipeline		= makeComputePipeline(m_vk, m_device, *m_uStore.pipelineLayout, *m_uStore.computeModule);
 
 	DescriptorSetUpdateBuilder()
 		.writeSingle(*m_uStore.descriptorSet, DescriptorSetUpdateBuilder::Location::binding(0u), VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &m_uStore.imageDescriptorInfo)
@@ -1333,7 +1305,7 @@ void UploadDownloadExecutor::uploadDraw(Context& context)
 	{
 		const vk::VkImageViewUsageCreateInfo viewUsageCreateInfo =
 		{
-			VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO_KHR,	// VkStructureType		sType
+			VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,		// VkStructureType		sType
 			DE_NULL,											// const void*			pNext
 			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,				// VkImageUsageFlags	usage;
 		};
@@ -1399,7 +1371,7 @@ void UploadDownloadExecutor::downloadTexture(Context& context, VkBuffer buffer)
 
 	const vk::VkImageViewUsageCreateInfo viewUsageCreateInfo =
 	{
-		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO_KHR,	// VkStructureType		sType
+		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,		// VkStructureType		sType
 		DE_NULL,											// const void*			pNext
 		VK_IMAGE_USAGE_SAMPLED_BIT,							// VkImageUsageFlags	usage;
 	};
@@ -1423,7 +1395,7 @@ void UploadDownloadExecutor::downloadTexture(Context& context, VkBuffer buffer)
 	m_dTex.inImageDescriptorInfo		= makeDescriptorImageInfo(DE_NULL, *m_dTex.inImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 	m_dTex.outImageDescriptorInfo		= makeDescriptorImageInfo(DE_NULL, *m_dTex.outImageView, VK_IMAGE_LAYOUT_GENERAL);
 	m_dTex.computeModule				= createShaderModule(m_vk, m_device, context.getBinaryCollection().get("downloadTextureComp"), 0);
-	m_dTex.computePipeline				= makeComputePipeline(m_vk, m_device, *m_dTex.pipelineLayout, *m_dTex.computeModule, DE_NULL);
+	m_dTex.computePipeline				= makeComputePipeline(m_vk, m_device, *m_dTex.pipelineLayout, *m_dTex.computeModule);
 
 	DescriptorSetUpdateBuilder()
 		.writeSingle(*m_dTex.descriptorSet, DescriptorSetUpdateBuilder::Location::binding(0u), VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &m_dTex.inImageDescriptorInfo)
@@ -1481,7 +1453,7 @@ void UploadDownloadExecutor::downloadLoad(Context& context, VkBuffer buffer)
 
 	const vk::VkImageViewUsageCreateInfo viewUsageCreateInfo =
 	{
-		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO_KHR,	// VkStructureType		sType
+		VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,		// VkStructureType		sType
 		DE_NULL,											// const void*			pNext
 		VK_IMAGE_USAGE_STORAGE_BIT,							// VkImageUsageFlags	usage;
 	};
@@ -1503,7 +1475,7 @@ void UploadDownloadExecutor::downloadLoad(Context& context, VkBuffer buffer)
 	m_dLoad.inImageDescriptorInfo		= makeDescriptorImageInfo(DE_NULL, *m_dLoad.inImageView, VK_IMAGE_LAYOUT_GENERAL);
 	m_dLoad.outImageDescriptorInfo		= makeDescriptorImageInfo(DE_NULL, *m_dLoad.outImageView, VK_IMAGE_LAYOUT_GENERAL);
 	m_dLoad.computeModule				= createShaderModule(m_vk, m_device, context.getBinaryCollection().get("downloadLoadComp"), 0);
-	m_dLoad.computePipeline				= makeComputePipeline(m_vk, m_device, *m_dLoad.pipelineLayout, *m_dLoad.computeModule, DE_NULL);
+	m_dLoad.computePipeline				= makeComputePipeline(m_vk, m_device, *m_dLoad.pipelineLayout, *m_dLoad.computeModule);
 
 	DescriptorSetUpdateBuilder()
 		.writeSingle(*m_dLoad.descriptorSet, DescriptorSetUpdateBuilder::Location::binding(0u), VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &m_dLoad.inImageDescriptorInfo)
@@ -1837,7 +1809,10 @@ Move<VkDevice> createDeviceWithWsi(const PlatformInterface&		vkp,
 								   const Extensions&			supportedExtensions,
 								   const deUint32				queueFamilyIndex,
 								   const VkAllocationCallbacks*	pAllocator,
-								   bool							enableValidation)
+#ifdef CTS_USES_VULKANSC
+								   de::SharedPtr<vk::ResourceInterface> resourceInterface,
+#endif // CTS_USES_VULKANSC
+								   const tcu::CommandLine&		cmdLine)
 {
 	const float						queuePriorities[] = { 1.0f };
 	const VkDeviceQueueCreateInfo	queueInfos[] =
@@ -1856,10 +1831,48 @@ Move<VkDevice> createDeviceWithWsi(const PlatformInterface&		vkp,
 
 	const char* const				extensions[] = { "VK_KHR_swapchain", "VK_KHR_swapchain_mutable_format" };
 
+	void* pNext												= DE_NULL;
+#ifdef CTS_USES_VULKANSC
+	VkDeviceObjectReservationCreateInfo memReservationInfo	= cmdLine.isSubProcess() ? resourceInterface->getStatMax() : resetDeviceObjectReservationCreateInfo();
+	memReservationInfo.pNext								= pNext;
+	pNext													= &memReservationInfo;
+
+	VkPhysicalDeviceVulkanSC10Features sc10Features			= createDefaultSC10Features();
+	sc10Features.pNext										= pNext;
+	pNext													= &sc10Features;
+
+	VkPipelineCacheCreateInfo			pcCI;
+	std::vector<VkPipelinePoolSize>		poolSizes;
+	if (cmdLine.isSubProcess())
+	{
+		if (resourceInterface->getCacheDataSize() > 0)
+		{
+			pcCI =
+			{
+				VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,		// VkStructureType				sType;
+				DE_NULL,											// const void*					pNext;
+				VK_PIPELINE_CACHE_CREATE_READ_ONLY_BIT |
+					VK_PIPELINE_CACHE_CREATE_USE_APPLICATION_STORAGE_BIT,	// VkPipelineCacheCreateFlags	flags;
+				resourceInterface->getCacheDataSize(),				// deUintptr					initialDataSize;
+				resourceInterface->getCacheData()					// const void*					pInitialData;
+			};
+			memReservationInfo.pipelineCacheCreateInfoCount		= 1;
+			memReservationInfo.pPipelineCacheCreateInfos		= &pcCI;
+		}
+
+		poolSizes							= resourceInterface->getPipelinePoolSizes();
+		if (!poolSizes.empty())
+		{
+			memReservationInfo.pipelinePoolSizeCount			= deUint32(poolSizes.size());
+			memReservationInfo.pPipelinePoolSizes				= poolSizes.data();
+		}
+	}
+#endif // CTS_USES_VULKANSC
+
 	const VkDeviceCreateInfo		deviceParams =
 	{
 		VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-		DE_NULL,
+		pNext,
 		(VkDeviceCreateFlags)0,
 		DE_LENGTH_OF_ARRAY(queueInfos),
 		&queueInfos[0],
@@ -1876,7 +1889,7 @@ Move<VkDevice> createDeviceWithWsi(const PlatformInterface&		vkp,
 			TCU_THROW(NotSupportedError, (string(extensions[ndx]) + " is not supported").c_str());
 	}
 
-	return createCustomDevice(enableValidation, vkp, instance, vki, physicalDevice, &deviceParams, pAllocator);
+	return createCustomDevice(cmdLine.isValidationEnabled(), vkp, instance, vki, physicalDevice, &deviceParams, pAllocator);
 }
 
 struct InstanceHelper
@@ -1919,7 +1932,10 @@ struct DeviceHelper
 			enumerateDeviceExtensionProperties(vki, physicalDevice, DE_NULL),
 			queueFamilyIndex,
 			pAllocator,
-			context.getTestContext().getCommandLine().isValidationEnabled()))
+#ifdef CTS_USES_VULKANSC
+			context.getResourceInterface(),
+#endif // CTS_USES_VULKANSC
+			context.getTestContext().getCommandLine()))
 		, vkd(context.getPlatformInterface(), context.getInstance(), *device)
 		, queue(getDeviceQueue(vkd, *device, queueFamilyIndex, 0))
 	{
@@ -1997,7 +2013,7 @@ Move<VkSwapchainKHR> makeSwapchain(const DeviceInterface&		vk,
 
 	const VkImageFormatListCreateInfo formatListInfo =
 	{
-		VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO_KHR,	// VkStructureType			sType;
+		VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO,		// VkStructureType			sType;
 		DE_NULL,												// const void*				pNext;
 		2u,														// deUint32					viewFormatCount
 		formatList												// const VkFormat*			pViewFormats
