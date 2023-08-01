@@ -50,7 +50,9 @@
 #include "tcuTexture.hpp"
 #include "tcuTextureUtil.hpp"
 #include "tcuFloat.hpp"
+#include "tcuFloatFormat.hpp"
 #include "tcuStringTemplate.hpp"
+#include "tcuVectorUtil.hpp"
 
 #include <string>
 #include <vector>
@@ -171,7 +173,10 @@ bool comparePixelBuffers (tcu::TestLog&						log,
 			case tcu::TEXTURECHANNELCLASS_UNSIGNED_FIXED_POINT:
 			{
 				// Allow error of minimum representable difference
-				const tcu::Vec4 threshold (1.0f / ((tcu::UVec4(1u) << tcu::getTextureFormatMantissaBitDepth(mapVkFormat(format)).cast<deUint32>()) - 1u).cast<float>());
+				tcu::Vec4 threshold(1.0f / ((tcu::UVec4(1u) << tcu::getTextureFormatMantissaBitDepth(mapVkFormat(format)).cast<deUint32>()) - 1u).cast<float>());
+
+				// Add 1 ULP of fp32 imprecision to account for image comparison fp32 math with unorm->float conversions.
+				threshold += tcu::Vec4(std::numeric_limits<float>::epsilon());
 
 				ok = tcu::floatThresholdCompare(log, comparisonName.c_str(), comparisonDesc.c_str(), refLayer, resultLayer, threshold, tcu::COMPARE_LOG_RESULT);
 				break;
@@ -262,7 +267,19 @@ void replaceSnormReinterpretValues (const tcu::PixelBufferAccess access)
 	}
 }
 
-tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkFormat imageFormat, const VkFormat readFormat)
+tcu::Vec4 getMiddleValue(VkFormat imageFormat)
+{
+	tcu::TextureFormat		format	= mapVkFormat(imageFormat);
+	tcu::TextureFormatInfo	fmtInfo	= tcu::getTextureFormatInfo(format);
+	tcu::Vec4				val		= (fmtInfo.valueMax - fmtInfo.valueMin) * tcu::Vec4(0.5f);
+
+	if (isIntegerFormat(imageFormat))
+		val = floor(val);
+
+	return val;
+}
+
+tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkFormat imageFormat, const VkFormat readFormat, bool constantValue = false)
 {
 	// Generate a reference image data using the storage format
 
@@ -281,15 +298,22 @@ tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkF
 	for (int y = 0; y < imageSize.y(); ++y)
 	for (int x = 0; x < imageSize.x(); ++x)
 	{
-		tcu::IVec4 color(x^y^z, (xMax - x)^y^z, x^(yMax - y)^z, (xMax - x)^(yMax - y)^z);
-
-		if (storeNegativeValues)
-			color -= tcu::IVec4(deRoundFloatToInt32((float)de::max(xMax, yMax) / 2.0f));
-
-		if (intFormat)
-			access.setPixel(color, x, y, z);
+		if (constantValue)
+		{
+			access.setPixel(getMiddleValue(imageFormat), x, y, z);
+		}
 		else
-			access.setPixel(color.asFloat()*storeColorScale + storeColorBias, x, y, z);
+		{
+			tcu::IVec4 color = tcu::IVec4(x ^ y ^ z, (xMax - x) ^ y ^ z, x ^ (yMax - y) ^ z, (xMax - x) ^ (yMax - y) ^ z);
+
+			if (storeNegativeValues)
+				color -= tcu::IVec4(deRoundFloatToInt32((float)de::max(xMax, yMax) / 2.0f));
+
+			if (intFormat)
+				access.setPixel(color, x, y, z);
+			else
+				access.setPixel(color.asFloat()*storeColorScale + storeColorBias, x, y, z);
+		}
 	}
 
 	// If the image is to be accessed as a float texture, get rid of invalid values
@@ -302,9 +326,9 @@ tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkF
 	return reference;
 }
 
-inline tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkFormat imageFormat)
+inline tcu::TextureLevel generateReferenceImage (const tcu::IVec3& imageSize, const VkFormat imageFormat, bool constantValue = false)
 {
-	return generateReferenceImage(imageSize, imageFormat, imageFormat);
+	return generateReferenceImage(imageSize, imageFormat, imageFormat, constantValue);
 }
 
 void flipHorizontally (const tcu::PixelBufferAccess access)
@@ -439,6 +463,7 @@ public:
 		FLAG_SINGLE_LAYER_BIND				= 0x1,	//!< Run the shader multiple times, each time binding a different layer.
 		FLAG_DECLARE_IMAGE_FORMAT_IN_SHADER	= 0x2,	//!< Declare the format of the images in the shader code
 		FLAG_MINALIGN						= 0x4,	//!< Use bufferview offset that matches the advertised minimum alignment
+		FLAG_STORE_CONSTANT_VALUE			= 0x8,	//!< Store constant value
 	};
 
 							StoreTest			(tcu::TestContext&	testCtx,
@@ -458,6 +483,7 @@ private:
 	const bool				m_declareImageFormatInShader;
 	const bool				m_singleLayerBind;
 	const bool				m_minalign;
+	const bool				m_storeConstantValue;
 };
 
 StoreTest::StoreTest (tcu::TestContext&		testCtx,
@@ -472,6 +498,7 @@ StoreTest::StoreTest (tcu::TestContext&		testCtx,
 	, m_declareImageFormatInShader	((flags & FLAG_DECLARE_IMAGE_FORMAT_IN_SHADER) != 0)
 	, m_singleLayerBind				((flags & FLAG_SINGLE_LAYER_BIND) != 0)
 	, m_minalign					((flags & FLAG_MINALIGN) != 0)
+	, m_storeConstantValue			((flags & FLAG_STORE_CONSTANT_VALUE) != 0)
 {
 	if (m_singleLayerBind)
 		DE_ASSERT(m_texture.numLayers() > 1);
@@ -479,6 +506,7 @@ StoreTest::StoreTest (tcu::TestContext&		testCtx,
 
 void StoreTest::checkSupport (Context& context) const
 {
+#ifndef CTS_USES_VULKANSC
 	const VkFormatProperties3 formatProperties (context.getFormatProperties(m_format));
 
 	if (!m_declareImageFormatInShader && !(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_2_STORAGE_WRITE_WITHOUT_FORMAT_BIT_KHR))
@@ -492,6 +520,21 @@ void StoreTest::checkSupport (Context& context) const
 
 	if (m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
 		TCU_THROW(NotSupportedError, "Format not supported for storage texel buffers");
+#else
+	const VkFormatProperties formatProperties(getPhysicalDeviceFormatProperties(context.getInstanceInterface(), context.getPhysicalDevice(), m_format));
+
+	if (!m_declareImageFormatInShader)
+		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_SHADER_STORAGE_IMAGE_WRITE_WITHOUT_FORMAT);
+
+	if (m_texture.type() == IMAGE_TYPE_CUBE_ARRAY)
+		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_IMAGE_CUBE_ARRAY);
+
+	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+
+	if (m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage texel buffers");
+#endif // CTS_USES_VULKANSC
 }
 
 void StoreTest::initPrograms (SourceCollections& programCollection) const
@@ -505,59 +548,87 @@ void StoreTest::initPrograms (SourceCollections& programCollection) const
 	const std::string signednessPrefix = isUintFormat(m_format) ? "u" : isIntFormat(m_format) ? "i" : "";
 	const bool storeNegativeValues = isSignedFormat(m_format) && (storeColorBias == 0);
 	bool useClamp = false;
-	std::string colorBaseExpr = signednessPrefix + "vec4("
-		+ "gx^gy^gz, "
-		+ "(" + de::toString(xMax) + "-gx)^gy^gz, "
-		+ "gx^(" + de::toString(yMax) + "-gy)^gz, "
-		+ "(" + de::toString(xMax) + "-gx)^(" + de::toString(yMax) + "-gy)^gz)";
+	std::string colorBaseExpr = signednessPrefix + "vec4(";
 
-	// Large integer values may not be represented with formats with low bit depths
-	if (isIntegerFormat(m_format))
+	std::string colorExpr;
+
+	if (m_storeConstantValue)
 	{
-		const deInt64 minStoreValue = storeNegativeValues ? 0 - deRoundFloatToInt64((float)de::max(xMax, yMax) / 2.0f) : 0;
-		const deInt64 maxStoreValue = storeNegativeValues ? deRoundFloatToInt64((float)de::max(xMax, yMax) / 2.0f) : de::max(xMax, yMax);
+		tcu::Vec4 val = getMiddleValue(m_format);
 
-		useClamp = !isRepresentableIntegerValue(tcu::Vector<deInt64, 4>(minStoreValue), mapVkFormat(m_format)) ||
-				   !isRepresentableIntegerValue(tcu::Vector<deInt64, 4>(maxStoreValue), mapVkFormat(m_format));
-	}
-
-	// Clamp if integer value cannot be represented with the current format
-	if (useClamp)
-	{
-		const tcu::IVec4 bitDepths = tcu::getTextureFormatBitDepth(mapVkFormat(m_format));
-		tcu::IVec4 minRepresentableValue;
-		tcu::IVec4 maxRepresentableValue;
-
-		switch (tcu::getTextureChannelClass(mapVkFormat(m_format).type))
+		if (isIntegerFormat(m_format))
 		{
-			case tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER:
-			{
-				minRepresentableValue = tcu::IVec4(0);
-				maxRepresentableValue = (tcu::IVec4(1) << bitDepths) - tcu::IVec4(1);
-				break;
-			}
+			colorExpr = colorBaseExpr
+						+ de::toString(static_cast<deInt64>(val.x())) + ", "
+						+ de::toString(static_cast<deInt64>(val.y())) + ", "
+						+ de::toString(static_cast<deInt64>(val.z())) + ", "
+						+ de::toString(static_cast<deInt64>(val.w())) + ")";
+		}
+		else
+		{
+			colorExpr = colorBaseExpr
+						+ de::toString(val.x()) + ", "
+						+ de::toString(val.y()) + ", "
+						+ de::toString(val.z()) + ", "
+						+ de::toString(val.w()) + ")";
+		}
+	}
+	else
+	{
+		colorBaseExpr = colorBaseExpr
+						+ "gx^gy^gz, "
+						+ "(" + de::toString(xMax) + "-gx)^gy^gz, "
+						+ "gx^(" + de::toString(yMax) + "-gy)^gz, "
+						+ "(" + de::toString(xMax) + "-gx)^(" + de::toString(yMax) + "-gy)^gz)";
 
-			case tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER:
-			{
-				minRepresentableValue = -(tcu::IVec4(1) << bitDepths - tcu::IVec4(1));
-				maxRepresentableValue = (tcu::IVec4(1) << (bitDepths - tcu::IVec4(1))) - tcu::IVec4(1);
-				break;
-			}
+		// Large integer values may not be represented with formats with low bit depths
+		if (isIntegerFormat(m_format))
+		{
+			const deInt64 minStoreValue = storeNegativeValues ? 0 - deRoundFloatToInt64((float)de::max(xMax, yMax) / 2.0f) : 0;
+			const deInt64 maxStoreValue = storeNegativeValues ? deRoundFloatToInt64((float)de::max(xMax, yMax) / 2.0f) : de::max(xMax, yMax);
 
-			default:
-				DE_ASSERT(isIntegerFormat(m_format));
+			useClamp = !isRepresentableIntegerValue(tcu::Vector<deInt64, 4>(minStoreValue), mapVkFormat(m_format)) ||
+					   !isRepresentableIntegerValue(tcu::Vector<deInt64, 4>(maxStoreValue), mapVkFormat(m_format));
 		}
 
-		colorBaseExpr = "clamp(" + colorBaseExpr + ", "
-						+ signednessPrefix + "vec4" + de::toString(minRepresentableValue) + ", "
-						+ signednessPrefix + "vec4" + de::toString(maxRepresentableValue) + ")";
+		// Clamp if integer value cannot be represented with the current format
+		if (useClamp)
+		{
+			const tcu::IVec4 bitDepths = tcu::getTextureFormatBitDepth(mapVkFormat(m_format));
+			tcu::IVec4 minRepresentableValue;
+			tcu::IVec4 maxRepresentableValue;
+
+			switch (tcu::getTextureChannelClass(mapVkFormat(m_format).type))
+			{
+				case tcu::TEXTURECHANNELCLASS_UNSIGNED_INTEGER:
+				{
+					minRepresentableValue = tcu::IVec4(0);
+					maxRepresentableValue = (tcu::IVec4(1) << bitDepths) - tcu::IVec4(1);
+					break;
+				}
+
+				case tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER:
+				{
+					minRepresentableValue = -(tcu::IVec4(1) << bitDepths - tcu::IVec4(1));
+					maxRepresentableValue = (tcu::IVec4(1) << (bitDepths - tcu::IVec4(1))) - tcu::IVec4(1);
+					break;
+				}
+
+				default:
+					DE_ASSERT(isIntegerFormat(m_format));
+			}
+
+			colorBaseExpr = "clamp(" + colorBaseExpr + ", "
+							+ signednessPrefix + "vec4" + de::toString(minRepresentableValue) + ", "
+							+ signednessPrefix + "vec4" + de::toString(maxRepresentableValue) + ")";
+		}
+
+		colorExpr = colorBaseExpr + (storeColorScale == 1.0f ? "" : "*" + de::toString(storeColorScale))
+					+ (storeColorBias == 0.0f ? "" : " + float(" + de::toString(storeColorBias) + ")");
+
+		if (storeNegativeValues)
+			colorExpr += "-" + de::toString(deRoundFloatToInt32((float)deMax32(xMax, yMax) / 2.0f));
 	}
-
-	std::string colorExpr = colorBaseExpr + (storeColorScale == 1.0f ? "" : "*" + de::toString(storeColorScale))
-							+ (storeColorBias == 0.0f ? "" : " + float(" + de::toString(storeColorBias) + ")");
-
-	if (storeNegativeValues)
-		colorExpr += "-" + de::toString(deRoundFloatToInt32((float)deMax32(xMax, yMax) / 2.0f));
 
 	const int dimension = (m_singleLayerBind ? m_texture.layerDimension() : m_texture.dimension());
 	const std::string texelCoordStr = (dimension == 1 ? "gx" : dimension == 2 ? "ivec2(gx, gy)" : dimension == 3 ? "ivec3(gx, gy, gz)" : "");
@@ -699,7 +770,8 @@ public:
 																			 const VkFormat	format,
 																			 const bool		declareImageFormatInShader,
 																			 const bool		singleLayerBind,
-																			 const bool		minalign);
+																			 const bool		minalign,
+																			 const bool		storeConstantValue);
 
 protected:
 	virtual tcu::TestStatus			verifyResult							(void);
@@ -711,6 +783,7 @@ protected:
 
 	de::MovePtr<Buffer>				m_imageBuffer;
 	const VkDeviceSize				m_imageSizeBytes;
+	bool							m_storeConstantValue;
 };
 
 deUint32 BaseTestInstance::getViewOffset(Context&			context,
@@ -749,9 +822,10 @@ deUint32 BaseTestInstance::getViewOffset(Context&			context,
 	return 0;
 }
 
-StoreTestInstance::StoreTestInstance (Context& context, const Texture& texture, const VkFormat format, const bool declareImageFormatInShader, const bool singleLayerBind, const bool minalign)
+StoreTestInstance::StoreTestInstance (Context& context, const Texture& texture, const VkFormat format, const bool declareImageFormatInShader, const bool singleLayerBind, const bool minalign, const bool storeConstantValue)
 	: BaseTestInstance		(context, texture, format, declareImageFormatInShader, singleLayerBind, minalign, false)
 	, m_imageSizeBytes		(getImageSizeBytes(texture.size(), format))
+	, m_storeConstantValue	(storeConstantValue)
 {
 	const DeviceInterface&	vk			= m_context.getDeviceInterface();
 	const VkDevice			device		= m_context.getDevice();
@@ -771,7 +845,7 @@ tcu::TestStatus StoreTestInstance::verifyResult	(void)
 	const VkDevice			device	= m_context.getDevice();
 
 	const tcu::IVec3 imageSize = m_texture.size();
-	const tcu::TextureLevel reference = generateReferenceImage(imageSize, m_format);
+	const tcu::TextureLevel reference = generateReferenceImage(imageSize, m_format, m_storeConstantValue);
 
 	const Allocation& alloc = m_imageBuffer->getAllocation();
 	invalidateAlloc(vk, device, alloc);
@@ -792,7 +866,8 @@ public:
 																				 const VkFormat			format,
 																				 const bool				declareImageFormatInShader,
 																				 const bool				singleLayerBind,
-																				 const bool				minalign);
+																				 const bool				minalign,
+																				 const bool				storeConstantValue);
 
 protected:
 	VkDescriptorSetLayout				prepareDescriptors						(void);
@@ -818,8 +893,9 @@ ImageStoreTestInstance::ImageStoreTestInstance (Context&		context,
 												const VkFormat	format,
 												const bool		declareImageFormatInShader,
 												const bool		singleLayerBind,
-												const bool		minalign)
-	: StoreTestInstance					(context, texture, format, declareImageFormatInShader, singleLayerBind, minalign)
+												const bool		minalign,
+												const bool		storeConstantValue)
+	: StoreTestInstance					(context, texture, format, declareImageFormatInShader, singleLayerBind, minalign, storeConstantValue)
 	, m_constantsBufferChunkSizeBytes	(getOptimalUniformBufferChunkSize(context.getInstanceInterface(), context.getPhysicalDevice(), sizeof(deUint32)))
 	, m_allDescriptorSets				(texture.numLayers())
 	, m_allImageViews					(texture.numLayers())
@@ -952,7 +1028,8 @@ public:
 																			 const Texture&			texture,
 																			 const VkFormat			format,
 																			 const bool				declareImageFormatInShader,
-																			 const bool				minalign);
+																			 const bool				minalign,
+																			 const bool				storeConstantValue);
 
 protected:
 	VkDescriptorSetLayout			prepareDescriptors						(void);
@@ -972,8 +1049,9 @@ BufferStoreTestInstance::BufferStoreTestInstance (Context&			context,
 												  const Texture&	texture,
 												  const VkFormat	format,
 												  const bool		declareImageFormatInShader,
-												  const bool		minalign)
-	: StoreTestInstance(context, texture, format, declareImageFormatInShader, false, minalign)
+												  const bool		minalign,
+												  const bool		storeConstantValue)
+	: StoreTestInstance(context, texture, format, declareImageFormatInShader, false, minalign, storeConstantValue)
 {
 }
 
@@ -1079,6 +1157,7 @@ LoadStoreTest::LoadStoreTest (tcu::TestContext&		testCtx,
 
 void LoadStoreTest::checkSupport (Context& context) const
 {
+#ifndef CTS_USES_VULKANSC
 	const VkFormatProperties3 formatProperties (context.getFormatProperties(m_format));
 	const VkFormatProperties3 imageFormatProperties (context.getFormatProperties(m_imageFormat));
 
@@ -1092,6 +1171,9 @@ void LoadStoreTest::checkSupport (Context& context) const
 		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_IMAGE_CUBE_ARRAY);
 
 	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+
+	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(imageFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
 		TCU_THROW(NotSupportedError, "Format not supported for storage images");
 
 	if (m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
@@ -1118,6 +1200,55 @@ void LoadStoreTest::checkSupport (Context& context) const
 
 	if (m_bufferLoadUniform && m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT))
 		TCU_THROW(NotSupportedError, "Format not supported for uniform texel buffers");
+#else
+	const vk::VkFormatProperties	formatProperties	(vk::getPhysicalDeviceFormatProperties(context.getInstanceInterface(),
+																							   context.getPhysicalDevice(),
+																							   m_format));
+	const vk::VkFormatProperties imageFormatProperties  (vk::getPhysicalDeviceFormatProperties(context.getInstanceInterface(),
+																							   context.getPhysicalDevice(),
+																							   m_imageFormat));
+	if (m_imageLoadStoreLodAMD)
+		context.requireDeviceFunctionality("VK_AMD_shader_image_load_store_lod");
+
+	if (!m_bufferLoadUniform && !m_declareImageFormatInShader)
+		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_SHADER_STORAGE_IMAGE_READ_WITHOUT_FORMAT);
+
+	if (m_texture.type() == IMAGE_TYPE_CUBE_ARRAY)
+		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_IMAGE_CUBE_ARRAY);
+
+	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+
+	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(imageFormatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+
+	if (m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage texel buffers");
+
+	if ((m_texture.type() != IMAGE_TYPE_BUFFER) && !(imageFormatProperties.optimalTilingFeatures))
+		TCU_THROW(NotSupportedError, "Underlying format not supported at all for images");
+
+	if ((m_texture.type() == IMAGE_TYPE_BUFFER) && !(imageFormatProperties.bufferFeatures))
+		TCU_THROW(NotSupportedError, "Underlying format not supported at all for buffers");
+
+    if (formatHasThreeComponents(m_format))
+	{
+		// When the source buffer is three-component, the destination buffer is single-component.
+		VkFormat dstFormat = getSingleComponentFormat(m_format);
+		const vk::VkFormatProperties	dstFormatProperties	(vk::getPhysicalDeviceFormatProperties(context.getInstanceInterface(),
+																								   context.getPhysicalDevice(),
+																								   dstFormat));
+
+		if (m_texture.type() == IMAGE_TYPE_BUFFER && !(dstFormatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
+			TCU_THROW(NotSupportedError, "Format not supported for storage texel buffers");
+	}
+	else
+		if (m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT))
+			TCU_THROW(NotSupportedError, "Format not supported for storage texel buffers");
+
+	if (m_bufferLoadUniform && m_texture.type() == IMAGE_TYPE_BUFFER && !(formatProperties.bufferFeatures & VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for uniform texel buffers");
+#endif // CTS_USES_VULKANSC
 }
 
 void LoadStoreTest::initPrograms (SourceCollections& programCollection) const
@@ -1896,9 +2027,9 @@ void BufferLoadStoreTestInstance::commandAfterCompute (const VkCommandBuffer cmd
 TestInstance* StoreTest::createInstance (Context& context) const
 {
 	if (m_texture.type() == IMAGE_TYPE_BUFFER)
-		return new BufferStoreTestInstance(context, m_texture, m_format, m_declareImageFormatInShader, m_minalign);
+		return new BufferStoreTestInstance(context, m_texture, m_format, m_declareImageFormatInShader, m_minalign, m_storeConstantValue);
 	else
-		return new ImageStoreTestInstance(context, m_texture, m_format, m_declareImageFormatInShader, m_singleLayerBind, m_minalign);
+		return new ImageStoreTestInstance(context, m_texture, m_format, m_declareImageFormatInShader, m_singleLayerBind, m_minalign, m_storeConstantValue);
 }
 
 TestInstance* LoadStoreTest::createInstance (Context& context) const
@@ -2218,10 +2349,17 @@ ImageExtendOperandTest::ImageExtendOperandTest (tcu::TestContext&				testCtx,
 
 void checkFormatProperties (Context& context, VkFormat format)
 {
+#ifndef CTS_USES_VULKANSC
 	const VkFormatProperties3 formatProperties (context.getFormatProperties(format));
 
 	if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
 		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+#else
+	const VkFormatProperties formatProperties(getPhysicalDeviceFormatProperties(context.getInstanceInterface(), context.getPhysicalDevice(), format));
+
+	if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT))
+		TCU_THROW(NotSupportedError, "Format not supported for storage images");
+#endif // CTS_USES_VULKANSC
 }
 
 void check64BitSupportIfNeeded (Context& context, VkFormat readFormat, VkFormat writeFormat)
@@ -2239,9 +2377,11 @@ void ImageExtendOperandTest::checkSupport (Context& context) const
 	if (!context.requireDeviceFunctionality("VK_KHR_spirv_1_4"))
 		TCU_THROW(NotSupportedError, "VK_KHR_spirv_1_4 not supported");
 
+#ifndef CTS_USES_VULKANSC
 	if ((m_extendTestType == ExtendTestType::WRITE_NONTEMPORAL) &&
 		(context.getUsedApiVersion() < VK_API_VERSION_1_3))
 		TCU_THROW(NotSupportedError, "Vulkan 1.3 or higher is required for this test to run");
+#endif // CTS_USES_VULKANSC
 
 	check64BitSupportIfNeeded(context, m_readFormat, m_writeFormat);
 
@@ -2521,7 +2661,32 @@ static const VkFormat s_formats[] =
 	VK_FORMAT_R16G16_SNORM,
 	VK_FORMAT_R16_SNORM,
 	VK_FORMAT_R8G8_SNORM,
-	VK_FORMAT_R8_SNORM
+	VK_FORMAT_R8_SNORM,
+
+	VK_FORMAT_R4G4_UNORM_PACK8,
+	VK_FORMAT_R4G4B4A4_UNORM_PACK16,
+	VK_FORMAT_B4G4R4A4_UNORM_PACK16,
+	VK_FORMAT_R5G6B5_UNORM_PACK16,
+	VK_FORMAT_B5G6R5_UNORM_PACK16,
+	VK_FORMAT_R5G5B5A1_UNORM_PACK16,
+	VK_FORMAT_B5G5R5A1_UNORM_PACK16,
+	VK_FORMAT_A1R5G5B5_UNORM_PACK16,
+	VK_FORMAT_B8G8R8A8_SNORM,
+	VK_FORMAT_B8G8R8A8_SINT,
+	VK_FORMAT_A8B8G8R8_UNORM_PACK32,
+	VK_FORMAT_A8B8G8R8_SNORM_PACK32,
+	VK_FORMAT_A8B8G8R8_UINT_PACK32,
+	VK_FORMAT_A8B8G8R8_SINT_PACK32,
+	VK_FORMAT_A2R10G10B10_UNORM_PACK32,
+	VK_FORMAT_A2R10G10B10_SNORM_PACK32,
+	VK_FORMAT_A2R10G10B10_UINT_PACK32,
+	VK_FORMAT_A2R10G10B10_SINT_PACK32,
+	VK_FORMAT_A2B10G10R10_SNORM_PACK32,
+	VK_FORMAT_A2B10G10R10_SINT_PACK32,
+	VK_FORMAT_R32G32B32_UINT,
+	VK_FORMAT_R32G32B32_SINT,
+	VK_FORMAT_R32G32B32_SFLOAT,
+	VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,
 };
 
 static const VkFormat s_formatsThreeComponent[] =
@@ -2560,7 +2725,11 @@ tcu::TestCaseGroup* createImageStoreTests (tcu::TestContext& testCtx)
 			const bool hasSpirvFmt = hasSpirvFormat(s_formats[formatNdx]);
 
 			if (hasSpirvFmt)
-				groupWithFormatByImageViewType->addChild(new StoreTest(testCtx, getFormatShortString(s_formats[formatNdx]), "", texture, s_formats[formatNdx]));
+			{
+				groupWithFormatByImageViewType->addChild( new StoreTest(testCtx, getFormatShortString(s_formats[formatNdx]), "", texture, s_formats[formatNdx]));
+				// Additional tests where the shader uses constant data for imageStore.
+				groupWithFormatByImageViewType->addChild(new StoreTest(testCtx, getFormatShortString(s_formats[formatNdx]) + "_constant", "", texture, s_formats[formatNdx], StoreTest::FLAG_DECLARE_IMAGE_FORMAT_IN_SHADER | StoreTest::FLAG_STORE_CONSTANT_VALUE));
+			}
 			groupWithoutFormatByImageViewType->addChild(new StoreTest(testCtx, getFormatShortString(s_formats[formatNdx]), "", texture, s_formats[formatNdx], 0));
 
 			if (isLayered && hasSpirvFmt)

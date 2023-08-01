@@ -32,7 +32,7 @@ for file in sorted(file_lines):
     out_file.write("  },\n")
 
 mustpass_files = subprocess.check_output(
-    ["find", "../external/vulkancts/mustpass/master", "-type", "f"])
+    ["find", "../external/vulkancts/mustpass/main", "-type", "f"])
 file_lines = mustpass_files.decode("utf-8").splitlines()
 for file in sorted(file_lines):
     file_split = file.split("/")
@@ -47,7 +47,7 @@ for file in sorted(file_lines):
 out_file.write("]\n")
 out_file.close()
 
-cts_version = "master"
+cts_version = "main"
 dirs_to_delete = ["data", "meta"]
 for dir_delete in dirs_to_delete:
     assert (os.path.isdir(os.path.join("split-cts", dir_delete)))
@@ -97,18 +97,17 @@ foreach(env, magma_hardware_envs) {
 
 cts_file_dir = "../external/vulkancts/mustpass/%s" % cts_version
 cts_file_list = open(os.path.join(cts_file_dir, "vk-default.txt"),
-    "r").read().split("\n")
-
+                     "r").read().split("\n")
 
 unchunked_cts_file = []
 for item in cts_file_list:
-  if item.endswith(".txt"):
-    partial_cts_file_list = open(os.path.join(cts_file_dir, item),
-      "r").read().split("\n")
-    partial_cts_file_list = [x for x in partial_cts_file_list if x != ""]
-    unchunked_cts_file += partial_cts_file_list
-  else:
-    unchunked_cts_file.append(item)
+    if item.endswith(".txt"):
+        partial_cts_file_list = open(os.path.join(cts_file_dir, item),
+                                     "r").read().split("\n")
+        partial_cts_file_list = [x for x in partial_cts_file_list if x != ""]
+        unchunked_cts_file += partial_cts_file_list
+    else:
+        unchunked_cts_file.append(item)
 
 cts_file_list = unchunked_cts_file
 
