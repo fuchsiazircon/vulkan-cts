@@ -8,8 +8,8 @@
 
 class FuchsiaVkLibrary : public vk::Library {
 public:
-    FuchsiaVkLibrary()
-        : library_("libvulkan.so"), driver_(library_) {}
+    FuchsiaVkLibrary(const char* libraryPath)
+        : library_(libraryPath), driver_(library_) {}
 
     const vk::PlatformInterface& getPlatformInterface() const {
         return driver_;
@@ -26,7 +26,7 @@ private:
 
 class FuchsiaVkPlatform : public vk::Platform {
 public:
-    vk::Library* createLibrary() const { return new FuchsiaVkLibrary(); }
+    vk::Library* createLibrary(const char* libraryPath) const { return new FuchsiaVkLibrary(libraryPath ? libraryPath : "libvulkan.so"); }
 
     void describePlatform (std::ostream& dst) const
     {
@@ -40,7 +40,7 @@ public:
         dst << "CPU: " << cpu << "\n";
     }
 
-    void getMemoryLimits(vk::PlatformMemoryLimits& limits) const {
+    void getMemoryLimits(tcu::PlatformMemoryLimits& limits) const {
         // Copied from tcuX11VulkanPlatform.cpp
         limits.totalSystemMemory = 256 * 1024 * 1024;
         limits.totalDeviceLocalMemory = 0; // unified memory

@@ -32,7 +32,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from build.common import *
 
 EXTERNAL_DIR	= os.path.realpath(os.path.normpath(os.path.dirname(__file__)))
-SHA1 = "c14374276bfea16f20b72a6aa1f8e025c611a86e"
+SHA1 = "3059c07a20ac64f636296a7ef200dadc1ce7d37a"
 
 PACKAGES = [
 	GitRepo(
