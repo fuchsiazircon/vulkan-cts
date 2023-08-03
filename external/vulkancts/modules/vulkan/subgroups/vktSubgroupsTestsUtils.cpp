@@ -672,7 +672,7 @@ protected:
 
 struct Buffer : public BufferOrImage
 {
-	explicit Buffer (Context& context, VkDeviceSize sizeInBytes, VkBufferUsageFlags usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)
+	explicit Buffer (Context& context, VkDeviceSize sizeInBytes, VkBufferUsageFlags usage)
 		: BufferOrImage		(false)
 		, m_sizeInBytes		(sizeInBytes)
 		, m_usage			(usage)
@@ -860,9 +860,11 @@ private:
 
 deUint32 vkt::subgroups::getStagesCount (const VkShaderStageFlags shaderStages)
 {
-	const deUint32	stageCount	= isAllRayTracingStages(shaderStages) ? 6
-								: isAllGraphicsStages(shaderStages)   ? 4
+	const deUint32	stageCount	= isAllGraphicsStages(shaderStages)   ? 4
 								: isAllComputeStages(shaderStages)    ? 1
+#ifndef CTS_USES_VULKANSC
+								: isAllRayTracingStages(shaderStages) ? 6
+#endif // CTS_USES_VULKANSC
 								: 0;
 
 	DE_ASSERT(stageCount != 0);
@@ -948,12 +950,14 @@ std::string vkt::subgroups::getShaderStageName (VkShaderStageFlags stage)
 		case VK_SHADER_STAGE_GEOMETRY_BIT:					return "geometry";
 		case VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT:		return "tess_control";
 		case VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT:	return "tess_eval";
+#ifndef CTS_USES_VULKANSC
 		case VK_SHADER_STAGE_RAYGEN_BIT_KHR:				return "rgen";
 		case VK_SHADER_STAGE_ANY_HIT_BIT_KHR:				return "ahit";
 		case VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR:			return "chit";
 		case VK_SHADER_STAGE_MISS_BIT_KHR:					return "miss";
 		case VK_SHADER_STAGE_INTERSECTION_BIT_KHR:			return "sect";
 		case VK_SHADER_STAGE_CALLABLE_BIT_KHR:				return "call";
+#endif // CTS_USES_VULKANSC
 		default:											TCU_THROW(InternalError, "Unhandled stage");
 	}
 }
@@ -1531,6 +1535,7 @@ void vkt::subgroups::initStdPrograms (vk::SourceCollections&			programCollection
 		subgroups::addGeometryShadersFromTemplate(geometry, buildOptions, programCollection.glslSources);
 		programCollection.glslSources.add("fragment") << glu::FragmentSource(fragment)<< buildOptions;
 	}
+#ifndef CTS_USES_VULKANSC
 	else if (isAllRayTracingStages(shaderStage))
 	{
 		const std::string	rgenShader	=
@@ -1643,6 +1648,7 @@ void vkt::subgroups::initStdPrograms (vk::SourceCollections&			programCollection
 
 		subgroups::addRayTracingNoSubgroupShader(programCollection);
 	}
+#endif // CTS_USES_VULKANSC
 	else
 		TCU_THROW(InternalError, "Unknown stage or invalid stage set");
 
@@ -1650,7 +1656,7 @@ void vkt::subgroups::initStdPrograms (vk::SourceCollections&			programCollection
 
 bool vkt::subgroups::isSubgroupSupported (Context& context)
 {
-	return context.contextSupports(vk::ApiVersion(1, 1, 0));
+	return context.contextSupports(vk::ApiVersion(0, 1, 1, 0));
 }
 
 bool vkt::subgroups::areSubgroupOperationsSupportedForStage (Context& context, const VkShaderStageFlags stage)
@@ -1769,7 +1775,8 @@ bool vkt::subgroups::isFormatSupportedForDevice (Context& context, vk::VkFormat 
 
 bool vkt::subgroups::isSubgroupBroadcastDynamicIdSupported (Context& context)
 {
-	return context.contextSupports(vk::ApiVersion(1, 2, 0)) && context.getDeviceVulkan12Features().subgroupBroadcastDynamicId;
+	return context.contextSupports(vk::ApiVersion(0, 1, 2, 0)) &&
+		vk::getPhysicalDeviceVulkan12Features(context.getInstanceInterface(), context.getPhysicalDevice()).subgroupBroadcastDynamicId;
 }
 
 std::string vkt::subgroups::getFormatNameForGLSL (VkFormat format)
@@ -2364,7 +2371,7 @@ void initializeMemory (Context& context, const Allocation& alloc, const subgroup
 {
 	const vk::VkFormat format = data.format;
 	const vk::VkDeviceSize size = data.numElements *
-		(data.isImage ? getFormatSizeInBytes(format) : getElementSizeInBytes(format, data.layout));
+		(data.isImage() ? getFormatSizeInBytes(format) : getElementSizeInBytes(format, data.layout));
 	if (subgroups::SSBOData::InitializeNonZero == data.initializeType)
 	{
 		de::Random rnd(context.getTestContext().getCommandLine().getBaseSeed());
@@ -2584,12 +2591,13 @@ tcu::TestStatus vkt::subgroups::makeTessellationEvaluationFrameBufferTestRequire
 
 	for (deUint32 i = 0u; i < extraDataCount; i++)
 	{
-		if (extraData[i].isImage)
+		if (extraData[i].isImage())
 		{
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraData[i].numElements), 1u, extraData[i].format));
 		}
 		else
 		{
+			DE_ASSERT(extraData[i].isUBO());
 			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
@@ -2821,12 +2829,13 @@ tcu::TestStatus vkt::subgroups::makeGeometryFrameBufferTestRequiredSubgroupSize 
 
 	for (deUint32 i = 0u; i < extraDataCount; i++)
 	{
-		if (extraData[i].isImage)
+		if (extraData[i].isImage())
 		{
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraData[i].numElements), 1u, extraData[i].format));
 		}
 		else
 		{
+			DE_ASSERT(extraData[i].isUBO());
 			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
@@ -3103,12 +3112,13 @@ tcu::TestStatus vkt::subgroups::allStagesRequiredSubgroupSize (Context&						con
 	std::vector< de::SharedPtr<BufferOrImage> > inputBuffers(stagesCount + extraDatasCount);
 
 	DescriptorSetLayoutBuilder layoutBuilder;
+
 	// The implicit result SSBO we use to store our outputs from the shader
 	for (deUint32 ndx = 0u; ndx < stagesCount; ++ndx)
 	{
 		const VkDeviceSize shaderSize = (stagesVector[ndx] == VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT) ? maxWidth * 2 : maxWidth;
 		const VkDeviceSize size = getElementSizeInBytes(format, SSBOData::LayoutStd430) * shaderSize;
-		inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
+		inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
 
 		layoutBuilder.addIndexedBinding(inputBuffers[ndx]->getType(), 1, stagesVector[ndx], getResultBinding(stagesVector[ndx]), DE_NULL);
 	}
@@ -3116,14 +3126,15 @@ tcu::TestStatus vkt::subgroups::allStagesRequiredSubgroupSize (Context&						con
 	for (deUint32 ndx = stagesCount; ndx < stagesCount + extraDatasCount; ++ndx)
 	{
 		const deUint32 datasNdx = ndx - stagesCount;
-		if (extraDatas[datasNdx].isImage)
+		if (extraDatas[datasNdx].isImage())
 		{
 			inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraDatas[datasNdx].numElements), 1, extraDatas[datasNdx].format));
 		}
 		else
 		{
-			const vk::VkDeviceSize size = getElementSizeInBytes(extraDatas[datasNdx].format, extraDatas[datasNdx].layout) * extraDatas[datasNdx].numElements;
-			inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
+			const auto usage	= (extraDatas[datasNdx].isUBO() ? VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT : VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+			const auto size		= getElementSizeInBytes(extraDatas[datasNdx].format, extraDatas[datasNdx].layout) * extraDatas[datasNdx].numElements;
+			inputBuffers[ndx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, usage));
 		}
 
 		const Allocation& alloc = inputBuffers[ndx]->getAllocation();
@@ -3385,12 +3396,13 @@ tcu::TestStatus vkt::subgroups::makeVertexFrameBufferTestRequiredSubgroupSize (C
 
 	for (deUint32 i = 0u; i < extraDataCount; i++)
 	{
-		if (extraData[i].isImage)
+		if (extraData[i].isImage())
 		{
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraData[i].numElements), 1u, extraData[i].format));
 		}
 		else
 		{
+			DE_ASSERT(extraData[i].isUBO());
 			vk::VkDeviceSize size = getElementSizeInBytes(extraData[i].format, extraData[i].layout) * extraData[i].numElements;
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
 		}
@@ -3591,12 +3603,14 @@ tcu::TestStatus vkt::subgroups::makeFragmentFrameBufferTestRequiredSubgroupSize 
 
 	for (deUint32 i = 0; i < extraDatasCount; i++)
 	{
-		if (extraDatas[i].isImage)
+		if (extraDatas[i].isImage())
 		{
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraDatas[i].numElements), 1, extraDatas[i].format));
 		}
 		else
 		{
+			DE_ASSERT(extraDatas[i].isUBO());
+
 			const vk::VkDeviceSize	size	= getElementSizeInBytes(extraDatas[i].format, extraDatas[i].layout) * extraDatas[i].numElements;
 
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT));
@@ -3834,27 +3848,31 @@ tcu::TestStatus vkt::subgroups::makeComputeTestRequiredSubgroupSize (Context&			
 	const VkDevice											device							= context.getDevice();
 	const VkQueue											queue							= context.getUniversalQueue();
 	const deUint32											queueFamilyIndex				= context.getUniversalQueueFamilyIndex();
-	const VkPhysicalDeviceSubgroupSizeControlPropertiesEXT&	subgroupSizeControlProperties	= context.getSubgroupSizeControlProperties();
+#ifndef CTS_USES_VULKANSC
+	const VkPhysicalDeviceSubgroupSizeControlProperties&	subgroupSizeControlProperties	= context.getSubgroupSizeControlProperties();
+#else
+	const VkPhysicalDeviceSubgroupSizeControlPropertiesEXT&	subgroupSizeControlProperties	= context.getSubgroupSizeControlPropertiesEXT();
+#endif // CTS_USES_VULKANSC
 	const VkDeviceSize										elementSize						= getFormatSizeInBytes(format);
 	const VkDeviceSize										maxSubgroupSize					= isRequiredSubgroupSize
 																							? deMax32(subgroupSizeControlProperties.maxSubgroupSize, maxSupportedSubgroupSize())
 																							: maxSupportedSubgroupSize();
 	const VkDeviceSize										resultBufferSize				= maxSubgroupSize * maxSubgroupSize * maxSubgroupSize;
 	const VkDeviceSize										resultBufferSizeInBytes			= resultBufferSize * elementSize;
-	Buffer													resultBuffer					(context, resultBufferSizeInBytes);
+	Buffer													resultBuffer					(context, resultBufferSizeInBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
 	std::vector< de::SharedPtr<BufferOrImage> >				inputBuffers					(inputsCount);
 
 	for (deUint32 i = 0; i < inputsCount; i++)
 	{
-		if (inputs[i].isImage)
+		if (inputs[i].isImage())
 		{
 			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(inputs[i].numElements), 1, inputs[i].format));
 		}
 		else
 		{
-			const vk::VkDeviceSize size = getElementSizeInBytes(inputs[i].format, inputs[i].layout) * inputs[i].numElements;
-
-			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
+			const auto usage	= (inputs[i].isUBO() ? VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT : VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+			const auto size		= getElementSizeInBytes(inputs[i].format, inputs[i].layout) * inputs[i].numElements;
+			inputBuffers[i] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, usage));
 		}
 
 		const Allocation& alloc = inputBuffers[i]->getAllocation();
@@ -3928,7 +3946,11 @@ tcu::TestStatus vkt::subgroups::makeComputeTestRequiredSubgroupSize (Context&			
 																								*pipelineLayout,
 																								*shaderModule,
 																								pipelineShaderStageCreateFlags,
+#ifndef CTS_USES_VULKANSC
 																								VK_PIPELINE_CREATE_ALLOW_DERIVATIVES_BIT,
+#else
+																								0u,
+#endif // CTS_USES_VULKANSC
 																								(VkPipeline) DE_NULL,
 																								localSizesToTest[0][0],
 																								localSizesToTest[0][1],
@@ -3949,7 +3971,11 @@ tcu::TestStatus vkt::subgroups::makeComputeTestRequiredSubgroupSize (Context&			
 																										*pipelineLayout,
 																										*shaderModule,
 																										pipelineShaderStageCreateFlags,
+#ifndef CTS_USES_VULKANSC
 																										VK_PIPELINE_CREATE_DERIVATIVE_BIT,
+#else
+																										0u,
+#endif // CTS_USES_VULKANSC
 																										**pipelines[0],
 																										nextX,
 																										nextY,
@@ -4058,9 +4084,11 @@ static inline void checkShaderStageSetValidity (const VkShaderStageFlags shaderS
 		TCU_THROW(InternalError, "Shader stage is not specified");
 
 	// It can actually be only 1 or 0.
-	const deUint32 exclusivePipelinesCount	= (isAllComputeStages(shaderStages) ? 1 :0)
-											+ (isAllGraphicsStages(shaderStages) ? 1 :0)
-											+ (isAllRayTracingStages(shaderStages) ? 1 :0);
+	const deUint32 exclusivePipelinesCount	= (isAllComputeStages(shaderStages) ? 1 : 0)
+#ifndef CTS_USES_VULKANSC
+											+ (isAllRayTracingStages(shaderStages) ? 1 : 0)
+#endif // CTS_USES_VULKANSC
+											+ (isAllGraphicsStages(shaderStages) ? 1 : 0);
 
 	if (exclusivePipelinesCount != 1)
 		TCU_THROW(InternalError, "Mix of shaders from different pipelines is detected");
@@ -4078,12 +4106,14 @@ void vkt::subgroups::supportedCheckShader (Context& context, const VkShaderStage
 			TCU_THROW(NotSupportedError, "Subgroup support is not available for test shader stage(s)");
 	}
 
+#ifndef CTS_USES_VULKANSC
 	if ((VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT | VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT) & shaderStages &&
 		context.isDeviceFunctionalitySupported("VK_KHR_portability_subset") &&
 		!context.getPortabilitySubsetFeatures().tessellationIsolines)
 	{
 		TCU_THROW(NotSupportedError, "VK_KHR_portability_subset: Tessellation iso lines are not supported by this implementation");
 	}
+#endif // CTS_USES_VULKANSC
 }
 
 
@@ -4201,6 +4231,8 @@ void addRayTracingNoSubgroupShader (SourceCollections& programCollection)
 	programCollection.glslSources.add("call_noSubgroup") << glu::CallableSource		(callShaderNoSubgroups) << buildOptions;
 }
 
+#ifndef CTS_USES_VULKANSC
+
 static vector<VkShaderStageFlagBits> enumerateRayTracingShaderStages (const VkShaderStageFlags	shaderStage)
 {
 	vector<VkShaderStageFlagBits>	result;
@@ -4261,21 +4293,21 @@ static vectorBufferOrImage makeRayTracingInputBuffers (Context&								context,
 
 	// The implicit result SSBO we use to store our outputs from the shader
 	for (size_t stageNdx = 0u; stageNdx < stagesCount; ++stageNdx)
-		inputBuffers[stageNdx]	= de::SharedPtr<BufferOrImage>(new Buffer(context, inputBufferSize));
+		inputBuffers[stageNdx]	= de::SharedPtr<BufferOrImage>(new Buffer(context, inputBufferSize, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT));
 
 	for (size_t stageNdx = stagesCount; stageNdx < stagesCount + extraDatasCount; ++stageNdx)
 	{
 		const size_t	datasNdx	= stageNdx - stagesCount;
 
-		if (extraDatas[datasNdx].isImage)
+		if (extraDatas[datasNdx].isImage())
 		{
 			inputBuffers[stageNdx] = de::SharedPtr<BufferOrImage>(new Image(context, static_cast<deUint32>(extraDatas[datasNdx].numElements), 1, extraDatas[datasNdx].format));
 		}
 		else
 		{
-			const VkDeviceSize size = getElementSizeInBytes(extraDatas[datasNdx].format, extraDatas[datasNdx].layout) * extraDatas[datasNdx].numElements;
-
-			inputBuffers[stageNdx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size));
+			const auto usage	= (extraDatas[datasNdx].isUBO() ? VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT : VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+			const auto size		= getElementSizeInBytes(extraDatas[datasNdx].format, extraDatas[datasNdx].layout) * extraDatas[datasNdx].numElements;
+			inputBuffers[stageNdx] = de::SharedPtr<BufferOrImage>(new Buffer(context, size, usage));
 		}
 
 		initializeMemory(context, inputBuffers[stageNdx]->getAllocation(), extraDatas[datasNdx]);
@@ -4699,5 +4731,7 @@ tcu::TestStatus allRayTracingStagesRequiredSubgroupSize (Context&					context,
 	else
 		return tcu::TestStatus::pass("OK");
 }
+#endif // CTS_USES_VULKANSC
+
 } // namespace subgroups
 } // nsamespace vkt
