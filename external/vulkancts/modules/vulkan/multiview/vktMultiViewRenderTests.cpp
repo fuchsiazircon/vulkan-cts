@@ -30,6 +30,7 @@
 #include "vkBuilderUtil.hpp"
 #include "vkRefUtil.hpp"
 #include "vkQueryUtil.hpp"
+#include "vkDeviceUtil.hpp"
 #include "vkTypeUtil.hpp"
 #include "vkPrograms.hpp"
 #include "vkPlatform.hpp"
@@ -48,6 +49,9 @@
 #include "deRandom.hpp"
 #include "deMath.h"
 #include "deSharedPtr.hpp"
+#ifdef CTS_USES_VULKANSC
+#include "vkSafetyCriticalUtil.hpp"
+#endif
 
 namespace vkt
 {
@@ -259,6 +263,7 @@ class MultiViewRenderTestInstance : public TestInstance
 {
 public:
 									MultiViewRenderTestInstance	(Context& context, const TestParameters& parameters);
+									~MultiViewRenderTestInstance();
 protected:
 	typedef de::SharedPtr<Unique<VkPipeline> >		PipelineSp;
 	typedef de::SharedPtr<Unique<VkShaderModule> >	ShaderModuleSP;
@@ -277,6 +282,7 @@ protected:
 	void									createVertexBuffer		(void);
 	void									createMultiViewDevices	(void);
 	void									createCommandBuffer		(void);
+	void									createSecondaryCommandPool	(void);
 	void									madeShaderModule		(map<VkShaderStageFlagBits,ShaderModuleSP>& shaderModule, vector<VkPipelineShaderStageCreateInfo>& shaderStageParams);
 	Move<VkPipeline>						makeGraphicsPipeline	(const VkRenderPass							renderPass,
 																	 const VkPipelineLayout						pipelineLayout,
@@ -297,14 +303,22 @@ protected:
 	void									fillTriangle			(const tcu::PixelBufferAccess& pixelBuffer, const tcu::Vec4& color, const int layerNdx, const deUint32 quarter) const;
 	void									fillLayer				(const tcu::PixelBufferAccess& pixelBuffer, const tcu::Vec4& color, const int layerNdx) const;
 	void									fillQuarter				(const tcu::PixelBufferAccess& pixelBuffer, const tcu::Vec4& color, const int layerNdx, const deUint32 quarter, const deUint32 subpassNdx) const;
-	void                                    addRenderingSubpassDependencyIfRequired (deUint32 currentSubpassNdx);
+#ifndef CTS_USES_VULKANSC
+	void									addRenderingSubpassDependencyIfRequired (deUint32 currentSubpassNdx);
+#endif // CTS_USES_VULKANSC
 
+	std::shared_ptr<CustomInstanceWrapper>	m_instanceWrapper;
 	const TestParameters			m_parameters;
 	const bool						m_useDynamicRendering;
 	const int						m_seed;
 	const deUint32					m_squareCount;
+
 	Move<VkDevice>					m_logicalDevice;
-	MovePtr<DeviceInterface>		m_device;
+#ifndef CTS_USES_VULKANSC
+	de::MovePtr<vk::DeviceDriver>	m_device;
+#else
+	de::MovePtr<vk::DeviceDriverSC, vk::DeinitDeviceDeleter> m_device;
+#endif // CTS_USES_VULKANSC
 	MovePtr<Allocator>				m_allocator;
 	deUint32						m_queueFamilyIndex;
 	VkQueue							m_queue;
@@ -319,6 +333,7 @@ protected:
 	MovePtr<Allocation>				m_vertexIndicesAllocation;
 	Move<VkCommandPool>				m_cmdPool;
 	Move<VkCommandBuffer>			m_cmdBuffer;
+	Move<VkCommandPool>				m_cmdPoolSecondary;
 	de::SharedPtr<ImageAttachment>	m_colorAttachment;
 	VkBool32						m_hasMultiDrawIndirect;
 	vector<tcu::Vec4>				m_colorTable;
@@ -326,6 +341,7 @@ protected:
 
 MultiViewRenderTestInstance::MultiViewRenderTestInstance (Context& context, const TestParameters& parameters)
 	: TestInstance			(context)
+	, m_instanceWrapper		(new CustomInstanceWrapper(context))
 	, m_parameters			(fillMissingParameters(parameters))
 	, m_useDynamicRendering	(parameters.renderingType == RENDERING_TYPE_DYNAMIC_RENDERING)
 	, m_seed				(context.getTestContext().getCommandLine().getBaseSeed())
@@ -348,6 +364,10 @@ MultiViewRenderTestInstance::MultiViewRenderTestInstance (Context& context, cons
 
 	// Color attachment
 	m_colorAttachment = de::SharedPtr<ImageAttachment>(new ImageAttachment(*m_logicalDevice, *m_device, *m_allocator, m_parameters.extent, m_parameters.colorFormat, m_parameters.samples));
+}
+
+MultiViewRenderTestInstance::~MultiViewRenderTestInstance()
+{
 }
 
 tcu::TestStatus MultiViewRenderTestInstance::iterate (void)
@@ -438,6 +458,7 @@ void MultiViewRenderTestInstance::afterRenderPass (void)
 		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 }
 
+#ifndef CTS_USES_VULKANSC
 void MultiViewRenderTestInstance::addRenderingSubpassDependencyIfRequired (deUint32 currentSubpassNdx)
 {
 	// Get the combined view mask since the last pipeline barrier.
@@ -472,6 +493,7 @@ void MultiViewRenderTestInstance::addRenderingSubpassDependencyIfRequired (deUin
 			VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 	}
 }
+#endif // CTS_USES_VULKANSC
 
 void MultiViewRenderTestInstance::draw (const deUint32 subpassCount, VkRenderPass renderPass, VkFramebuffer frameBuffer, vector<PipelineSp>& pipelines)
 {
@@ -509,6 +531,7 @@ void MultiViewRenderTestInstance::draw (const deUint32 subpassCount, VkRenderPas
 
 		bindResources();
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -525,6 +548,7 @@ void MultiViewRenderTestInstance::draw (const deUint32 subpassCount, VkRenderPas
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
@@ -534,9 +558,12 @@ void MultiViewRenderTestInstance::draw (const deUint32 subpassCount, VkRenderPas
 			else
 				m_device->cmdDraw(*m_cmdBuffer, 4u, 1u, (drawNdx + subpassNdx % m_squareCount) * 4u, 0u);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -605,12 +632,12 @@ TestParameters MultiViewRenderTestInstance::fillMissingParameters (const TestPar
 		return parameters;
 	else
 	{
-		const InstanceInterface&			instance			= m_context.getInstanceInterface();
-		const VkPhysicalDevice				physicalDevice		= m_context.getPhysicalDevice();
+		const InstanceInterface&			instanceDriver		= m_instanceWrapper->instance.getDriver();
+		const VkPhysicalDevice				physicalDevice		= chooseDevice(instanceDriver, m_instanceWrapper->instance, m_context.getTestContext().getCommandLine());
 
 		VkPhysicalDeviceMultiviewProperties multiviewProperties =
 		{
-			VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES_KHR,	// VkStructureType	sType;
+			VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES,		// VkStructureType	sType;
 			DE_NULL,													// void*			pNext;
 			0u,															// deUint32			maxMultiviewViewCount;
 			0u															// deUint32			maxMultiviewInstanceIndex;
@@ -620,7 +647,7 @@ TestParameters MultiViewRenderTestInstance::fillMissingParameters (const TestPar
 		deviceProperties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
 		deviceProperties2.pNext = &multiviewProperties;
 
-		instance.getPhysicalDeviceProperties2(physicalDevice, &deviceProperties2);
+		instanceDriver.getPhysicalDeviceProperties2(physicalDevice, &deviceProperties2);
 
 		TestParameters newParameters = parameters;
 		newParameters.extent.depth = multiviewProperties.maxMultiviewViewCount;
@@ -692,9 +719,9 @@ void MultiViewRenderTestInstance::createVertexBuffer (void)
 
 void MultiViewRenderTestInstance::createMultiViewDevices (void)
 {
-	const InstanceInterface&				instance				= m_context.getInstanceInterface();
-	const VkPhysicalDevice					physicalDevice			= m_context.getPhysicalDevice();
-	const vector<VkQueueFamilyProperties>	queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instance, physicalDevice);
+	const InstanceDriver&					instanceDriver			( m_instanceWrapper->instance.getDriver() );
+	const VkPhysicalDevice					physicalDevice			= chooseDevice(instanceDriver, m_instanceWrapper->instance, m_context.getTestContext().getCommandLine());
+	const vector<VkQueueFamilyProperties>	queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
 
 	for (; m_queueFamilyIndex < queueFamilyProperties.size(); ++m_queueFamilyIndex)
 	{
@@ -713,17 +740,23 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 		&queuePriorities											//const float*				pQueuePriorities;
 	};
 
+#ifndef CTS_USES_VULKANSC
 	VkPhysicalDeviceDynamicRenderingFeatures dynamicRenderingFeatures	=
 	{
 		VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,	// VkStructureType			sType;
 		DE_NULL,														// void*					pNext;
 		DE_FALSE,														// VkBool32					dynamicRendering
 	};
+#endif // CTS_USES_VULKANSC
 
 	VkPhysicalDeviceMultiviewFeatures		multiviewFeatures		=
 	{
-		VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_FEATURES_KHR,	// VkStructureType			sType;
+		VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_FEATURES,		// VkStructureType			sType;
+#ifndef CTS_USES_VULKANSC
 		&dynamicRenderingFeatures,									// void*					pNext;
+#else
+		DE_NULL,													// void*					pNext;
+#endif // CTS_USES_VULKANSC
 		DE_FALSE,													// VkBool32					multiview;
 		DE_FALSE,													// VkBool32					multiviewGeometryShader;
 		DE_FALSE,													// VkBool32					multiviewTessellationShader;
@@ -733,7 +766,7 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 	enabledFeatures.sType					= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
 	enabledFeatures.pNext					= &multiviewFeatures;
 
-	instance.getPhysicalDeviceFeatures2(physicalDevice, &enabledFeatures);
+	instanceDriver.getPhysicalDeviceFeatures2(physicalDevice, &enabledFeatures);
 
 	if (!multiviewFeatures.multiview)
 		TCU_THROW(NotSupportedError, "MultiView not supported");
@@ -750,7 +783,7 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 
 	VkPhysicalDeviceMultiviewProperties	multiviewProperties			=
 	{
-		VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES_KHR,	//VkStructureType	sType;
+		VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES,		//VkStructureType	sType;
 		DE_NULL,													//void*				pNext;
 		0u,															//deUint32			maxMultiviewViewCount;
 		0u															//deUint32			maxMultiviewInstanceIndex;
@@ -760,10 +793,12 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 	propertiesDeviceProperties2.sType	= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
 	propertiesDeviceProperties2.pNext	= &multiviewProperties;
 
-	instance.getPhysicalDeviceProperties2(physicalDevice, &propertiesDeviceProperties2);
+	instanceDriver.getPhysicalDeviceProperties2(physicalDevice, &propertiesDeviceProperties2);
 
+#ifndef CTS_USES_VULKANSC
 	if (multiviewProperties.maxMultiviewViewCount < 6u)
 		TCU_FAIL("maxMultiviewViewCount below min value");
+#endif // CTS_USES_VULKANSC
 
 	if (multiviewProperties.maxMultiviewInstanceIndex < 134217727u) //134217727u = 2^27 -1
 		TCU_FAIL("maxMultiviewInstanceIndex below min value");
@@ -789,10 +824,48 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 		if (m_parameters.viewIndex == TEST_TYPE_DEPTH_DIFFERENT_RANGES)
 			deviceExtensions.push_back("VK_EXT_depth_range_unrestricted");
 
+		void* pNext												= &enabledFeatures;
+#ifdef CTS_USES_VULKANSC
+		VkDeviceObjectReservationCreateInfo memReservationInfo	= m_context.getTestContext().getCommandLine().isSubProcess() ? m_context.getResourceInterface()->getStatMax() : resetDeviceObjectReservationCreateInfo();
+		memReservationInfo.pNext								= pNext;
+		pNext													= &memReservationInfo;
+
+		VkPhysicalDeviceVulkanSC10Features sc10Features			= createDefaultSC10Features();
+		sc10Features.pNext										= pNext;
+		pNext													= &sc10Features;
+
+		VkPipelineCacheCreateInfo			pcCI;
+		std::vector<VkPipelinePoolSize>		poolSizes;
+		if (m_context.getTestContext().getCommandLine().isSubProcess())
+		{
+			if (m_context.getResourceInterface()->getCacheDataSize() > 0)
+			{
+				pcCI =
+				{
+					VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,			// VkStructureType				sType;
+					DE_NULL,												// const void*					pNext;
+					VK_PIPELINE_CACHE_CREATE_READ_ONLY_BIT |
+						VK_PIPELINE_CACHE_CREATE_USE_APPLICATION_STORAGE_BIT,	// VkPipelineCacheCreateFlags	flags;
+					m_context.getResourceInterface()->getCacheDataSize(),	// deUintptr					initialDataSize;
+					m_context.getResourceInterface()->getCacheData()		// const void*					pInitialData;
+				};
+				memReservationInfo.pipelineCacheCreateInfoCount		= 1;
+				memReservationInfo.pPipelineCacheCreateInfos		= &pcCI;
+			}
+
+			poolSizes							= m_context.getResourceInterface()->getPipelinePoolSizes();
+			if (!poolSizes.empty())
+			{
+				memReservationInfo.pipelinePoolSizeCount		= deUint32(poolSizes.size());
+				memReservationInfo.pPipelinePoolSizes			= poolSizes.data();
+			}
+		}
+#endif // CTS_USES_VULKANSC
+
 		const VkDeviceCreateInfo		deviceInfo			=
 		{
 			VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,							//VkStructureType					sType;
-			&enabledFeatures,												//const void*						pNext;
+			pNext,															//const void*						pNext;
 			0u,																//VkDeviceCreateFlags				flags;
 			1u,																//deUint32							queueCreateInfoCount;
 			&queueInfo,														//const VkDeviceQueueCreateInfo*	pQueueCreateInfos;
@@ -803,9 +876,13 @@ void MultiViewRenderTestInstance::createMultiViewDevices (void)
 			DE_NULL															//const VkPhysicalDeviceFeatures*	pEnabledFeatures;
 		};
 
-		m_logicalDevice					= createCustomDevice(m_context.getTestContext().getCommandLine().isValidationEnabled(), m_context.getPlatformInterface(), m_context.getInstance(), instance, physicalDevice, &deviceInfo);
-		m_device						= MovePtr<DeviceDriver>(new DeviceDriver(m_context.getPlatformInterface(), m_context.getInstance(), *m_logicalDevice));
-		m_allocator						= MovePtr<Allocator>(new SimpleAllocator(*m_device, *m_logicalDevice, getPhysicalDeviceMemoryProperties(instance, physicalDevice)));
+		m_logicalDevice					= createCustomDevice(m_context.getTestContext().getCommandLine().isValidationEnabled(), m_context.getPlatformInterface(), m_instanceWrapper->instance, instanceDriver, physicalDevice, &deviceInfo);
+#ifndef CTS_USES_VULKANSC
+		m_device						= de::MovePtr<DeviceDriver>(new DeviceDriver(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_logicalDevice));
+#else
+		m_device						= de::MovePtr<DeviceDriverSC, DeinitDeviceDeleter>(new DeviceDriverSC(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_logicalDevice, m_context.getTestContext().getCommandLine(), m_context.getResourceInterface(), m_context.getDeviceVulkanSC10Properties()), vk::DeinitDeviceDeleter(m_context.getResourceInterface().get(), *m_logicalDevice));
+#endif // CTS_USES_VULKANSC
+		m_allocator						= MovePtr<Allocator>(new SimpleAllocator(*m_device, *m_logicalDevice, getPhysicalDeviceMemoryProperties(instanceDriver, physicalDevice)));
 		m_device->getDeviceQueue		(*m_logicalDevice, m_queueFamilyIndex, 0u, &m_queue);
 	}
 }
@@ -835,6 +912,21 @@ void MultiViewRenderTestInstance::createCommandBuffer (void)
 			1u,													// deUint32				bufferCount;
 		};
 		m_cmdBuffer	= allocateCommandBuffer(*m_device, *m_logicalDevice, &cmdBufferAllocateInfo);
+	}
+}
+
+void MultiViewRenderTestInstance::createSecondaryCommandPool(void)
+{
+	// cmdPool
+	{
+		const VkCommandPoolCreateInfo cmdPoolParams =
+		{
+			VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,			// VkStructureType		sType;
+			DE_NULL,											// const void*			pNext;
+			VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,	// VkCmdPoolCreateFlags	flags;
+			m_queueFamilyIndex,									// deUint32				queueFamilyIndex;
+		};
+		m_cmdPoolSecondary = createCommandPool(*m_device, *m_logicalDevice, &cmdPoolParams);
 	}
 }
 
@@ -1084,6 +1176,7 @@ Move<VkPipeline> MultiViewRenderTestInstance::makeGraphicsPipeline (const VkRend
 		4u															// deUint32									patchControlPoints;
 	};
 
+#ifndef CTS_USES_VULKANSC
 	VkPipelineRenderingCreateInfoKHR				renderingCreateInfo
 	{
 		VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
@@ -1094,11 +1187,18 @@ Move<VkPipeline> MultiViewRenderTestInstance::makeGraphicsPipeline (const VkRend
 		dsFormat,
 		dsFormat
 	};
+#else
+	DE_UNREF(dsFormat);
+#endif // CTS_USES_VULKANSC
 
 	const VkGraphicsPipelineCreateInfo				graphicsPipelineParams
 	{
 		VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,												// VkStructureType									sType;
+#ifndef CTS_USES_VULKANSC
 		(renderPass == 0) ? &renderingCreateInfo : DE_NULL,												// const void*										pNext;
+#else
+		DE_NULL,																						// const void*										pNext;
+#endif // CTS_USES_VULKANSC
 		(VkPipelineCreateFlags)0u,																		// VkPipelineCreateFlags							flags;
 		pipelineShaderStageCount,																		// deUint32											stageCount;
 		pipelineShaderStageCreate,																		// const VkPipelineShaderStageCreateInfo*			pStages;
@@ -1866,6 +1966,7 @@ void MultiViewInstancedTestInstance::draw (const deUint32 subpassCount, VkRender
 	{
 		m_device->cmdBindVertexBuffers(*m_cmdBuffer, 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -1882,14 +1983,18 @@ void MultiViewInstancedTestInstance::draw (const deUint32 subpassCount, VkRender
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
 		m_device->cmdDraw(*m_cmdBuffer, 4u, drawCountPerSubpass, 0u, subpassNdx % m_squareCount);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -1959,6 +2064,7 @@ void MultiViewInputRateInstanceTestInstance::draw (const deUint32 subpassCount, 
 	{
 		m_device->cmdBindVertexBuffers(*m_cmdBuffer, 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -1975,15 +2081,19 @@ void MultiViewInputRateInstanceTestInstance::draw (const deUint32 subpassCount, 
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 			m_device->cmdDraw(*m_cmdBuffer, 4u, 4u, 0u, 0u);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -2113,6 +2223,7 @@ void MultiViewDrawIndirectTestInstance::draw (const deUint32 subpassCount, VkRen
 		if (m_parameters.viewIndex == TEST_TYPE_DRAW_INDIRECT_INDEXED)
 			m_device->cmdBindIndexBuffer(*m_cmdBuffer, *m_vertexIndicesBuffer, 0u, VK_INDEX_TYPE_UINT32);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -2129,6 +2240,7 @@ void MultiViewDrawIndirectTestInstance::draw (const deUint32 subpassCount, VkRen
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
@@ -2150,9 +2262,12 @@ void MultiViewDrawIndirectTestInstance::draw (const deUint32 subpassCount, VkRen
 			}
 		}
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -2242,6 +2357,7 @@ void MultiViewClearAttachmentsTestInstance::draw (const deUint32 subpassCount, V
 			1u,			// deUint32	layerCount
 		};
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -2258,6 +2374,7 @@ void MultiViewClearAttachmentsTestInstance::draw (const deUint32 subpassCount, V
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		m_device->cmdClearAttachments(*m_cmdBuffer, 1u, &clearAttachment, 1u, &clearRect);
 		m_device->cmdBindVertexBuffers(*m_cmdBuffer, 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
@@ -2270,9 +2387,12 @@ void MultiViewClearAttachmentsTestInstance::draw (const deUint32 subpassCount, V
 		clearAttachment.clearValue = makeClearValueColor(tcu::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
 		m_device->cmdClearAttachments(*m_cmdBuffer, 1u, &clearAttachment, 1u, &clearRect);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -2305,6 +2425,8 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 {
 	typedef de::SharedPtr<Unique<VkCommandBuffer> >	VkCommandBufferSp;
 
+	createSecondaryCommandPool();
+
 	const VkRect2D					renderArea				= { { 0, 0 }, { m_parameters.extent.width, m_parameters.extent.height } };
 	const VkClearValue				renderPassClearValue	= makeClearValueColor(tcu::Vec4(0.0f));
 	const VkBuffer					vertexBuffers[]			= { *m_vertexCoordBuffer, *m_vertexColorBuffer };
@@ -2315,27 +2437,25 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 
 	beforeRenderPass();
 
-	if (!m_useDynamicRendering)
+	const VkRenderPassBeginInfo renderPassBeginInfo
 	{
-		const VkRenderPassBeginInfo renderPassBeginInfo
-		{
-			VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,	// VkStructureType		sType;
-			DE_NULL,									// const void*			pNext;
-			renderPass,									// VkRenderPass			renderPass;
-			frameBuffer,								// VkFramebuffer		framebuffer;
-			renderArea,									// VkRect2D				renderArea;
-			1u,											// uint32_t				clearValueCount;
-			&renderPassClearValue,						// const VkClearValue*	pClearValues;
-		};
+		VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,	// VkStructureType		sType;
+		DE_NULL,									// const void*			pNext;
+		renderPass,									// VkRenderPass			renderPass;
+		frameBuffer,								// VkFramebuffer		framebuffer;
+		renderArea,									// VkRect2D				renderArea;
+		1u,											// uint32_t				clearValueCount;
+		&renderPassClearValue,						// const VkClearValue*	pClearValues;
+	};
+	if (!m_useDynamicRendering)
 		cmdBeginRenderPass(*m_device, *m_cmdBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS, m_parameters.renderingType);
-	}
 
 	//Create secondary buffer
 	const VkCommandBufferAllocateInfo	cmdBufferAllocateInfo	=
 	{
 		VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,	// VkStructureType			sType;
 		DE_NULL,										// const void*				pNext;
-		*m_cmdPool,										// VkCommandPool			commandPool;
+		*m_cmdPoolSecondary,							// VkCommandPool			commandPool;
 		VK_COMMAND_BUFFER_LEVEL_SECONDARY,				// VkCommandBufferLevel		level;
 		1u,												// deUint32					bufferCount;
 	};
@@ -2345,6 +2465,7 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 	{
 		cmdBufferSecondary.push_back(VkCommandBufferSp(new Unique<VkCommandBuffer>(allocateCommandBuffer(*m_device, *m_logicalDevice, &cmdBufferAllocateInfo))));
 
+#ifndef CTS_USES_VULKANSC
 		const VkCommandBufferInheritanceRenderingInfoKHR secCmdBufInheritRenderingInfo
 		{
 			VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_RENDERING_INFO_KHR,	// VkStructureType							sType;
@@ -2357,11 +2478,16 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 			VK_FORMAT_UNDEFINED,												// VkFormat									stencilAttachmentFormat;
 			m_parameters.samples												// VkSampleCountFlagBits					rasterizationSamples;
 		};
+#endif // CTS_USES_VULKANSC
 
 		const VkCommandBufferInheritanceInfo secCmdBufInheritInfo
 		{
 			VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO,					// VkStructureType							sType;
+#ifndef CTS_USES_VULKANSC
 			m_useDynamicRendering ? &secCmdBufInheritRenderingInfo : DE_NULL,	// const void*								pNext;
+#else
+			DE_NULL,															// const void*								pNext;
+#endif // CTS_USES_VULKANSC
 			renderPass,															// VkRenderPass								renderPass;
 			subpassNdx,															// deUint32									subpass;
 			frameBuffer,														// VkFramebuffer							framebuffer;
@@ -2383,6 +2509,7 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 		m_device->cmdBindVertexBuffers(cmdBufferSecondary.back().get()->get(), 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
 		m_device->cmdBindPipeline(cmdBufferSecondary.back().get()->get(), VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -2399,6 +2526,7 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 			m_device->cmdDraw(cmdBufferSecondary.back().get()->get(), 4u, 1u, (drawNdx + subpassNdx % m_squareCount) * 4u, 0u);
@@ -2406,9 +2534,12 @@ void MultiViewSecondaryCommandBufferTestInstance::draw (const deUint32 subpassCo
 		VK_CHECK(m_device->endCommandBuffer(cmdBufferSecondary.back().get()->get()));
 
 		m_device->cmdExecuteCommands(*m_cmdBuffer, 1u, &cmdBufferSecondary.back().get()->get());
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS, m_parameters.renderingType);
 	}
 
@@ -2437,8 +2568,8 @@ protected:
 MultiViewPointSizeTestInstance::MultiViewPointSizeTestInstance (Context& context, const TestParameters& parameters)
 	: MultiViewRenderTestInstance	(context, parameters)
 {
-	const InstanceInterface&		vki					= m_context.getInstanceInterface();
-	const VkPhysicalDevice			physDevice			= m_context.getPhysicalDevice();
+	const InstanceInterface&		vki					= m_instanceWrapper->instance.getDriver();
+	const VkPhysicalDevice			physDevice			= chooseDevice(vki, m_instanceWrapper->instance, context.getTestContext().getCommandLine());
 	const VkPhysicalDeviceLimits	limits				= getPhysicalDeviceProperties(vki, physDevice).limits;
 
 	validatePointSize(limits, static_cast<deUint32>(TEST_POINT_SIZE_WIDE));
@@ -2507,6 +2638,7 @@ void MultiViewPointSizeTestInstance::draw (const deUint32 subpassCount, VkRender
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -2523,13 +2655,17 @@ void MultiViewPointSizeTestInstance::draw (const deUint32 subpassCount, VkRender
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 			m_device->cmdDraw(*m_cmdBuffer, 1u, 1u, drawNdx + subpassNdx % m_squareCount, 0u);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -2687,6 +2823,7 @@ void MultiViewMultsampleTestInstance::draw (const deUint32 subpassCount, VkRende
 
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -2703,13 +2840,17 @@ void MultiViewMultsampleTestInstance::draw (const deUint32 subpassCount, VkRende
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 			m_device->cmdDraw(*m_cmdBuffer, vertexPerPrimitive, 1u, (drawNdx + subpassNdx % m_squareCount) * vertexPerPrimitive, 0u);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -2781,7 +2922,8 @@ MultiViewQueriesTestInstance::MultiViewQueriesTestInstance (Context& context, co
 	, m_occlusionObjectsOffset		(0)
 {
 	// Generate the timestamp mask
-	const std::vector<VkQueueFamilyProperties>	queueProperties = vk::getPhysicalDeviceQueueFamilyProperties(m_context.getInstanceInterface(), m_context.getPhysicalDevice());
+	const VkPhysicalDevice						physicalDevice	= chooseDevice(m_instanceWrapper->instance.getDriver(), m_instanceWrapper->instance, context.getTestContext().getCommandLine());
+	const std::vector<VkQueueFamilyProperties>	queueProperties	= vk::getPhysicalDeviceQueueFamilyProperties(m_instanceWrapper->instance.getDriver(), physicalDevice);
 
 	if(queueProperties[0].timestampValidBits == 0)
 		TCU_THROW(NotSupportedError, "Device does not support timestamp.");
@@ -2998,6 +3140,7 @@ void MultiViewQueriesTestInstance::draw (const deUint32 subpassCount, VkRenderPa
 		m_device->cmdBindVertexBuffers(*m_cmdBuffer, 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -3014,6 +3157,7 @@ void MultiViewQueriesTestInstance::draw (const deUint32 subpassCount, VkRenderPa
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 		{
@@ -3041,9 +3185,12 @@ void MultiViewQueriesTestInstance::draw (const deUint32 subpassCount, VkRenderPa
 			queryStartIndex += queryCountersToUse;
 		}
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -3206,6 +3353,7 @@ void MultiViewReadbackTestInstance::drawClears (const deUint32 subpassCount, VkR
 	{
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -3233,6 +3381,7 @@ void MultiViewReadbackTestInstance::drawClears (const deUint32 subpassCount, VkR
 				m_parameters.extent.depth,
 				m_parameters.viewMasks[subpassNdx]);
 		}
+#endif // CTS_USES_VULKANSC
 
 		if (clearPass)
 		{
@@ -3249,9 +3398,12 @@ void MultiViewReadbackTestInstance::drawClears (const deUint32 subpassCount, VkR
 			}
 		}
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -3322,7 +3474,8 @@ MultiViewDepthStencilTestInstance::MultiViewDepthStencilTestInstance (Context& c
 	for (deUint32 ndx = 0; ndx < DE_LENGTH_OF_ARRAY(formats); ++ndx)
 	{
 		const VkFormat				format				= formats[ndx];
-		const VkFormatProperties	formatProperties	= getPhysicalDeviceFormatProperties(context.getInstanceInterface(), context.getPhysicalDevice(), format);
+		const VkPhysicalDevice		physicalDevice		= chooseDevice(m_instanceWrapper->instance.getDriver(), m_instanceWrapper->instance, context.getTestContext().getCommandLine());
+		const VkFormatProperties	formatProperties	= getPhysicalDeviceFormatProperties(m_instanceWrapper->instance.getDriver(), physicalDevice, format);
 
 		if ((formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) != 0)
 		{
@@ -3747,6 +3900,7 @@ void MultiViewDepthStencilTestInstance::draw (const deUint32 subpassCount, VkRen
 		m_device->cmdBindVertexBuffers(*m_cmdBuffer, 0u, DE_LENGTH_OF_ARRAY(vertexBuffers), vertexBuffers, vertexBufferOffsets);
 		m_device->cmdBindPipeline(*m_cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, **pipelines[subpassNdx]);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 		{
 			addRenderingSubpassDependencyIfRequired(subpassNdx);
@@ -3795,13 +3949,17 @@ void MultiViewDepthStencilTestInstance::draw (const deUint32 subpassCount, VkRen
 
 			m_device->cmdBeginRendering(*m_cmdBuffer, &renderingInfo);
 		}
+#endif // CTS_USES_VULKANSC
 
 		for (deUint32 drawNdx = 0u; drawNdx < drawCountPerSubpass; ++drawNdx)
 			m_device->cmdDraw(*m_cmdBuffer, vertexPerPrimitive, 1u, firstVertexOffset + (drawNdx + subpassNdx % m_squareCount) * vertexPerPrimitive, 0u);
 
+#ifndef CTS_USES_VULKANSC
 		if (m_useDynamicRendering)
 			endRendering(*m_device, *m_cmdBuffer);
-		else if (subpassNdx < subpassCount - 1u)
+		else
+#endif // CTS_USES_VULKANSC
+			if (subpassNdx < subpassCount - 1u)
 			cmdNextSubpass(*m_device, *m_cmdBuffer, VK_SUBPASS_CONTENTS_INLINE, m_parameters.renderingType);
 	}
 
@@ -3938,6 +4096,26 @@ private:
 		context.requireDeviceFunctionality("VK_KHR_multiview");
 		if (m_parameters.viewIndex == TEST_TYPE_DEPTH_DIFFERENT_RANGES)
 			context.requireDeviceFunctionality("VK_EXT_depth_range_unrestricted");
+#ifdef CTS_USES_VULKANSC
+		const InstanceInterface&			instance			= context.getInstanceInterface();
+		const VkPhysicalDevice				physicalDevice		= context.getPhysicalDevice();
+		VkPhysicalDeviceMultiviewProperties	multiviewProperties =
+		{
+			VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES,		//VkStructureType	sType;
+			DE_NULL,													//void*				pNext;
+			0u,															//deUint32			maxMultiviewViewCount;
+			0u															//deUint32			maxMultiviewInstanceIndex;
+		};
+
+		VkPhysicalDeviceProperties2			propertiesDeviceProperties2;
+		propertiesDeviceProperties2.sType						= VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+		propertiesDeviceProperties2.pNext						= &multiviewProperties;
+
+		instance.getPhysicalDeviceProperties2(physicalDevice, &propertiesDeviceProperties2);
+
+		if (multiviewProperties.maxMultiviewViewCount < m_parameters.viewMasks.size())
+			TCU_THROW(NotSupportedError, "maxMultiviewViewCount is less than required by test");
+#endif // CTS_USES_VULKANSC
 	}
 
 	void				initPrograms		(SourceCollections& programCollection) const
@@ -4250,7 +4428,13 @@ void multiViewRenderCreateTests (tcu::TestCaseGroup* group)
 	depthStencilMasks.push_back(12u);	// 1100
 	depthStencilMasks.push_back(9u);	// 1001
 
-	for (int renderPassTypeNdx = 0; renderPassTypeNdx < 3; ++renderPassTypeNdx)
+#ifndef CTS_USES_VULKANSC
+	int numberOfRenderingTypes = 3;
+#else
+	int numberOfRenderingTypes = 2;
+#endif // CTS_USES_VULKANSC
+
+	for (int renderPassTypeNdx = 0; renderPassTypeNdx < numberOfRenderingTypes; ++renderPassTypeNdx)
 	{
 		RenderingType				renderPassType	(RENDERING_TYPE_RENDERPASS_LEGACY);
 		MovePtr<tcu::TestCaseGroup>	targetGroup		(DE_NULL);
