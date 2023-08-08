@@ -229,54 +229,15 @@ class SourceFile (Source):
 		writeBinaryFile(dstPath, data)
 
 class GitRepo (Source):
-	def __init__(self, httpsUrl, sshUrl, revision, baseDir, extractDir = "src", removeTags = []):
+	def __init__(self, httpsUrl, sshUrl, revision, baseDir, extractDir = "src", removeTags = [], patch = ""):
 		Source.__init__(self, baseDir, extractDir)
 		self.httpsUrl	= httpsUrl
 		self.sshUrl		= sshUrl
 		self.revision	= revision
 		self.removeTags	= removeTags
+		self.patch		= patch
 
-	def detectProtocol(self, cmdProtocol = None):
-		# reuse parent repo protocol
-		proc = subprocess.Popen(['git', 'ls-remote', '--get-url', 'origin'], stdout=subprocess.PIPE, universal_newlines=True)
-		(stdout, stderr) = proc.communicate()
-
-		if proc.returncode != 0:
-			raise Exception("Failed to execute 'git ls-remote origin', got %d" % proc.returncode)
-		if (stdout[:3] == 'ssh') or (stdout[:3] == 'git'):
-			protocol = 'ssh'
-		else:
-			# remote 'origin' doesn't exist, assume 'https' as checkout protocol
-			protocol = 'https'
-		return protocol
-
-	def selectUrl(self, cmdProtocol = None):
-		try:
-			if cmdProtocol == None:
-				protocol = self.detectProtocol(cmdProtocol)
-			else:
-				protocol = cmdProtocol
-		except:
-			# fallback to https on any issues
-			protocol = 'https'
-
-		if protocol == 'ssh':
-			if self.sshUrl != None:
-				url = self.sshUrl
-			else:
-				assert self.httpsUrl != None
-				url = self.httpsUrl
-		else:
-			assert protocol == 'https'
-			url = self.httpsUrl
-
-		assert url != None
-		return url
-
-	def update (self, cmdProtocol = None, force = False):
-		fullDstPath = os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir)
-
-		url = self.selectUrl(cmdProtocol)
+	def checkout(self, url, fullDstPath, force):
 		if not os.path.exists(os.path.join(fullDstPath, '.git')):
 			execute(["git", "clone", "--no-checkout", url, fullDstPath])
 
@@ -285,13 +246,34 @@ class GitRepo (Source):
 			for tag in self.removeTags:
 				proc = subprocess.Popen(['git', 'tag', '-l', tag], stdout=subprocess.PIPE)
 				(stdout, stderr) = proc.communicate()
-				if proc.returncode == 0:
+				if len(stdout) > 0:
 					execute(["git", "tag", "-d",tag])
 			force_arg = ['--force'] if force else []
 			execute(["git", "fetch"] + force_arg + ["--tags", url, "+refs/heads/*:refs/remotes/origin/*"])
 			execute(["git", "checkout"] + force_arg + [self.revision])
+
+			if(self.patch != ""):
+				patchFile = os.path.join(EXTERNAL_DIR, self.patch)
+				execute(["git", "reset", "--hard", "HEAD"])
+				execute(["git", "apply", patchFile])
 		finally:
 			popWorkingDir()
+
+	def update (self, cmdProtocol, force = False):
+		fullDstPath = os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir)
+		url         = self.httpsUrl
+		backupUrl   = self.sshUrl
+
+		# If url is none then start with ssh
+		if cmdProtocol == 'ssh' or url == None:
+			url       = self.sshUrl
+			backupUrl = self.httpsUrl
+
+		try:
+			self.checkout(url, fullDstPath, force)
+		except:
+			if backupUrl != None:
+				self.checkout(backupUrl, fullDstPath, force)
 
 def postExtractLibpng (path):
 	shutil.copy(os.path.join(path, "scripts", "pnglibconf.h.prebuilt"),
@@ -314,31 +296,54 @@ PACKAGES = [
 		"e7b5f0aa5b1b0eadc63a1c624c0ca7f5af133aa857d6a4271b0ef3d0bdb6868e",
 		"renderdoc"),
 	GitRepo(
+<<<<<<< HEAD   (8fafee [vulkan] Switch to use fuchsia-vendored-python)
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
 		"20b122b2e0d43fcc322a383354d1a3f4514e3757",
+=======
+		"https://github.com/KhronosGroup/SPIRV-Tools.git",
+		"git@github.com:KhronosGroup/SPIRV-Tools.git",
+		"b930e734ea198b7aabbbf04ee1562cf6f57962f0",
+>>>>>>> BRANCH (7c8f7f Set pipeline layout for fragment_shading_rate tests)
 		"spirv-tools"),
 	GitRepo(
+<<<<<<< HEAD   (8fafee [vulkan] Switch to use fuchsia-vendored-python)
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
 		"43d585d8636ebf765e567cef197b4580af8518fb",
+=======
+		"https://github.com/KhronosGroup/glslang.git",
+		"git@github.com:KhronosGroup/glslang.git",
+		"7dda6a6347b0bd550e202942adee475956ef462a",
+>>>>>>> BRANCH (7c8f7f Set pipeline layout for fragment_shading_rate tests)
 		"glslang",
 		removeTags = ["master-tot"]),
 	GitRepo(
+<<<<<<< HEAD   (8fafee [vulkan] Switch to use fuchsia-vendored-python)
 		"https://fuchsia.googlesource.com/third_party/spirv-headers",
 		None,
 		"b42ba6d92faf6b4938e6f22ddd186dbdacc98d78",
+=======
+		"https://github.com/KhronosGroup/SPIRV-Headers.git",
+		"git@github.com:KhronosGroup/SPIRV-Headers.git",
+		"b765c355f488837ca4c77980ba69484f3ff277f5",
+>>>>>>> BRANCH (7c8f7f Set pipeline layout for fragment_shading_rate tests)
 		"spirv-headers"),
 	GitRepo(
 		"https://github.com/KhronosGroup/Vulkan-Docs.git",
-		None,
-		"ee155139142a2a71b56238419bf0a6859f7b0a93",
+		"git@github.com:KhronosGroup/Vulkan-Docs.git",
+		"9b5562187a8ad72c171410b036ceedbc450153ba",
 		"vulkan-docs"),
 	GitRepo(
 		"https://github.com/google/amber.git",
-		None,
-		"615ab4863f7d2e31d3037d0c6a0f641fd6fc0d07",
+		"git@github.com:google/amber.git",
+		"8b145a6c89dcdb4ec28173339dd176fb7b6f43ed",
 		"amber"),
+	GitRepo(
+		"https://github.com/open-source-parsers/jsoncpp.git",
+		"git@github.com:open-source-parsers/jsoncpp.git",
+		"9059f5cad030ba11d37818847443a53918c327b1",
+		"jsoncpp"),
 ]
 
 def parseArgs ():
@@ -351,7 +356,7 @@ def parseArgs ():
 	parser.add_argument('--insecure', dest='insecure', action='store_true', default=False,
 						help="Disable certificate check for external sources."
 						" Minimum python version required " + versionsForInsecureStr)
-	parser.add_argument('--protocol', dest='protocol', default=None, choices=['ssh', 'https'],
+	parser.add_argument('--protocol', dest='protocol', default='https', choices=['ssh', 'https'],
 						help="Select protocol to checkout git repositories.")
 	parser.add_argument('--force', dest='force', action='store_true', default=False,
 						help="Pass --force to git fetch and checkout commands")
