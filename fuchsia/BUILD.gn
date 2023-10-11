@@ -241,8 +241,5 @@ group("fuchsia") {
 group("base_bundle") {
   testonly = true
   deps = [
-    # Must be included in base for fuchsia.media.ProfileProvider to be available for changing thread
-    # priorities.
-    "//src/media/audio/bundles:services",
   ]
 }
