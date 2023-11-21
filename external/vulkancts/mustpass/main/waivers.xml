@@ -52,6 +52,21 @@
 	</xs:schema>
 */-->
 
+	<waiver vendorId="0x10005"> <!-- Lavapipe -->
+		<device_list>
+			<d>0x0000</d>
+		</device_list>
+		<t>dEQP-VK.info.build</t>
+		<t>dEQP-VK.info.device</t>
+		<t>dEQP-VK.info.platform</t>
+		<t>dEQP-VK.info.memory_limits</t>
+		<t>dEQP-VK.info.physical_devices</t>
+		<t>dEQP-VK.info.physical_device_groups</t>
+		<t>dEQP-VK.info.instance_layers</t>
+		<t>dEQP-VK.info.instance_extensions</t>
+		<t>dEQP-VK.info.device_features</t>
+	</waiver>
+
 	<waiver vendorName="Imagination Technologies" vendorId="0x1010" url="https://gitlab.khronos.org/Tracker/vk-gl-cts/issues/336">
 		<description>GPU's are unable to correctly filter CEM corners with F32 textures, this includes the ability to gather texels for texel gather instructions.</description>
 		<device_list>

@@ -433,9 +433,13 @@ void checkSemaphoreSupport (const vk::InstanceInterface&				vki,
 
 	if ((properties.externalSemaphoreFeatures & vk::VK_EXTERNAL_SEMAPHORE_FEATURE_EXPORTABLE_BIT) == 0)
 		TCU_THROW(NotSupportedError, "Semaphore doesn't support exporting in external type");
+	else
+	    fprintf(stderr, "!!!!!!!!!!! JJOSH: Semaphores are exportable!!\n");
 
 	if ((properties.externalSemaphoreFeatures & vk::VK_EXTERNAL_SEMAPHORE_FEATURE_IMPORTABLE_BIT) == 0)
 		TCU_THROW(NotSupportedError, "Semaphore doesn't support importing in external type");
+	else
+	    fprintf(stderr, "!!!!!!!!!!! JJOSH: Semaphores are importable!!\n");
 }
 
 void checkFenceSupport (const vk::InstanceInterface&			vki,

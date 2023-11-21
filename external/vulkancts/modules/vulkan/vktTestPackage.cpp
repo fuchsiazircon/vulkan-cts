@@ -316,6 +316,7 @@ TestCaseExecutor::TestCaseExecutor (tcu::TestContext& testCtx)
 	tcu::SessionInfo sessionInfo(m_deviceProperties.vendorID,
 								 m_deviceProperties.deviceID,
 								 testCtx.getCommandLine().getInitialCmdLine());
+	fprintf(stderr, "JJOSH: About to set up Waiver Mechanism\n");
 	m_waiverMechanism.setup(testCtx.getCommandLine().getWaiverFileName(),
 							"dEQP-VK",
 							m_deviceProperties.vendorID,

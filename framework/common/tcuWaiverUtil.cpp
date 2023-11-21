@@ -503,6 +503,9 @@ bool VKWaiverTreeBuilder::matchDevice(const std::string& device) const
 
 void WaiverUtil::setup(const std::string waiverFile, std::string packageName, deUint32 vendorId, deUint32 deviceId, SessionInfo& sessionInfo)
 {
+	fprintf(stderr, waiverFile.c_str());
+	fprintf(stderr, "JJOSH: WaiverUtil::setup()  file: %s  vendorId: %u  deviceId: %u\n",
+	        waiverFile.c_str(), vendorId, deviceId);
 	VKWaiverTreeBuilder(waiverFile, packageName, vendorId, deviceId, sessionInfo, m_waiverTree).build();
 }
 

@@ -37,6 +37,15 @@ tcu::Platform* createPlatform (void);
 
 int main (int argc, char** argv)
 {
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+	fprintf(stderr, "JJOSH tcuMain.cpp main() ***************************************\n");
+
 	int exitStatus = EXIT_SUCCESS;
 
 #if (DE_OS != DE_OS_WIN32)

@@ -1,5 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <waiver_list>
+	<waiver vendorId="0x10005"> <!-- Lavapipe -->
+		<device_list>
+			<d>0x0000</d>
+		</device_list>
+		<!-- Hey, wildcards work in waivers !-->
+		<!--t>dEQP-VK.info.*</t-->
+
+		<!-- This "one" hangs. There might be resource exhaustion due to interaction between tests:
+		     if we waive `graphics_pipeline` then `compute_pipeline` succeeds.
+			 Otherwise, `compute_pipeline` hangs. -->
+		<t>dEQP-VK.api.object_management.max_concurrent.graphics_pipeline</t>
+		<t>dEQP-VK.api.object_management.max_concurrent.compute_pipeline</t>
+
+		<t>dEQP-VK.api.buffer_view.access.suballocation.buffer_view_memory_test_complete<t>
+		<!--t>dEQP-VK.api.command_buffers.pool_create_non_null_allocator<t-->
+
+		<!-- These are also broken on Linux:
+		     https://gitlab.freedesktop.org/mesa/mesa/-/issues/8137 -->
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec2_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec3_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_dvec4_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec2_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec3_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_i64vec4_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_int64_t_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_int64_t_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec2_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec3_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_u64vec4_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_uint64_t_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.compute.subgroupshuffleup_uint64_t_constant_requiredsubgroupsize</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_double_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_dvec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_dvec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_dvec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_i64vec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_i64vec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_i64vec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_int64_t_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_u64vec2_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_u64vec3_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_u64vec4_constant</t>
+        <t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffleup_uint64_t_constant</t>
+		<!-- This is not mentioned in https://gitlab.freedesktop.org/mesa/mesa/-/issues/8137
+		     but seems similar? -->
+		<t>dEQP-VK.subgroups.shuffle.graphics.subgroupshuffledown_ivec2_constant</t>
+
+		<!-- Hangs for > 5 minutes, even when run on it's own (i.e. with the rest of the
+		    "graphicsfuzz" tests disabled). -->
+		<t>dEQP-VK.graphicsfuzz.cov-int-initialize-from-multiple-large-arrays</t>
+		<!-- These take about a minute to run.
+		<t>dEQP-VK.graphicsfuzz.spv-composites</t>
+		<t>dEQP-VK.graphicsfuzz.spv-stable-pillars-O-op-select-to-op-phi</t>
+		<t>dEQP-VK.graphicsfuzz.spv-stable-pillars-volatile-nontemporal-store</t-->
+
+	</waiver>
 	<waiver vendorName="ARM" vendorId="0x13b5" url="None">
 		<description>Memory allocation tests that fail on G31 due to fxbug.dev/58092</description>
 		<device_list>
