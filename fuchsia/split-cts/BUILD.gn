@@ -5,6 +5,7 @@
 
 import("//build/components/fuchsia_test_component.gni")
 import("//build/components/fuchsia_test_package.gni")
+import("//build/packages/exported_fuchsia_package_archive.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
 import("../resources.gni")
 
@@ -23389,6 +23390,12 @@ fuchsia_test_package("vulkan-cts-split") {
   test_specs = {
     environments = labeled_magma_hardware_envs
   }
+}
+
+exported_fuchsia_package_archive("vulkan-cts-split-archive") {
+  package = ":vulkan-cts-split"
+  testonly = true
+  no_output_dir_leaks = false
 }
 
 group("split-cts") {
