@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/build_id.gni")
+import("//build/components/exported_fuchsia_package_archive.gni")
 import("//build/components/fuchsia_test_component.gni")
 import("//build/components/fuchsia_test_package.gni")
 import("//src/graphics/lib/magma/gnbuild/magma.gni")
@@ -157,8 +158,21 @@ group("vulkan-cts") {
       "upstream-split-cts:vulkan-cts-upstream-split",
     ]
   }
+}
 
-  deps += [ ":base_bundle" ]
+group("vulkan-cts-archives") {
+  testonly = true
+  deps = [
+    ":vulkan-cts-no-args-archive",
+    ":vulkan-cts-unified-archive",
+    ":vulkan-cts-zircon-archive",
+  ]
+  if (target_cpu == "arm64") {
+    # This takes a while to build, so only try building it on ARM64, where it's necessary.
+    deps += [ "split-cts:vulkan-cts-split-archive" ]
+  } else {
+    deps += [ "upstream-split-cts:vulkan-cts-split-archive" ]
+  }
 }
 
 # To run on device:
@@ -207,6 +221,12 @@ fuchsia_test_package("vulkan-cts-unified") {
   }
 }
 
+exported_fuchsia_package_archive("vulkan-cts-unified-archive") {
+  package = ":vulkan-cts-unified"
+  testonly = true
+  no_output_dir_leaks = false
+}
+
 fuchsia_test_package("vulkan-cts-no-args") {
   test_components = [ ":vulkan-cts-no-args-component" ]
   test_specs = {
@@ -222,11 +242,23 @@ fuchsia_test_package("vulkan-cts-no-args") {
   }
 }
 
+exported_fuchsia_package_archive("vulkan-cts-no-args-archive") {
+  package = ":vulkan-cts-no-args"
+  testonly = true
+  no_output_dir_leaks = false
+}
+
 fuchsia_test_package("vulkan-cts-zircon") {
   test_components = [ ":vulkan-cts-zircon-component" ]
   test_specs = {
     environments = labeled_hardware_envs
   }
+}
+
+exported_fuchsia_package_archive("vulkan-cts-zircon-archive") {
+  package = ":vulkan-cts-zircon"
+  testonly = true
+  no_output_dir_leaks = false
 }
 
 group("fuchsia") {
@@ -235,11 +267,5 @@ group("fuchsia") {
     ":vulkan-cts",
     ":vulkan-cts-no-args",
     "//src/graphics/bundles:vulkan",
-  ]
-}
-
-group("base_bundle") {
-  testonly = true
-  deps = [
   ]
 }
