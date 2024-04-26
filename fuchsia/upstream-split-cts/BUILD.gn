@@ -57,7 +57,15 @@ fuchsia_test_package("vulkan-cts-upstream-split") {
   }
 }
 
-exported_fuchsia_package_archive("vulkan-cts-archive") {
+# Align package naming to simplify OOT consumption.
+fuchsia_test_package("vulkan-cts-split") {
+  test_components = cts_components
+  test_specs = {
+    environments = labeled_magma_hardware_envs
+  }
+}
+
+exported_fuchsia_package_archive("vulkan-cts-split-archive") {
   package = ":vulkan-cts-split"
   testonly = true
   no_output_dir_leaks = false
