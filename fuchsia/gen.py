@@ -114,10 +114,8 @@ cts_file_list = unchunked_cts_file
 
 chunk_size = 1000
 cts_chunks = []
-while cts_file_list:
-    first_section = cts_file_list[:chunk_size]
-    cts_file_list = cts_file_list[chunk_size:]
-    cts_chunks.append(first_section)
+for i in range(0, len(cts_file_list), chunk_size):
+    cts_chunks.append(cts_file_list[i:i + chunk_size])
 
 component_list = []
 component_name_list = []

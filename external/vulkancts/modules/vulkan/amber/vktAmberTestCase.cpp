@@ -48,10 +48,11 @@ AmberTestCase::AmberTestCase (tcu::TestContext&		testCtx,
 							  const char*			name,
 							  const char*			description,
 							  const std::string&	readFilename)
-	: TestCase(testCtx, name, description),
+	: TestCase(testCtx, name),
 	  m_recipe(DE_NULL),
 	  m_readFilename(readFilename)
 {
+	(void)description;
 }
 
 AmberTestCase::~AmberTestCase (void)
@@ -61,16 +62,21 @@ AmberTestCase::~AmberTestCase (void)
 
 TestInstance* AmberTestCase::createInstance (Context& ctx) const
 {
-	return new AmberTestInstance(ctx, m_recipe);
+	return new AmberTestInstance(ctx, m_recipe, nullptr);
 }
 
-static amber::EngineConfig* createEngineConfig (Context& ctx)
+static amber::EngineConfig* createEngineConfig (Context& ctx, vk::VkDevice customDevice)
 {
+	vk::VkDevice dev = customDevice != nullptr ? customDevice : ctx.getDevice();
+	vk::VkQueue  queue;
+	vk::DeviceDriver vk(ctx.getPlatformInterface(), ctx.getInstance(), dev, ctx.getUsedApiVersion(), ctx.getTestContext().getCommandLine());
+	vk.getDeviceQueue(dev, ctx.getUniversalQueueFamilyIndex(), 0, &queue);
+
 	amber::EngineConfig* vkConfig = GetVulkanConfig(ctx.getInstance(),
-			ctx.getPhysicalDevice(), ctx.getDevice(), &ctx.getDeviceFeatures(),
+			ctx.getPhysicalDevice(), dev, &ctx.getDeviceFeatures(),
 			&ctx.getDeviceFeatures2(), ctx.getInstanceExtensions(),
 			ctx.getDeviceExtensions(), ctx.getUniversalQueueFamilyIndex(),
-			ctx.getUniversalQueue(), ctx.getInstanceProcAddr());
+			queue, ctx.getInstanceProcAddr());
 
 	return vkConfig;
 }
@@ -83,12 +89,16 @@ static bool isFeatureSupported(const vkt::Context& ctx, const std::string& featu
 		return ctx.get16BitStorageFeatures().storageBuffer16BitAccess;
 	if (feature == "Float16Int8Features.shaderFloat16")
 		return ctx.getShaderFloat16Int8Features().shaderFloat16;
+	if (feature == "Float16Int8Features.shaderInt8")
+		return ctx.getShaderFloat16Int8Features().shaderInt8;
 	if (feature == "Features.shaderFloat64")
 		return ctx.getDeviceFeatures().shaderFloat64;
 	if (feature == "Features.shaderInt16")
 		return ctx.getDeviceFeatures().shaderInt16;
 	if (feature == "Features.shaderInt64")
 		return ctx.getDeviceFeatures().shaderInt64;
+	if (feature == "Features.depthClamp")
+		return ctx.getDeviceFeatures().depthClamp;
 	if (feature == "Features.tessellationShader")
 		return ctx.getDeviceFeatures().tessellationShader;
 	if (feature == "Features.shaderTessellationAndGeometryPointSize")
@@ -119,6 +129,10 @@ static bool isFeatureSupported(const vkt::Context& ctx, const std::string& featu
 		return (ctx.getSubgroupProperties().supportedOperations & vk::VK_SUBGROUP_FEATURE_BALLOT_BIT) != 0;
 	if (feature == "Storage16BitFeatures.storageBuffer16BitAccess")
 		return ctx.get16BitStorageFeatures().storageBuffer16BitAccess;
+	if (feature == "Storage8BitFeatures.storageBuffer8BitAccess")
+		return ctx.get8BitStorageFeatures().storageBuffer8BitAccess;
+	if (feature == "IndexTypeUint8Features.indexTypeUint8")
+		return ctx.getIndexTypeUint8Features().indexTypeUint8;
 
 	std::string message = std::string("Unexpected feature name: ") + feature;
 	TCU_THROW(InternalError, message.c_str());
@@ -390,8 +404,22 @@ tcu::TestStatus AmberTestInstance::iterate (void)
 	amber::Result		r;
 
 	amber_options.engine			= amber::kEngineTypeVulkan;
-	amber_options.config			= createEngineConfig(m_context);
+	amber_options.config			= createEngineConfig(m_context, m_customDevice);
 	amber_options.execution_type	= amber::ExecutionType::kExecute;
+
+	// Amber should not execute any graphic related shaders when using --deqp-compute-only=enable flag
+	if (m_context.getTestContext().getCommandLine().isComputeOnly())
+	{
+		std::vector<amber::ShaderInfo> shaders_info = m_recipe->GetShaderInfo();
+
+		for (amber::ShaderInfo info : shaders_info)
+		{
+			if (info.type != amber::ShaderType::kShaderTypeCompute)
+			{
+				TCU_THROW(NotSupportedError, "Non compute shaders are not allow when using --deqp-compute-only=enable");
+			}
+		}
+	}
 
 	// Check for extensions as declared by the Amber script itself.  Throw an internal
 	// error if that's more demanding.
@@ -504,6 +532,17 @@ bool AmberTestCase::validateRequirements()
 		log << tcu::TestLog::Message << "Amber requirements:" << tcu::TestLog::EndMessage;
 		for (const auto& amberReq : allRequirements)
 			log << tcu::TestLog::Message << "    " << amberReq << tcu::TestLog::EndMessage;
+
+		// Repeat message for cerr so it's visible in console log.
+		std::cerr << "ERROR: CTS and Amber test requirement mismatch.\n";
+		std::cerr << "Amber filename: " << m_readFilename << "\n";
+		std::cerr << "CTS requirements:\n";
+		for (const auto& ctsReq : ctsRequirements)
+			std::cerr << "    " << ctsReq << "\n";
+
+		std::cerr << "Amber requirements:\n";
+		for (const auto& amberReq : allRequirements)
+			std::cerr << "    " << amberReq << "\n";
 
 		return false;
 	}

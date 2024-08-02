@@ -39,6 +39,7 @@
 #include "vkCmdUtil.hpp"
 #include "vkObjUtil.hpp"
 #include "vkTypeUtil.hpp"
+#include "vkBufferWithMemory.hpp"
 
 #include "deUniquePtr.hpp"
 #include "deStringUtil.hpp"
@@ -165,7 +166,7 @@ tcu::TestStatus MisalignedCubeTestInstance::iterate (void)
 	const float						eps						= 1.0f / float(2 * 256);
 
 	const VkBufferCreateInfo		resultBufferCreateInfo	= makeBufferCreateInfo(resultBufferSizeBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-	de::MovePtr<Buffer>				resultBuffer			= de::MovePtr<Buffer>(new Buffer(vk, device, allocator, resultBufferCreateInfo, MemoryRequirement::HostVisible));
+	de::MovePtr<BufferWithMemory>	resultBuffer			= de::MovePtr<BufferWithMemory>(new BufferWithMemory(vk, device, allocator, resultBufferCreateInfo, MemoryRequirement::HostVisible));
 	const Allocation&				resultBufferAlloc		= resultBuffer->getAllocation();
 	const VkImageCreateInfo			imageCreateInfo			= makeImageCreateInfo(m_size, m_format);
 	de::MovePtr<Image>				image					= de::MovePtr<Image>(new Image(vk, device, allocator, imageCreateInfo, MemoryRequirement::Any));
@@ -285,7 +286,6 @@ class MisalignedCubeTest : public TestCase
 public:
 						MisalignedCubeTest	(tcu::TestContext&	testCtx,
 											 const std::string&	name,
-											 const std::string&	description,
 											 const tcu::IVec3&	size,
 											 const VkFormat		format);
 
@@ -299,10 +299,9 @@ private:
 
 MisalignedCubeTest::MisalignedCubeTest (tcu::TestContext&	testCtx,
 										const std::string&	name,
-										const std::string&	description,
 										const tcu::IVec3&	size,
 										const VkFormat		format)
-	: TestCase	(testCtx, name, description)
+	: TestCase	(testCtx, name)
 	, m_size	(size)
 	, m_format	(format)
 {
@@ -372,7 +371,8 @@ static const tcu::IVec3 s_baseImageSizes[] =
 
 tcu::TestCaseGroup* createMisalignedCubeTests (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> testGroup(new tcu::TestCaseGroup(testCtx, "misaligned_cube", "Cube image with misaligned baseArrayLayer test cases"));
+	// Cube image with misaligned baseArrayLayer test cases
+	de::MovePtr<tcu::TestCaseGroup> testGroup(new tcu::TestCaseGroup(testCtx, "misaligned_cube"));
 
 	const VkFormat	format	= VK_FORMAT_R8G8B8A8_UNORM;
 
@@ -380,7 +380,7 @@ tcu::TestCaseGroup* createMisalignedCubeTests (tcu::TestContext& testCtx)
 	{
 		const tcu::IVec3	size	= s_baseImageSizes[imageSizeNdx];
 
-		testGroup->addChild(new MisalignedCubeTest(testCtx, de::toString(size.z()), "", size, format));
+		testGroup->addChild(new MisalignedCubeTest(testCtx, de::toString(size.z()), size, format));
 	}
 
 	return testGroup.release();
