@@ -26,12 +26,12 @@
 
 #include "tcuDefs.hpp"
 #include "tcuTestCase.hpp"
+#include "vktRenderPassGroupParams.hpp"
 
 namespace vkt
 {
 
-tcu::TestCaseGroup*	createRenderPassSubpassDependencyTests	(tcu::TestContext& testCtx);
-tcu::TestCaseGroup*	createRenderPass2SubpassDependencyTests	(tcu::TestContext& testCtx);
+tcu::TestCaseGroup* createRenderPassSubpassDependencyTests(tcu::TestContext& testCtx, const renderpass::SharedGroupParams groupParams);
 
 } // vkt
 

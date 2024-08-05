@@ -4,6 +4,8 @@
  *
  * Copyright (c) 2019 The Khronos Group Inc.
  * Copyright (c) 2019 Valve Corporation.
+ * Copyright (c) 2023 LunarG, Inc.
+ * Copyright (c) 2023 Nintendo
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -113,27 +115,30 @@ public:
 								CacheTestParam				(const PipelineConstructionType	pipelineConstructionType,
 															 const VkShaderStageFlags		shaders,
 															 deBool							noCache,
-															 deBool							delayedDestroy);
+															 deBool							delayedDestroy,
+															 deBool							zeroOutFeedbackCount = VK_FALSE);
 	virtual						~CacheTestParam				(void) = default;
 	virtual const std::string	generateTestName			(void)	const;
-	virtual const std::string	generateTestDescription		(void)	const;
 	PipelineConstructionType	getPipelineConstructionType	(void)	const	{ return m_pipelineConstructionType; }
 	VkShaderStageFlags			getShaderFlags				(void)	const	{ return m_shaders; }
 	deBool						isCacheDisabled				(void)	const	{ return m_noCache; }
 	deBool						isDelayedDestroy			(void)	const	{ return m_delayedDestroy; }
+	deBool						isZeroOutFeedbackCount		(void)	const	{ return m_zeroOutFeedbackCount; }
 
 protected:
 	PipelineConstructionType	m_pipelineConstructionType;
 	VkShaderStageFlags			m_shaders;
 	bool						m_noCache;
 	bool						m_delayedDestroy;
+	bool						m_zeroOutFeedbackCount;
 };
 
-CacheTestParam::CacheTestParam (const PipelineConstructionType pipelineConstructionType, const VkShaderStageFlags shaders, deBool noCache, deBool delayedDestroy)
+CacheTestParam::CacheTestParam (const PipelineConstructionType pipelineConstructionType, const VkShaderStageFlags shaders, deBool noCache, deBool delayedDestroy, deBool zeroOutFeedbackCount)
 	: m_pipelineConstructionType	(pipelineConstructionType)
 	, m_shaders						(shaders)
 	, m_noCache						(noCache)
 	, m_delayedDestroy				(delayedDestroy)
+	, m_zeroOutFeedbackCount		(zeroOutFeedbackCount)
 {
 }
 
@@ -141,19 +146,9 @@ const std::string CacheTestParam::generateTestName (void) const
 {
 	std::string cacheString [] = { "", "_no_cache" };
 	std::string delayedDestroyString [] = { "", "_delayed_destroy" };
+	std::string zeroOutFeedbackCoutString [] = { "", "_zero_out_feedback_cout" };
 
-	return getShaderFlagStr(m_shaders, false) + cacheString[m_noCache ? 1 : 0] + delayedDestroyString[m_delayedDestroy ? 1 : 0];
-}
-
-const std::string CacheTestParam::generateTestDescription (void) const
-{
-	std::string result("Get pipeline creation feedback with " + getShaderFlagStr(m_shaders, true));
-	if (m_noCache)
-		result += " with no cache";
-	if (m_delayedDestroy)
-		result += " with delayed destroy";
-
-	return result;
+	return getShaderFlagStr(m_shaders, false) + cacheString[m_noCache ? 1 : 0] + delayedDestroyString[m_delayedDestroy ? 1 : 0] + zeroOutFeedbackCoutString[m_zeroOutFeedbackCount ? 1 : 0];
 }
 
 template <class Test>
@@ -162,7 +157,6 @@ vkt::TestCase* newTestCase (tcu::TestContext&		testContext,
 {
 	return new Test(testContext,
 					testParam->generateTestName().c_str(),
-					testParam->generateTestDescription().c_str(),
 					testParam);
 }
 
@@ -172,9 +166,8 @@ class CacheTest : public vkt::TestCase
 public:
 							CacheTest(tcu::TestContext&		testContext,
 									  const std::string&		name,
-									  const std::string&		description,
 									  const CacheTestParam*	param)
-								: vkt::TestCase (testContext, name, description)
+								: vkt::TestCase (testContext, name)
 								, m_param (*param)
 								{ }
 	virtual				~CacheTest (void) { }
@@ -236,9 +229,8 @@ class GraphicsCacheTest : public CacheTest
 public:
 							GraphicsCacheTest	(tcu::TestContext&		testContext,
 												 const std::string&		name,
-												 const std::string&		description,
 												 const CacheTestParam*	param)
-								: CacheTest (testContext, name, description, param)
+								: CacheTest (testContext, name, param)
 								{ }
 	virtual					~GraphicsCacheTest	(void) { }
 	virtual void			initPrograms		(SourceCollections&	programCollection) const;
@@ -254,26 +246,30 @@ public:
 	virtual					~GraphicsCacheTestInstance	(void);
 protected:
 	void					preparePipelineWrapper		(GraphicsPipelineWrapper&		gpw,
-														 VkShaderModule					vertShaderModule,
-														 VkShaderModule					tescShaderModule,
-														 VkShaderModule					teseShaderModule,
-														 VkShaderModule					geomShaderModule,
-														 VkShaderModule					fragShaderModule,
+														 ShaderWrapper					vertShaderModule,
+														 ShaderWrapper					tescShaderModule,
+														 ShaderWrapper					teseShaderModule,
+														 ShaderWrapper					geomShaderModule,
+														 ShaderWrapper					fragShaderModule,
 														 VkPipelineCreationFeedbackEXT*	pipelineCreationFeedback,
+														 bool*							pipelineCreationIsHeavy,
 														 VkPipelineCreationFeedbackEXT*	pipelineStageCreationFeedbacks,
-														 VkPipeline						basePipelineHandle);
+														 VkPipeline						basePipelineHandle,
+														 VkBool32						zeroOutFeedbackCount);
 	virtual tcu::TestStatus verifyTestResult			(void);
+	void					clearFeedbacks				(void);
 
 protected:
 	const tcu::UVec2					m_renderSize;
 	const VkFormat						m_colorFormat;
 	const VkFormat						m_depthFormat;
-	Move<VkPipelineLayout>				m_pipelineLayout;
+	PipelineLayoutWrapper				m_pipelineLayout;
 
-	Move<VkRenderPass>					m_renderPass;
+	RenderPassWrapper					m_renderPass;
 
 	GraphicsPipelineWrapper				m_pipeline[PIPELINE_CACHE_NDX_COUNT];
 	VkPipelineCreationFeedbackEXT		m_pipelineCreationFeedback[VK_MAX_PIPELINE_PARTS * PIPELINE_CACHE_NDX_COUNT];
+	bool								m_pipelineCreationIsHeavy[VK_MAX_PIPELINE_PARTS * PIPELINE_CACHE_NDX_COUNT];
 	VkPipelineCreationFeedbackEXT		m_pipelineStageCreationFeedbacks[PIPELINE_CACHE_NDX_COUNT * VK_MAX_SHADER_STAGES];
 };
 
@@ -325,7 +321,6 @@ void GraphicsCacheTest::initPrograms (SourceCollections& programCollection) cons
 				"  for(int ndx=0; ndx<3; ndx++)\n"
 				"  {\n"
 				"    gl_Position = gl_in[ndx].gl_Position;\n"
-				"    gl_PointSize = gl_in[ndx].gl_PointSize;\n"
 				"    vtxColor    = in_vtxColor[ndx];\n"
 				"    EmitVertex();\n"
 				"  }\n"
@@ -349,7 +344,6 @@ void GraphicsCacheTest::initPrograms (SourceCollections& programCollection) cons
 				"  gl_TessLevelOuter[2] = 4.0;\n"
 				"  gl_TessLevelInner[0] = 4.0;\n"
 				"  gl_out[gl_InvocationID].gl_Position = gl_in[gl_InvocationID].gl_Position;\n"
-				"  gl_out[gl_InvocationID].gl_PointSize = gl_in[gl_InvocationID].gl_PointSize;\n"
 				"  vtxColor[gl_InvocationID] = color[gl_InvocationID];\n"
 				"}\n");
 	}
@@ -379,7 +373,6 @@ void GraphicsCacheTest::initPrograms (SourceCollections& programCollection) cons
 				"  pos.w = 1.0;\n"
 				"  color.w = 1.0;\n"
 				"  gl_Position = pos;\n"
-				"  gl_PointSize = gl_in[0].gl_PointSize;"
 				"  vtxColor = color;\n"
 				"}\n");
 	}
@@ -393,7 +386,7 @@ void GraphicsCacheTest::checkSupport (Context& context) const
 		(m_param.getShaderFlags() & VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT))
 		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_TESSELLATION_SHADER);
 
-	checkPipelineLibraryRequirements(context.getInstanceInterface(), context.getPhysicalDevice(), m_param.getPipelineConstructionType());
+	checkPipelineConstructionRequirements(context.getInstanceInterface(), context.getPhysicalDevice(), m_param.getPipelineConstructionType());
 }
 
 TestInstance* GraphicsCacheTest::createInstance (Context& context) const
@@ -409,16 +402,13 @@ GraphicsCacheTestInstance::GraphicsCacheTestInstance (Context&				context,
 	, m_depthFormat			(VK_FORMAT_D16_UNORM)
 	, m_pipeline
 	{
-		{ context.getDeviceInterface(), context.getDevice(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_ALLOW_DERIVATIVES_BIT },
-		{ context.getDeviceInterface(), context.getDevice(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_DERIVATIVE_BIT },
-		{ context.getDeviceInterface(), context.getDevice(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_ALLOW_DERIVATIVES_BIT },
+		{ context.getInstanceInterface(), context.getDeviceInterface(), context.getPhysicalDevice(), context.getDevice(), context.getDeviceExtensions(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_ALLOW_DERIVATIVES_BIT },
+		{ context.getInstanceInterface(), context.getDeviceInterface(), context.getPhysicalDevice(), context.getDevice(), context.getDeviceExtensions(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_DERIVATIVE_BIT },
+		{ context.getInstanceInterface(), context.getDeviceInterface(), context.getPhysicalDevice(), context.getDevice(), context.getDeviceExtensions(), param->getPipelineConstructionType(), VK_PIPELINE_CREATE_ALLOW_DERIVATIVES_BIT },
 	}
 {
 	const DeviceInterface&	vk				= m_context.getDeviceInterface();
 	const VkDevice			vkDevice		= m_context.getDevice();
-
-	deMemset(m_pipelineCreationFeedback, 0, sizeof(VkPipelineCreationFeedbackEXT) * VK_MAX_PIPELINE_PARTS * PIPELINE_CACHE_NDX_COUNT);
-	deMemset(m_pipelineStageCreationFeedbacks, 0, sizeof(VkPipelineCreationFeedbackEXT) * PIPELINE_CACHE_NDX_COUNT * VK_MAX_SHADER_STAGES);
 
 	// Create pipeline layout
 	{
@@ -433,54 +423,63 @@ GraphicsCacheTestInstance::GraphicsCacheTestInstance (Context&				context,
 			DE_NULL												// const VkPushConstantRange*		pPushConstantRanges;
 		};
 
-		m_pipelineLayout = createPipelineLayout(vk, vkDevice, &pipelineLayoutParams);
+		m_pipelineLayout = PipelineLayoutWrapper(m_param->getPipelineConstructionType(), vk, vkDevice, &pipelineLayoutParams);
 	}
 
 	// Create render pass
-	m_renderPass = makeRenderPass(vk, vkDevice, m_colorFormat, m_depthFormat);
+	m_renderPass = RenderPassWrapper(m_param->getPipelineConstructionType(), vk, vkDevice, m_colorFormat, m_depthFormat);
 
 	// Create shader modules
-	Move<VkShaderModule> vertShaderModule1	= createShaderModule(vk, vkDevice, context.getBinaryCollection().get("color_vert_1"), 0);
-	Move<VkShaderModule> vertShaderModule2	= createShaderModule(vk, vkDevice, context.getBinaryCollection().get("color_vert_2"), 0);
-	Move<VkShaderModule> fragShaderModule	= createShaderModule(vk, vkDevice, context.getBinaryCollection().get("color_frag"), 0);
-	Move<VkShaderModule> tescShaderModule;
-	Move<VkShaderModule> teseShaderModule;
-	Move<VkShaderModule> geomShaderModule;
+	ShaderWrapper vertShaderModule1	= ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("color_vert_1"), 0);
+	ShaderWrapper vertShaderModule2	= ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("color_vert_2"), 0);
+	ShaderWrapper fragShaderModule	= ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("color_frag"), 0);
+	ShaderWrapper tescShaderModule;
+	ShaderWrapper teseShaderModule;
+	ShaderWrapper geomShaderModule;
 
 	VkShaderStageFlags shaderFlags = m_param->getShaderFlags();
 	if (shaderFlags & VK_SHADER_STAGE_GEOMETRY_BIT)
-		geomShaderModule = createShaderModule(vk, vkDevice, context.getBinaryCollection().get("unused_geo"), 0);
+		geomShaderModule = ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("unused_geo"), 0);
 	if (shaderFlags & VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT)
-		tescShaderModule = createShaderModule(vk, vkDevice, context.getBinaryCollection().get("basic_tcs"), 0);
+		tescShaderModule = ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("basic_tcs"), 0);
 	if (shaderFlags & VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT)
-		teseShaderModule = createShaderModule(vk, vkDevice, context.getBinaryCollection().get("basic_tes"), 0);
+		teseShaderModule = ShaderWrapper(vk, vkDevice, context.getBinaryCollection().get("basic_tes"), 0);
 
 	for (deUint32 ndx = 0; ndx < PIPELINE_CACHE_NDX_COUNT; ndx++)
 	{
-		VkShaderModule vertShaderModule = (ndx == PIPELINE_CACHE_NDX_DERIVATIVE) ? *vertShaderModule2 : *vertShaderModule1;
+		ShaderWrapper vertShaderModule = (ndx == PIPELINE_CACHE_NDX_DERIVATIVE) ? vertShaderModule2 : vertShaderModule1;
 
 		if (ndx == PIPELINE_CACHE_NDX_CACHED && !param->isDelayedDestroy())
 		{
 			// Destroy the NO_CACHE pipeline to check that the cached one really hits cache,
 			// except for the case where we're testing cache hit of a pipeline still active.
-			m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].destroyPipeline();
+			if (m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].wasBuild())
+				m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].destroyPipeline();
 		}
 
-		preparePipelineWrapper(m_pipeline[ndx], vertShaderModule, *tescShaderModule, *teseShaderModule, *geomShaderModule, *fragShaderModule,
+		clearFeedbacks();
+
+		VkPipeline basePipeline = (ndx == PIPELINE_CACHE_NDX_DERIVATIVE && m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].wasBuild()) ? m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].getPipeline() : DE_NULL;
+
+		preparePipelineWrapper(m_pipeline[ndx], vertShaderModule, tescShaderModule, teseShaderModule, geomShaderModule, fragShaderModule,
 							   &m_pipelineCreationFeedback[VK_MAX_PIPELINE_PARTS * ndx],
+							   &m_pipelineCreationIsHeavy[VK_MAX_PIPELINE_PARTS * ndx],
 							   &m_pipelineStageCreationFeedbacks[VK_MAX_SHADER_STAGES * ndx],
-							   ndx == PIPELINE_CACHE_NDX_DERIVATIVE ? m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].getPipeline() : DE_NULL);
+							   basePipeline,
+							   param->isZeroOutFeedbackCount());
 
 		if (ndx != PIPELINE_CACHE_NDX_NO_CACHE)
 		{
 			// Destroy the pipeline as soon as it is created, except the NO_CACHE because
 			// it is needed as a base pipeline for the derivative case.
-			m_pipeline[ndx].destroyPipeline();
+			if (m_pipeline[ndx].wasBuild())
+				m_pipeline[ndx].destroyPipeline();
 
 			if (ndx == PIPELINE_CACHE_NDX_CACHED && param->isDelayedDestroy())
 			{
 				// Destroy the pipeline we didn't destroy earlier for the isDelayedDestroy case.
-				m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].destroyPipeline();
+				if (m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].wasBuild())
+					m_pipeline[PIPELINE_CACHE_NDX_NO_CACHE].destroyPipeline();
 			}
 		}
 	}
@@ -491,14 +490,16 @@ GraphicsCacheTestInstance::~GraphicsCacheTestInstance (void)
 }
 
 void GraphicsCacheTestInstance::preparePipelineWrapper (GraphicsPipelineWrapper&		gpw,
-														VkShaderModule					vertShaderModule,
-														VkShaderModule					tescShaderModule,
-														VkShaderModule					teseShaderModule,
-														VkShaderModule					geomShaderModule,
-														VkShaderModule					fragShaderModule,
+														ShaderWrapper					vertShaderModule,
+														ShaderWrapper					tescShaderModule,
+														ShaderWrapper					teseShaderModule,
+														ShaderWrapper					geomShaderModule,
+														ShaderWrapper					fragShaderModule,
 														VkPipelineCreationFeedbackEXT*	pipelineCreationFeedback,
+														bool*							pipelineCreationIsHeavy,
 														VkPipelineCreationFeedbackEXT*	pipelineStageCreationFeedbacks,
-														VkPipeline						basePipelineHandle)
+														VkPipeline						basePipelineHandle,
+														VkBool32						zeroOutFeedbackCount)
 {
 	const VkVertexInputBindingDescription vertexInputBindingDescription
 	{
@@ -598,43 +599,55 @@ void GraphicsCacheTestInstance::preparePipelineWrapper (GraphicsPipelineWrapper&
 		1.0f,														// float									maxDepthBounds;
 	};
 
-	VkPipelineCreationFeedbackCreateInfoEXT pipelineCreationFeedbackCreateInfo[VK_MAX_PIPELINE_PARTS];
+	VkPipelineCreationFeedbackCreateInfoEXT		pipelineCreationFeedbackCreateInfo[VK_MAX_PIPELINE_PARTS];
+	PipelineCreationFeedbackCreateInfoWrapper	pipelineCreationFeedbackWrapper[VK_MAX_PIPELINE_PARTS];
 	for (deUint32 i = 0u ; i < VK_MAX_PIPELINE_PARTS ; ++i)
 	{
 		pipelineCreationFeedbackCreateInfo[i] = initVulkanStructure();
 		pipelineCreationFeedbackCreateInfo[i].pPipelineCreationFeedback = &pipelineCreationFeedback[i];
+		pipelineCreationFeedbackWrapper[i].ptr = &pipelineCreationFeedbackCreateInfo[i];
+
+		pipelineCreationIsHeavy[i] = false;
 	}
 
-	deUint32 geometryStages = 1u + (geomShaderModule != DE_NULL) + (tescShaderModule != DE_NULL) + (teseShaderModule != DE_NULL);
+	deUint32 geometryStages = 1u + (geomShaderModule.isSet()) + (tescShaderModule.isSet()) + (teseShaderModule.isSet());
 	if (m_param->getPipelineConstructionType() == PIPELINE_CONSTRUCTION_TYPE_MONOLITHIC)
 	{
-		pipelineCreationFeedbackCreateInfo[4].pipelineStageCreationFeedbackCount	= 1u + geometryStages;
+		pipelineCreationFeedbackCreateInfo[4].pipelineStageCreationFeedbackCount	= zeroOutFeedbackCount ? 0u : (1u + geometryStages);
 		pipelineCreationFeedbackCreateInfo[4].pPipelineStageCreationFeedbacks		= pipelineStageCreationFeedbacks;
+
+		pipelineCreationIsHeavy[4] = true;
 	}
 	else
 	{
 		// setup proper stages count for CreationFeedback structures
 		// that will be passed to pre-rasterization and fragment shader states
-		pipelineCreationFeedbackCreateInfo[1].pipelineStageCreationFeedbackCount	= geometryStages;
+		pipelineCreationFeedbackCreateInfo[1].pipelineStageCreationFeedbackCount	= zeroOutFeedbackCount ? 0u : geometryStages;
 		pipelineCreationFeedbackCreateInfo[1].pPipelineStageCreationFeedbacks		= pipelineStageCreationFeedbacks;
-		pipelineCreationFeedbackCreateInfo[2].pipelineStageCreationFeedbackCount	= 1u;
+		pipelineCreationFeedbackCreateInfo[2].pipelineStageCreationFeedbackCount	= zeroOutFeedbackCount ? 0u : 1u;
 		pipelineCreationFeedbackCreateInfo[2].pPipelineStageCreationFeedbacks		= pipelineStageCreationFeedbacks + geometryStages;
+
+		pipelineCreationIsHeavy[1] = true;
+		pipelineCreationIsHeavy[2] = true;
 
 		if (m_param->getPipelineConstructionType() == PIPELINE_CONSTRUCTION_TYPE_LINK_TIME_OPTIMIZED_LIBRARY)
 		{
-			pipelineCreationFeedbackCreateInfo[4].pipelineStageCreationFeedbackCount	= 1u + geometryStages;
-			pipelineCreationFeedbackCreateInfo[4].pPipelineStageCreationFeedbacks		= pipelineStageCreationFeedbacks;
+			pipelineCreationIsHeavy[4] = true;
 		}
 	}
 
-	gpw.setDefaultTopology((tescShaderModule == DE_NULL) ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST : VK_PRIMITIVE_TOPOLOGY_PATCH_LIST)
+	// pipelineCreationIsHeavy element 0 and 3 intentionally left false,
+	// because these relate to vertex input and fragment output stages, which may be
+	// created in nearly zero time.
+
+	gpw.setDefaultTopology((!tescShaderModule.isSet()) ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST : VK_PRIMITIVE_TOPOLOGY_PATCH_LIST)
 	   .setDefaultRasterizationState()
 	   .setDefaultMultisampleState()
-	   .setupVertexInputStete(&vertexInputStateParams, DE_NULL, *m_cache, &pipelineCreationFeedbackCreateInfo[0])
+	   .setupVertexInputState(&vertexInputStateParams, DE_NULL, *m_cache, pipelineCreationFeedbackWrapper[0])
 	   .setupPreRasterizationShaderState(
 			viewport,
 			scissor,
-			*m_pipelineLayout,
+			m_pipelineLayout,
 			*m_renderPass,
 			0u,
 			vertShaderModule,
@@ -643,23 +656,23 @@ void GraphicsCacheTestInstance::preparePipelineWrapper (GraphicsPipelineWrapper&
 			teseShaderModule,
 			geomShaderModule,
 			DE_NULL,
-			DE_NULL,
+			nullptr,
+			nullptr,
 			*m_cache,
-			&pipelineCreationFeedbackCreateInfo[1])
+			pipelineCreationFeedbackWrapper[1])
 	   .setupFragmentShaderState(
-			*m_pipelineLayout,
+			m_pipelineLayout,
 			*m_renderPass,
 			0u,
 			fragShaderModule,
 			&depthStencilStateParams,
 			DE_NULL,
 			DE_NULL,
-			DE_NULL,
 			*m_cache,
-			&pipelineCreationFeedbackCreateInfo[2])
-	   .setupFragmentOutputState(*m_renderPass, 0u, &colorBlendStateParams, DE_NULL, *m_cache, &pipelineCreationFeedbackCreateInfo[3])
-	   .setMonolithicPipelineLayout(*m_pipelineLayout)
-	   .buildPipeline(*m_cache, basePipelineHandle, basePipelineHandle != DE_NULL ? -1 : 0, &pipelineCreationFeedbackCreateInfo[4]);
+			pipelineCreationFeedbackWrapper[2])
+	   .setupFragmentOutputState(*m_renderPass, 0u, &colorBlendStateParams, DE_NULL, *m_cache, pipelineCreationFeedbackWrapper[3])
+	   .setMonolithicPipelineLayout(m_pipelineLayout)
+	   .buildPipeline(*m_cache, basePipelineHandle, basePipelineHandle != DE_NULL ? -1 : 0, pipelineCreationFeedbackWrapper[4]);
 }
 
 tcu::TestStatus GraphicsCacheTestInstance::verifyTestResult (void)
@@ -668,6 +681,7 @@ tcu::TestStatus GraphicsCacheTestInstance::verifyTestResult (void)
 	bool			durationZeroWarning		= DE_FALSE;
 	bool			cachedPipelineWarning	= DE_FALSE;
 	bool			isMonolithic			= m_param->getPipelineConstructionType() == PIPELINE_CONSTRUCTION_TYPE_MONOLITHIC;
+	bool			isZeroOutFeedbackCout	= m_param->isZeroOutFeedbackCount();
 	deUint32		finalPipelineIndex		= deUint32(VK_MAX_PIPELINE_PARTS) - 1u;
 	deUint32		start					= isMonolithic ? finalPipelineIndex : 0u;
 	deUint32		step					= start + 1u;
@@ -678,56 +692,76 @@ tcu::TestStatus GraphicsCacheTestInstance::verifyTestResult (void)
 		deUint32		pipelineCacheNdx		= creationFeedbackNdx / deUint32(VK_MAX_PIPELINE_PARTS);
 		auto			creationFeedbackFlags	= m_pipelineCreationFeedback[creationFeedbackNdx].flags;
 		std::string		caseString				= getCaseStr(pipelineCacheNdx);
+		deUint32		pipelinePartIndex	= creationFeedbackNdx % deUint32(VK_MAX_PIPELINE_PARTS);
 
 		std::ostringstream message;
 		message << caseString;
-
 		// Check first that the no cached pipeline was missed in the pipeline cache
+
+		// According to the spec:
+		// "An implementation should write pipeline creation feedback to pPipelineCreationFeedback and
+		//	may write pipeline stage creation feedback to pPipelineStageCreationFeedbacks."
 		if (!(creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT))
 		{
-			message << ": invalid data";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (m_param->isCacheDisabled() && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
-		{
-			message << ": feedback indicates pipeline hit cache when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (pipelineCacheNdx == PIPELINE_CACHE_NDX_NO_CACHE && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
-		{
-			message << ": hit the cache when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (pipelineCacheNdx != PIPELINE_CACHE_NDX_DERIVATIVE && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT)
-		{
-			message << ": feedback indicates base pipeline acceleration when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		deUint32 pipelinePartIndex = creationFeedbackNdx % deUint32(VK_MAX_PIPELINE_PARTS);
-		if (pipelineCacheNdx == PIPELINE_CACHE_NDX_CACHED && !m_param->isCacheDisabled() && (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT) == 0)
-		{
-			// For graphics pipeline library cache is only hit for the pre_rasterization and fragment_shader stages
-			if (isMonolithic || (pipelinePartIndex == 1u) || (pipelinePartIndex == 2u))
+			// According to the spec:
+			// "If the VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT is not set in flags, an implementation
+			//	must not set any other bits in flags, and all other VkPipelineCreationFeedbackEXT data members are undefined."
+			if (m_pipelineCreationFeedback[creationFeedbackNdx].flags)
 			{
-				message << "\nWarning: Cached pipeline case did not hit the cache";
-				cachedPipelineWarning = DE_TRUE;
+				std::ostringstream			errorMsg;
+				errorMsg << ": Creation feedback is not valid but there are other flags written";
+				return tcu::TestStatus::fail(errorMsg.str());
 			}
+			message << "\t\t Pipeline Creation Feedback data is not valid\n";
 		}
-
-		if (m_pipelineCreationFeedback[creationFeedbackNdx].duration == 0)
+		else
 		{
-			message << "\nWarning: Pipeline creation feedback reports duration spent creating a pipeline was zero nanoseconds\n";
-			durationZeroWarning = DE_TRUE;
-		}
+			if (m_param->isCacheDisabled() && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
+			{
+				message << ": feedback indicates pipeline hit cache when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
 
-		message << "\n";
-		message << "\t\t Hit cache ? \t\t\t"				<< (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT ? "yes" : "no")	<< "\n";
-		message << "\t\t Base Pipeline Acceleration ? \t"	<< (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT ?	 "yes" : "no")		<< "\n";
-		message << "\t\t Duration (ns): \t\t"				<< m_pipelineCreationFeedback[creationFeedbackNdx].duration																							<< "\n";
+			if (pipelineCacheNdx == PIPELINE_CACHE_NDX_NO_CACHE && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
+			{
+				message << ": hit the cache when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
+
+			if (pipelineCacheNdx != PIPELINE_CACHE_NDX_DERIVATIVE && creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT)
+			{
+				message << ": feedback indicates base pipeline acceleration when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
+
+			if (pipelineCacheNdx == PIPELINE_CACHE_NDX_CACHED && !m_param->isCacheDisabled() && (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT) == 0)
+			{
+				// For graphics pipeline library cache is only hit for the pre_rasterization and fragment_shader stages
+				if (isMonolithic || (pipelinePartIndex == 1u) || (pipelinePartIndex == 2u))
+				{
+					message << "\nWarning: Cached pipeline case did not hit the cache";
+					cachedPipelineWarning = DE_TRUE;
+				}
+			}
+
+			if (m_pipelineCreationFeedback[creationFeedbackNdx].duration == 0)
+			{
+				if (m_pipelineCreationIsHeavy[creationFeedbackNdx])
+				{
+					// Emit warnings only for pipelines, that are expected to have large creation times.
+					// Pipelines containing only vertex input or fragment output stages may be created in
+					// time duration less than the timer precision available on given platform.
+
+					message << "\nWarning: Pipeline creation feedback reports duration spent creating a pipeline was zero nanoseconds\n";
+					durationZeroWarning = DE_TRUE;
+				}
+			}
+
+			message << "\n";
+			message << "\t\t Hit cache ? \t\t\t"				<< (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT ? "yes" : "no")	<< "\n";
+			message << "\t\t Base Pipeline Acceleration ? \t"	<< (creationFeedbackFlags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT ?	 "yes" : "no")		<< "\n";
+			message << "\t\t Duration (ns): \t\t"				<< m_pipelineCreationFeedback[creationFeedbackNdx].duration																							<< "\n";
+		}
 
 		// dont repeat checking shader feedback for pipeline parts - just check all shaders when checkin final pipelines
 		if (pipelinePartIndex == finalPipelineIndex)
@@ -741,8 +775,21 @@ tcu::TestStatus GraphicsCacheTestInstance::verifyTestResult (void)
 				const deUint32 index = VK_MAX_SHADER_STAGES * pipelineCacheNdx + shader;
 				message << "\t" <<(shader + 1) << " shader stage\n";
 
+				// According to the spec:
+				// "An implementation should write pipeline creation feedback to pPipelineCreationFeedback and
+				//      may write pipeline stage creation feedback to pPipelineStageCreationFeedbacks."
+				if (m_pipelineStageCreationFeedbacks[index].flags & isZeroOutFeedbackCout)
+				{
+					std::ostringstream			errorMsg;
+					errorMsg << caseString << ": feedback indicates pipeline " << (shader + 1) << " shader stage feedback was generated despite setting feedback count to zero";
+					return tcu::TestStatus::fail(errorMsg.str());
+				}
+
 				if (!(m_pipelineStageCreationFeedbacks[index].flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT))
 				{
+					// According to the spec:
+					// "If the VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT is not set in flags, an implementation
+					//      must not set any other bits in flags, and all other VkPipelineCreationFeedbackEXT data members are undefined."
 					if (m_pipelineStageCreationFeedbacks[index].flags)
 					{
 						std::ostringstream			errorMsg;
@@ -790,14 +837,19 @@ tcu::TestStatus GraphicsCacheTestInstance::verifyTestResult (void)
 	return tcu::TestStatus::pass("Pass");
 }
 
+void GraphicsCacheTestInstance::clearFeedbacks(void)
+{
+	deMemset(m_pipelineCreationFeedback, 0, sizeof(VkPipelineCreationFeedbackEXT) * VK_MAX_PIPELINE_PARTS * PIPELINE_CACHE_NDX_COUNT);
+	deMemset(m_pipelineStageCreationFeedbacks, 0, sizeof(VkPipelineCreationFeedbackEXT) * PIPELINE_CACHE_NDX_COUNT * VK_MAX_SHADER_STAGES);
+}
+
 class ComputeCacheTest : public CacheTest
 {
 public:
 							ComputeCacheTest		(tcu::TestContext&		testContext,
 													 const std::string&		name,
-													 const std::string&		description,
 													 const CacheTestParam*	param)
-								: CacheTest		(testContext, name, description, param)
+								: CacheTest		(testContext, name, param)
 								{ }
 	virtual					~ComputeCacheTest	(void) { }
 	virtual void			initPrograms			(SourceCollections&	programCollection) const;
@@ -911,8 +963,9 @@ void ComputeCacheTestInstance::buildShader (deUint32 ndx)
 
 void ComputeCacheTestInstance::buildPipeline (const CacheTestParam*	param, deUint32 ndx)
 {
-	const DeviceInterface&	vk				 = m_context.getDeviceInterface();
-	const VkDevice			vkDevice		 = m_context.getDevice();
+	const DeviceInterface&	vk					 = m_context.getDeviceInterface();
+	const VkDevice			vkDevice			 = m_context.getDevice();
+	const VkBool32			zeroOutFeedbackCount = param->isZeroOutFeedbackCount();
 
 	deMemset(&m_pipelineCreationFeedback[ndx], 0, sizeof(VkPipelineCreationFeedbackEXT));
 	deMemset(&m_pipelineStageCreationFeedback[ndx], 0, sizeof(VkPipelineCreationFeedbackEXT));
@@ -922,7 +975,7 @@ void ComputeCacheTestInstance::buildPipeline (const CacheTestParam*	param, deUin
 		VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO_EXT,	// VkStructureType					sType;
 		DE_NULL,														// const void *						pNext;
 		&m_pipelineCreationFeedback[ndx],								// VkPipelineCreationFeedbackEXT*	pPipelineCreationFeedback;
-		1u,																// deUint32							pipelineStageCreationFeedbackCount;
+		zeroOutFeedbackCount ? 0u : 1u,									// deUint32							pipelineStageCreationFeedbackCount;
 		&m_pipelineStageCreationFeedback[ndx]							// VkPipelineCreationFeedbackEXT*	pPipelineStageCreationFeedbacks;
 	};
 
@@ -1029,52 +1082,65 @@ tcu::TestStatus ComputeCacheTestInstance::verifyTestResult (void)
 		// VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT is set in pPipelineCreationFeedback."
 		//
 		// Check first that the no cached pipeline was missed in the pipeline cache
-		if (!(m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT))
-		{
-			message << ": invalid data";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (m_param->isCacheDisabled() && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
-		{
-			message << ": feedback indicates pipeline hit cache when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (ndx == PIPELINE_CACHE_NDX_NO_CACHE && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
-		{
-			message << ": hit the cache when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (!(ndx == PIPELINE_CACHE_NDX_DERIVATIVE && !m_param->isCacheDisabled()) && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT)
-		{
-			message << ": feedback indicates base pipeline acceleration when it shouldn't";
-			return tcu::TestStatus::fail(message.str());
-		}
-
-		if (ndx == PIPELINE_CACHE_NDX_CACHED && !m_param->isCacheDisabled() && (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT) == 0)
-		{
-			message << "\nWarning: Cached pipeline case did not hit the cache";
-			cachedPipelineWarning = DE_TRUE;
-		}
-
-		if (m_pipelineCreationFeedback[ndx].duration == 0)
-		{
-			message << "\nWarning: Pipeline creation feedback reports duration spent creating a pipeline was zero nanoseconds\n";
-			durationZeroWarning = DE_TRUE;
-		}
-
-		message << "\n";
-
-		message << "\t\t Hit cache ? \t\t\t"				<< (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT ? "yes" : "no")	<< "\n";
-		message << "\t\t Base Pipeline Acceleration ? \t"	<< (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT ? "yes" : "no")		<< "\n";
-		message << "\t\t Duration (ns): \t\t"				<< m_pipelineCreationFeedback[ndx].duration																						<< "\n";
-
-		message << "\t Compute Stage\n";
 
 		// According to the spec:
-		//
+		// "An implementation should write pipeline creation feedback to pPipelineCreationFeedback and
+		//	may write pipeline stage creation feedback to pPipelineStageCreationFeedbacks."
+		if (!(m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT))
+		{
+			// According to the spec:
+			// "If the VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT is not set in flags, an implementation
+			//	must not set any other bits in flags, and all other VkPipelineCreationFeedbackEXT data members are undefined."
+			if (m_pipelineCreationFeedback[ndx].flags)
+			{
+				std::ostringstream			errorMsg;
+				errorMsg << ": Creation feedback is not valid but there are other flags written";
+				return tcu::TestStatus::fail(errorMsg.str());
+			}
+			message << "\t\t Pipeline Creation Feedback data is not valid\n";
+		}
+		else
+		{
+			if (m_param->isCacheDisabled() && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
+			{
+				message << ": feedback indicates pipeline hit cache when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
+
+			if (ndx == PIPELINE_CACHE_NDX_NO_CACHE && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT)
+			{
+				message << ": hit the cache when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
+
+			if (!(ndx == PIPELINE_CACHE_NDX_DERIVATIVE && !m_param->isCacheDisabled()) && m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT)
+			{
+				message << ": feedback indicates base pipeline acceleration when it shouldn't";
+				return tcu::TestStatus::fail(message.str());
+			}
+
+			if (ndx == PIPELINE_CACHE_NDX_CACHED && !m_param->isCacheDisabled() && (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT) == 0)
+			{
+				message << "\nWarning: Cached pipeline case did not hit the cache";
+				cachedPipelineWarning = DE_TRUE;
+			}
+
+			if (m_pipelineCreationFeedback[ndx].duration == 0)
+			{
+				message << "\nWarning: Pipeline creation feedback reports duration spent creating a pipeline was zero nanoseconds\n";
+				durationZeroWarning = DE_TRUE;
+			}
+
+			message << "\n";
+
+			message << "\t\t Hit cache ? \t\t\t"				<< (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT_EXT ? "yes" : "no")	<< "\n";
+			message << "\t\t Base Pipeline Acceleration ? \t"	<< (m_pipelineCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_BASE_PIPELINE_ACCELERATION_BIT_EXT ? "yes" : "no")		<< "\n";
+			message << "\t\t Duration (ns): \t\t"				<< m_pipelineCreationFeedback[ndx].duration																						<< "\n";
+
+			message << "\t Compute Stage\n";
+		}
+
+		// According to the spec:
 		// "An implementation should write pipeline creation feedback to pPipelineCreationFeedback and
 		//	may write pipeline stage creation feedback to pPipelineStageCreationFeedbacks."
 		if (!(m_pipelineStageCreationFeedback[ndx].flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT_EXT))
@@ -1132,11 +1198,11 @@ tcu::TestStatus ComputeCacheTestInstance::verifyTestResult (void)
 
 tcu::TestCaseGroup* createCreationFeedbackTests (tcu::TestContext& testCtx, PipelineConstructionType pipelineConstructionType)
 {
-	de::MovePtr<tcu::TestCaseGroup> cacheTests (new tcu::TestCaseGroup(testCtx, "creation_feedback", "pipeline creation feedback tests"));
+	de::MovePtr<tcu::TestCaseGroup> cacheTests (new tcu::TestCaseGroup(testCtx, "creation_feedback"));
 
-	// Graphics Pipeline Tests
+	// Test pipeline creation feedback with graphics pipeline.
 	{
-		de::MovePtr<tcu::TestCaseGroup> graphicsTests (new tcu::TestCaseGroup(testCtx, "graphics_tests", "Test pipeline creation feedback with graphics pipeline."));
+		de::MovePtr<tcu::TestCaseGroup> graphicsTests (new tcu::TestCaseGroup(testCtx, "graphics_tests"));
 
 		const VkShaderStageFlags vertFragStages		= VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 		const VkShaderStageFlags vertGeomFragStages	= vertFragStages | VK_SHADER_STAGE_GEOMETRY_BIT;
@@ -1148,6 +1214,7 @@ tcu::TestCaseGroup* createCreationFeedbackTests (tcu::TestContext& testCtx, Pipe
 			{ pipelineConstructionType, vertGeomFragStages,	DE_FALSE, DE_FALSE },
 			{ pipelineConstructionType, vertTessFragStages,	DE_FALSE, DE_FALSE },
 			{ pipelineConstructionType, vertFragStages,		DE_TRUE,  DE_FALSE },
+			{ pipelineConstructionType, vertFragStages,		DE_TRUE,  DE_FALSE, DE_TRUE },
 			{ pipelineConstructionType, vertGeomFragStages,	DE_TRUE,  DE_FALSE },
 			{ pipelineConstructionType, vertTessFragStages,	DE_TRUE,  DE_FALSE },
 			{ pipelineConstructionType, vertFragStages,		DE_FALSE, DE_TRUE },
@@ -1164,7 +1231,7 @@ tcu::TestCaseGroup* createCreationFeedbackTests (tcu::TestContext& testCtx, Pipe
 	// Compute Pipeline Tests - don't repeat those tests for graphics pipeline library
 	if (pipelineConstructionType == PIPELINE_CONSTRUCTION_TYPE_MONOLITHIC)
 	{
-		de::MovePtr<tcu::TestCaseGroup> computeTests (new tcu::TestCaseGroup(testCtx, "compute_tests", "Test pipeline creation feedback with compute pipeline."));
+		de::MovePtr<tcu::TestCaseGroup> computeTests (new tcu::TestCaseGroup(testCtx, "compute_tests"));
 
 		const std::vector<CacheTestParam> testParams
 		{

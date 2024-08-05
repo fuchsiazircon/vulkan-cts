@@ -120,6 +120,8 @@ vector<const char*> getRequiredInstanceExtensions (vk::wsi::Type wsiType)
 	vector<const char*> extensions;
 	extensions.push_back("VK_KHR_surface");
 	extensions.push_back(getExtensionName(wsiType));
+	if (isDisplaySurface(wsiType))
+		extensions.push_back("VK_KHR_display");
 	return extensions;
 }
 
@@ -189,10 +191,31 @@ vk::Move<vk::VkDevice> createDeviceWithWsi (const vk::PlatformInterface&				vkp,
 		extensions.push_back(ext);
 
 	deMemset(&features, 0, sizeof(features));
+
+	vk::VkPhysicalDeviceFeatures2		physicalDeviceFeatures2 { vk::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, DE_NULL, features };
+
+	vk::VkPhysicalDevicePresentIdFeaturesKHR presentIdFeatures = { vk::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, DE_NULL, DE_TRUE };
+	vk::VkPhysicalDevicePresentWaitFeaturesKHR presentWaitFeatures = { vk::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR, DE_NULL, DE_TRUE };
+
+	void* pNext = DE_NULL;
+	for (size_t i = 0; i < extraExtensions.size(); ++i) {
+		if (strcmp(extraExtensions[i], "VK_KHR_present_id") == 0)
+		{
+			presentIdFeatures.pNext = pNext;
+			pNext = &presentIdFeatures;
+		}
+		else if (strcmp(extraExtensions[i], "VK_KHR_present_wait") == 0)
+		{
+			presentWaitFeatures.pNext = pNext;
+			pNext = &presentWaitFeatures;
+		}
+	}
+	physicalDeviceFeatures2.pNext = pNext;
+
 	const vk::VkDeviceCreateInfo		deviceParams	=
 	{
 		vk::VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
-		nullptr,
+		pNext ? &physicalDeviceFeatures2 : DE_NULL,
 		(vk::VkDeviceCreateFlags)0,
 		DE_LENGTH_OF_ARRAY(queueInfos),
 		&queueInfos[0],
@@ -200,7 +223,7 @@ vk::Move<vk::VkDevice> createDeviceWithWsi (const vk::PlatformInterface&				vkp,
 		nullptr,									// ppEnabledLayerNames
 		static_cast<deUint32>(extensions.size()),	// enabledExtensionCount
 		extensions.data(),							// ppEnabledExtensionNames
-		&features
+		pNext ? DE_NULL : &features
 	};
 
 	return createCustomDevice(validationEnabled, vkp, instance, vki, physicalDevice, &deviceParams, pAllocator);
@@ -230,7 +253,7 @@ struct DeviceHelper
 												 queueFamilyIndex,
 												 context.getTestContext().getCommandLine().isValidationEnabled(),
 												 pAllocator))
-		, vkd				(context.getPlatformInterface(), instance, *device)
+		, vkd				(context.getPlatformInterface(), instance, *device, context.getUsedApiVersion(), context.getTestContext().getCommandLine())
 		, queue				(getDeviceQueue(vkd, *device, queueFamilyIndex, 0))
 	{
 	}
@@ -370,7 +393,7 @@ tcu::TestStatus PresentIdWaitInstance::iterate (void)
 	const tcu::UVec2						desiredSize					(256, 256);
 	const InstanceHelper					instHelper					(m_context, m_wsiType);
 	const NativeObjects						native						(m_context, instHelper.supportedExtensions, m_wsiType, 1u, tcu::just(desiredSize));
-	const vk::Unique<vk::VkSurfaceKHR>		surface						(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow()));
+	const vk::Unique<vk::VkSurfaceKHR>		surface						(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow(), m_context.getTestContext().getCommandLine()));
 	const DeviceHelper						devHelper					(m_context, instHelper.vki, instHelper.instance, vector<vk::VkSurfaceKHR>(1u, surface.get()), getRequiredDeviceExts());
 	const vk::DeviceInterface&				vkd							= devHelper.vkd;
 	const vk::VkDevice						device						= *devHelper.device;
@@ -886,11 +909,15 @@ struct DualIdAndWait
 
 tcu::TestStatus PresentWaitDualInstance::iterate (void)
 {
+	const vk::wsi::PlatformProperties& platformProperties = getPlatformProperties(m_wsiType);
+	if (2 > platformProperties.maxWindowsPerDisplay)
+		TCU_THROW(NotSupportedError, "Creating 2 windows not supported");
+
 	const tcu::UVec2						desiredSize					(256, 256);
 	const InstanceHelper					instHelper					(m_context, m_wsiType);
 	const NativeObjects						native						(m_context, instHelper.supportedExtensions, m_wsiType, 2u, tcu::just(desiredSize));
-	const vk::Unique<vk::VkSurfaceKHR>		surface1					(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow(0)));
-	const vk::Unique<vk::VkSurfaceKHR>		surface2					(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow(1)));
+	const vk::Unique<vk::VkSurfaceKHR>		surface1					(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow(0), m_context.getTestContext().getCommandLine()));
+	const vk::Unique<vk::VkSurfaceKHR>		surface2					(createSurface(instHelper.vki, instHelper.instance, m_wsiType, native.getDisplay(), native.getWindow(1), m_context.getTestContext().getCommandLine()));
 	const DeviceHelper						devHelper					(m_context, instHelper.vki, instHelper.instance, vector<vk::VkSurfaceKHR>{surface1.get(), surface2.get()}, getRequiredDeviceExts());
 	const vk::DeviceInterface&				vkd							= devHelper.vkd;
 	const vk::VkDevice						device						= *devHelper.device;
@@ -1010,7 +1037,7 @@ template <class T>	// T is the test instance class.
 class PresentIdWaitCase : public TestCase
 {
 public:
-							PresentIdWaitCase	(vk::wsi::Type wsiType, tcu::TestContext& ctx, const std::string& name, const std::string& description);
+							PresentIdWaitCase	(vk::wsi::Type wsiType, tcu::TestContext& ctx, const std::string& name);
 	virtual					~PresentIdWaitCase	(void) {}
 	virtual void			initPrograms		(vk::SourceCollections& programCollection) const;
 	virtual TestInstance*	createInstance		(Context& context) const;
@@ -1021,8 +1048,8 @@ protected:
 };
 
 template <class T>
-PresentIdWaitCase<T>::PresentIdWaitCase (vk::wsi::Type wsiType, tcu::TestContext& ctx, const std::string& name, const std::string& description)
-	: TestCase(ctx, name, description), m_wsiType(wsiType)
+PresentIdWaitCase<T>::PresentIdWaitCase (vk::wsi::Type wsiType, tcu::TestContext& ctx, const std::string& name)
+	: TestCase(ctx, name), m_wsiType(wsiType)
 {
 }
 
@@ -1061,34 +1088,45 @@ void PresentIdWaitCase<T>::checkSupport (Context& context) const
 
 	for (const auto& ext : checkedDeviceExts)
 	{
-		if (!vk::isExtensionSupported(supportedDeviceExts, vk::RequiredExtension(ext)))
+		if (!context.isDeviceFunctionalitySupported(ext))
 			TCU_THROW(NotSupportedError, ext + string(" is not supported"));
 	}
 }
 
 void createPresentIdTests (tcu::TestCaseGroup* testGroup, vk::wsi::Type wsiType)
 {
-	testGroup->addChild(new PresentIdWaitCase<PresentIdZeroInstance>		(wsiType, testGroup->getTestContext(), "zero",			"Use present id zero"));
-	testGroup->addChild(new PresentIdWaitCase<PresentIdIncreasingInstance>	(wsiType, testGroup->getTestContext(), "increasing",	"Use increasing present ids"));
-	testGroup->addChild(new PresentIdWaitCase<PresentIdInterleavedInstance>	(wsiType, testGroup->getTestContext(), "interleaved",	"Use increasing present ids interleaved with no ids"));
+	// Use present id zero
+	testGroup->addChild(new PresentIdWaitCase<PresentIdZeroInstance>		(wsiType, testGroup->getTestContext(), "zero"));
+	// Use increasing present ids
+	testGroup->addChild(new PresentIdWaitCase<PresentIdIncreasingInstance>	(wsiType, testGroup->getTestContext(), "increasing"));
+	// Use increasing present ids interleaved with no ids
+	testGroup->addChild(new PresentIdWaitCase<PresentIdInterleavedInstance>	(wsiType, testGroup->getTestContext(), "interleaved"));
 }
 
 void createPresentWaitTests (tcu::TestCaseGroup* testGroup, vk::wsi::Type wsiType)
 {
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitSingleFrameInstance>	(wsiType, testGroup->getTestContext(), "single_no_timeout",	"Present single frame with no expected timeout"));
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitPastFrameInstance>		(wsiType, testGroup->getTestContext(), "past_no_timeout",	"Wait for past frame with no expected timeout"));
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitNoFramesInstance>		(wsiType, testGroup->getTestContext(), "no_frames",			"Expect timeout before submitting any frame"));
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitNoFrameIdInstance>		(wsiType, testGroup->getTestContext(), "no_frame_id",		"Expect timeout after submitting frames with no id"));
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitFutureFrameInstance>	(wsiType, testGroup->getTestContext(), "future_frame",		"Expect timeout when waiting for a future frame"));
-	testGroup->addChild(new PresentIdWaitCase<PresentWaitDualInstance>			(wsiType, testGroup->getTestContext(), "two_swapchains",	"Smoke test using two windows, surfaces and swapchains"));
+	// Present single frame with no expected timeout
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitSingleFrameInstance>	(wsiType, testGroup->getTestContext(), "single_no_timeout"));
+	// Wait for past frame with no expected timeout
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitPastFrameInstance>		(wsiType, testGroup->getTestContext(), "past_no_timeout"));
+	// Expect timeout before submitting any frame
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitNoFramesInstance>		(wsiType, testGroup->getTestContext(), "no_frames"));
+	// Expect timeout after submitting frames with no id
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitNoFrameIdInstance>		(wsiType, testGroup->getTestContext(), "no_frame_id"));
+	// Expect timeout when waiting for a future frame
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitFutureFrameInstance>	(wsiType, testGroup->getTestContext(), "future_frame"));
+	// Smoke test using two windows, surfaces and swapchains
+	testGroup->addChild(new PresentIdWaitCase<PresentWaitDualInstance>			(wsiType, testGroup->getTestContext(), "two_swapchains"));
 }
 
 } // anonymous
 
 void createPresentIdWaitTests (tcu::TestCaseGroup* testGroup, vk::wsi::Type wsiType)
 {
-	de::MovePtr<tcu::TestCaseGroup>	idGroup		(new tcu::TestCaseGroup(testGroup->getTestContext(), "id",		"VK_KHR_present_id tests"));
-	de::MovePtr<tcu::TestCaseGroup>	waitGroup	(new tcu::TestCaseGroup(testGroup->getTestContext(), "wait",	"VK_KHR_present_wait tests"));
+	// VK_KHR_present_id tests
+	de::MovePtr<tcu::TestCaseGroup>	idGroup		(new tcu::TestCaseGroup(testGroup->getTestContext(), "id"));
+	// VK_KHR_present_wait tests
+	de::MovePtr<tcu::TestCaseGroup>	waitGroup	(new tcu::TestCaseGroup(testGroup->getTestContext(), "wait"));
 
 	createPresentIdTests	(idGroup.get(),		wsiType);
 	createPresentWaitTests	(waitGroup.get(),	wsiType);
@@ -1099,4 +1137,3 @@ void createPresentIdWaitTests (tcu::TestCaseGroup* testGroup, vk::wsi::Type wsiT
 
 } // wsi
 } // vkt
-

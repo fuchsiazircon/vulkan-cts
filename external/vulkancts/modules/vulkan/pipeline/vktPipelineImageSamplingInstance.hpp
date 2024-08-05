@@ -6,6 +6,8 @@
  *
  * Copyright (c) 2015 The Khronos Group Inc.
  * Copyright (c) 2015 Imagination Technologies Ltd.
+ * Copyright (c) 2023 LunarG, Inc.
+ * Copyright (c) 2023 Nintendo
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -62,7 +64,9 @@ struct ImageSamplingInstanceParams
 								 bool									separateStencilUsage_ = false,
 								 vk::VkDescriptorType					samplingType_ = vk::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
 								 int									imageCount_ = 1,
-								 AllocationKind							allocationKind_ = ALLOCATION_KIND_SUBALLOCATED)
+								 AllocationKind							allocationKind_ = ALLOCATION_KIND_SUBALLOCATED,
+								 const vk::VkImageLayout				imageLayout_ = vk::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+								 const vk::VkPipelineCreateFlags		pipelineCreateFlags_ = 0u)
 	: pipelineConstructionType	(pipelineConstructionType_)
 	, renderSize				(renderSize_)
 	, imageViewType				(imageViewType_)
@@ -78,6 +82,8 @@ struct ImageSamplingInstanceParams
 	, samplingType				(samplingType_)
 	, imageCount				(imageCount_)
 	, allocationKind			(allocationKind_)
+	, imageLayout				(imageLayout_)
+	, pipelineCreateFlags		(pipelineCreateFlags_)
 	{}
 
 	const vk::PipelineConstructionType	pipelineConstructionType;
@@ -95,6 +101,8 @@ struct ImageSamplingInstanceParams
 	vk::VkDescriptorType				samplingType;
 	int									imageCount;
 	AllocationKind						allocationKind;
+	const vk::VkImageLayout				imageLayout;
+	const vk::VkPipelineCreateFlags		pipelineCreateFlags;
 };
 
 void checkSupportImageSamplingInstance (Context& context, ImageSamplingInstanceParams params);
@@ -110,9 +118,9 @@ public:
 	virtual tcu::TestStatus						iterate					(void);
 
 protected:
-	tcu::TestStatus								verifyImage				(void);
+	virtual tcu::TestStatus						verifyImage				(void);
+	virtual void								setup					(void);
 
-private:
 	typedef	vk::Unique<vk::VkImage>				UniqueImage;
 	typedef	vk::Unique<vk::VkImageView>			UniqueImageView;
 	typedef	de::UniquePtr<vk::Allocation>		UniqueAlloc;
@@ -150,22 +158,24 @@ private:
 	std::vector<SharedImagePtr>					m_colorImages;
 	std::vector<SharedAllocPtr>					m_colorImageAllocs;
 	std::vector<SharedImageViewPtr>				m_colorAttachmentViews;
-	vk::Move<vk::VkRenderPass>					m_renderPass;
-	vk::Move<vk::VkFramebuffer>					m_framebuffer;
+	vk::RenderPassWrapper						m_renderPass;
 
-	vk::Move<vk::VkShaderModule>				m_vertexShaderModule;
-	vk::Move<vk::VkShaderModule>				m_fragmentShaderModule;
+	vk::ShaderWrapper							m_vertexShaderModule;
+	vk::ShaderWrapper							m_fragmentShaderModule;
 
 	vk::Move<vk::VkBuffer>						m_vertexBuffer;
 	std::vector<Vertex4Tex4>					m_vertices;
 	de::MovePtr<vk::Allocation>					m_vertexBufferAlloc;
 
-	vk::Move<vk::VkPipelineLayout>				m_preRasterizationStatePipelineLayout;
-	vk::Move<vk::VkPipelineLayout>				m_fragmentStatePipelineLayout;
+	vk::PipelineLayoutWrapper					m_preRasterizationStatePipelineLayout;
+	vk::PipelineLayoutWrapper					m_fragmentStatePipelineLayout;
 	vk::GraphicsPipelineWrapper					m_graphicsPipeline;
+	const vk::PipelineConstructionType			m_pipelineConstructionType;
 
 	vk::Move<vk::VkCommandPool>					m_cmdPool;
 	vk::Move<vk::VkCommandBuffer>				m_cmdBuffer;
+
+	const vk::VkImageLayout						m_imageLayout;
 };
 
 } // pipeline

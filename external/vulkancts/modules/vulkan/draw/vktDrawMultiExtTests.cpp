@@ -92,7 +92,8 @@ struct TestParams
 	bool							useTessellation;
 	bool							useGeometry;
 	bool							multiview;
-	bool							useDynamicRendering;
+	bool							drawId;
+	const SharedGroupParams			groupParams;
 
 	deUint32 maxInstanceIndex () const
 	{
@@ -142,10 +143,17 @@ deUint32 getTriangleCount ()
 	return 1024u;	// This matches the minumum allowed limit for maxMultiDrawCount, so we can submit a single triangle per draw call.
 }
 
+uint32_t getVerticesPerTriangle ()
+{
+	return 3u;
+}
+
 // Base class for creating triangles.
 class TriangleGenerator
 {
 public:
+	virtual ~TriangleGenerator() {}
+
 	// Append a new triangle for ID (x, y).
 	virtual void appendTriangle(deUint32 x, deUint32 y, std::vector<tcu::Vec4>& vertices) = 0;
 };
@@ -195,7 +203,6 @@ public:
 class TriangleOverlapGenerator : public TriangleGenerator
 {
 private:
-	// Normalized width and height taking into account the framebuffer's width and height are two units (from -1 to 1).
 	deUint32	m_width;
 	deUint32	m_totalPixels;
 	float		m_depthStep;
@@ -218,9 +225,9 @@ public:
 		const auto depth	= kMaxDepth - m_depthStep * pixelId;
 
 		// Note: clockwise.
-		vertices.emplace_back(-1.0f,	-1.0f,	depth, 1.0f);
-		vertices.emplace_back(4.0f,		-1.0f,	depth, 1.0f);
-		vertices.emplace_back(-1.0f,	4.0f,	depth, 1.0f);
+		vertices.emplace_back(-1.0f, -1.0f, depth, 1.0f);
+		vertices.emplace_back( 4.0f, -1.0f, depth, 1.0f);
+		vertices.emplace_back(-1.0f,  4.0f, depth, 1.0f);
 	}
 };
 
@@ -320,7 +327,7 @@ public:
 class MultiDrawTest : public vkt::TestCase
 {
 public:
-					MultiDrawTest	(tcu::TestContext& testCtx, const std::string& name, const std::string& description, const TestParams& params);
+					MultiDrawTest	(tcu::TestContext& testCtx, const std::string& name, const TestParams& params);
 	virtual			~MultiDrawTest	(void) {}
 
 	void			initPrograms	(vk::SourceCollections& programCollection) const override;
@@ -334,17 +341,31 @@ private:
 class MultiDrawInstance : public vkt::TestInstance
 {
 public:
-						MultiDrawInstance	(Context& context, const TestParams& params);
-	virtual				~MultiDrawInstance	(void) {}
+						MultiDrawInstance		(Context& context, const TestParams& params);
+	virtual				~MultiDrawInstance		(void) {}
 
-	tcu::TestStatus		iterate				(void) override;
+	tcu::TestStatus		iterate					(void) override;
+
+protected:
+	void				beginSecondaryCmdBuffer	(const DeviceInterface& vkd,
+												 VkCommandBuffer cmdBuffer, VkFormat colorFormat,
+												 VkFormat depthStencilFormat, VkRenderingFlagsKHR renderingFlags, deUint32 viewMask) const;
+	void				preRenderingCommands	(const DeviceInterface& vkd,
+												 VkCommandBuffer cmdBuffer,
+												 VkImage colorImage, const VkImageSubresourceRange colorSubresourceRange,
+												 VkImage dsImage, const VkImageSubresourceRange dsSubresourceRange) const;
+	void				drawCommands			(const DeviceInterface& vkd,
+												 VkCommandBuffer cmdBuffer, VkPipeline pipeline,
+												 VkBuffer vertexBuffer, VkDeviceSize vertexBufferOffset, deInt32 vertexOffset,
+												 VkBuffer indexBuffer, VkDeviceSize indexBufferOffset,
+												 bool isMixedMode, const DrawInfoPacker& drawInfos) const;
 
 private:
 	TestParams			m_params;
 };
 
-MultiDrawTest::MultiDrawTest (tcu::TestContext& testCtx, const std::string& name, const std::string& description, const TestParams& params)
-	: vkt::TestCase	(testCtx, name, description)
+MultiDrawTest::MultiDrawTest (tcu::TestContext& testCtx, const std::string& name, const TestParams& params)
+	: vkt::TestCase	(testCtx, name)
 	, m_params		(params)
 {}
 
@@ -356,6 +377,9 @@ TestInstance* MultiDrawTest::createInstance (Context& context) const
 void MultiDrawTest::checkSupport (Context& context) const
 {
 	context.requireDeviceFunctionality("VK_EXT_multi_draw");
+
+	if (m_params.drawId)
+		context.requireDeviceFunctionality("VK_KHR_shader_draw_parameters");
 
 	if (m_params.useTessellation)
 		context.requireDeviceCoreFeature(DEVICE_CORE_FEATURE_TESSELLATION_SHADER);
@@ -377,7 +401,7 @@ void MultiDrawTest::checkSupport (Context& context) const
 			TCU_THROW(NotSupportedError, "Multiview not supported with geometry shaders");
 	}
 
-	if (m_params.useDynamicRendering)
+	if (m_params.groupParams->useDynamicRendering)
 		context.requireDeviceFunctionality("VK_KHR_dynamic_rendering");
 }
 
@@ -401,8 +425,9 @@ void MultiDrawTest::initPrograms (vk::SourceCollections& programCollection) cons
 	// or draw count is zero and in some cases of meshed geometry with stride zero.
 	//
 	// The output color for each pixel will:
-	// - Have the draw index split into the R and G components.
+	// - Have the draw index or primitive index split into the R and G components.
 	// - Have the instance index I stored into the B component as 255-I.
+	// - Have the layer index L stored into the A component as 255-L.
 	//
 	// In addition, the tests will use a depth/stencil buffer. The stencil buffer will be cleared to zero and the depth buffer to an
 	// appropriate initial value (0.0 or 1.0, depending on triangle order). The stencil component will be increased with each draw
@@ -428,9 +453,9 @@ void MultiDrawTest::initPrograms (vk::SourceCollections& programCollection) cons
 		<< "void main()\n"
 		<< "{\n"
 		<< "    gl_Position = inPos;\n"
-		<< "    const uint uDrawIndex = uint(gl_DrawID);\n"
-		<< "    outColor.r = ((uDrawIndex >> 8u) & 0xFFu);\n"
-		<< "    outColor.g = ((uDrawIndex      ) & 0xFFu);\n"
+		<< "    const uint storedIndex = uint(" << (m_params.drawId ? "gl_DrawID" : "gl_VertexIndex / 3") << ");\n"
+		<< "    outColor.r = ((storedIndex >> 8u) & 0xFFu);\n"
+		<< "    outColor.g = ((storedIndex      ) & 0xFFu);\n"
 		<< "    outColor.b = 255u - uint(gl_InstanceIndex);\n"
 		<< "    outColor.a = 255u" << (m_params.multiview ? " - uint(gl_ViewIndex)" : "") << ";\n"
 		<< "}\n"
@@ -686,6 +711,97 @@ Move<VkRenderPass> makeMultidrawRenderPass (const DeviceInterface&	vk,
 	return createRenderPass(vk, device, &renderPassInfo, nullptr);
 }
 
+void MultiDrawInstance::beginSecondaryCmdBuffer(const DeviceInterface& vk,
+												VkCommandBuffer cmdBuffer, VkFormat colorFormat,
+												VkFormat depthStencilFormat, VkRenderingFlagsKHR renderingFlags, deUint32 viewMask) const
+{
+	VkCommandBufferInheritanceRenderingInfoKHR inheritanceRenderingInfo
+	{
+		VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_RENDERING_INFO_KHR,		// VkStructureType					sType;
+		DE_NULL,																// const void*						pNext;
+		renderingFlags,															// VkRenderingFlagsKHR				flags;
+		viewMask,																// uint32_t							viewMask;
+		1u,																		// uint32_t							colorAttachmentCount;
+		&colorFormat,															// const VkFormat*					pColorAttachmentFormats;
+		depthStencilFormat,														// VkFormat							depthAttachmentFormat;
+		depthStencilFormat,														// VkFormat							stencilAttachmentFormat;
+		VK_SAMPLE_COUNT_1_BIT,													// VkSampleCountFlagBits			rasterizationSamples;
+	};
+
+	const VkCommandBufferInheritanceInfo bufferInheritanceInfo = initVulkanStructure(&inheritanceRenderingInfo);
+
+	VkCommandBufferUsageFlags usageFlags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (!m_params.groupParams->secondaryCmdBufferCompletelyContainsDynamicRenderpass)
+		usageFlags |= VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT;
+
+	const VkCommandBufferBeginInfo commandBufBeginParams
+	{
+		VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,							// VkStructureType					sType;
+		DE_NULL,																// const void*						pNext;
+		usageFlags,																// VkCommandBufferUsageFlags		flags;
+		&bufferInheritanceInfo
+	};
+
+	VK_CHECK(vk.beginCommandBuffer(cmdBuffer, &commandBufBeginParams));
+}
+
+void MultiDrawInstance::preRenderingCommands(const DeviceInterface& vk,
+											 VkCommandBuffer cmdBuffer,
+											 VkImage colorImage, const VkImageSubresourceRange colorSubresourceRange,
+											 VkImage dsImage, const VkImageSubresourceRange dsSubresourceRange) const
+{
+	// Transition color and depth stencil attachment to the proper initial layout for dynamic rendering
+	const auto colorPreBarrier = makeImageMemoryBarrier(
+		0u,
+		VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+		VK_IMAGE_LAYOUT_UNDEFINED,
+		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+		colorImage, colorSubresourceRange);
+
+	vk.cmdPipelineBarrier(
+		cmdBuffer,
+		VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+		0u, 0u, nullptr, 0u, nullptr, 1u, &colorPreBarrier);
+
+	const auto dsPreBarrier = makeImageMemoryBarrier(
+		0u,
+		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+		VK_IMAGE_LAYOUT_UNDEFINED,
+		VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+		dsImage, dsSubresourceRange);
+
+	vk.cmdPipelineBarrier(
+		cmdBuffer,
+		VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+		(VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT),
+		0u, 0u, nullptr, 0u, nullptr, 1u, &dsPreBarrier);
+}
+
+void MultiDrawInstance::drawCommands(const DeviceInterface& vk,
+									 VkCommandBuffer cmdBuffer, VkPipeline pipeline,
+									 VkBuffer vertexBuffer, VkDeviceSize vertexBufferOffset, deInt32 vertexOffset,
+									 VkBuffer indexBuffer, VkDeviceSize indexBufferOffset,
+									 bool isMixedMode, const DrawInfoPacker& drawInfos) const
+{
+	vk.cmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+	vk.cmdBindVertexBuffers(cmdBuffer, 0u, 1u, &vertexBuffer, &vertexBufferOffset);
+
+	if (indexBuffer == VK_NULL_HANDLE)
+	{
+		const auto drawInfoPtr = reinterpret_cast<const VkMultiDrawInfoEXT*>(drawInfos.drawInfoData());
+		vk.cmdDrawMultiEXT(cmdBuffer, drawInfos.drawInfoCount(), drawInfoPtr, m_params.instanceCount, m_params.firstInstance, drawInfos.stride());
+	}
+	else
+	{
+		vk.cmdBindIndexBuffer(cmdBuffer, indexBuffer, indexBufferOffset, VK_INDEX_TYPE_UINT32);
+
+		const auto drawInfoPtr	= reinterpret_cast<const VkMultiDrawIndexedInfoEXT*>(drawInfos.drawInfoData());
+		const auto offsetPtr	= (isMixedMode ? nullptr : &vertexOffset);
+		vk.cmdDrawMultiIndexedEXT(cmdBuffer, drawInfos.drawInfoCount(), drawInfoPtr, m_params.instanceCount, m_params.firstInstance, drawInfos.stride(), offsetPtr);
+	}
+}
+
 tcu::TestStatus MultiDrawInstance::iterate (void)
 {
 	const auto&	vki				= m_context.getInstanceInterface();
@@ -707,10 +823,12 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 	const auto	colorUsage		= (VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT);
 	const auto	dsUsage			= (VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
 	const auto	pixelCount		= imageExtent.width * imageExtent.height;
-	const auto	vertexCount		= pixelCount * 3u; // Triangle list.
+	const auto	triVertexCount	= getVerticesPerTriangle();
+	const auto	vertexCount		= pixelCount * triVertexCount; // Triangle list.
 	const auto	isIndexed		= (m_params.drawType == DrawType::INDEXED);
 	const auto	isMixedMode		= (isIndexed && m_params.vertexOffset && m_params.vertexOffset->offsetType == VertexOffsetType::MIXED);
 	const auto	extraVertices	= (m_params.vertexOffset ? m_params.vertexOffset->offset : 0u);
+	const auto	extraTriangles	= extraVertices / triVertexCount;
 	const auto	isMosaic		= (m_params.meshType == MeshType::MOSAIC);
 
 	// Make sure we're providing a vertex offset for indexed cases.
@@ -811,7 +929,7 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 	Move<VkFramebuffer>			framebuffer;
 
 	// Render pass and Framebuffer (note layers is always 1 as required by the spec).
-	if (!m_params.useDynamicRendering)
+	if (!m_params.groupParams->useDynamicRendering)
 	{
 		renderPass = makeMultidrawRenderPass(vkd, device, colorFormat, dsFormat, imageLayers);
 		const std::vector<VkImageView> attachments { colorBufferView.get(), dsBufferView.get() };
@@ -877,11 +995,11 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 	};
 
 	vk::VkPipelineRenderingCreateInfoKHR* nextPtr = nullptr;
-	if (m_params.useDynamicRendering)
+	if (m_params.groupParams->useDynamicRendering)
 		nextPtr = &renderingCreateInfo;
 
 	const auto primitiveTopology	= (m_params.useTessellation ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
-	const auto patchControlPoints	= (m_params.useTessellation ? 3u : 0u);
+	const auto patchControlPoints	= (m_params.useTessellation ? triVertexCount : 0u);
 
 	// Pipelines.
 	std::vector<Move<VkPipeline>> pipelines;
@@ -891,15 +1009,16 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 		renderingCreateInfo.viewMask = m_params.multiview ? (1u << subpassIdx) : 0u;
 		pipelines.emplace_back(makeGraphicsPipeline(vkd, device, pipelineLayout.get(),
 			vertModule.get(), tescModule.get(), teseModule.get(), geomModule.get(), fragModule.get(),
-			renderPass.get(), viewports, scissors, primitiveTopology, subpassIdx, patchControlPoints,
+			renderPass.get(), viewports, scissors, primitiveTopology, m_params.groupParams->useDynamicRendering ? 0u : subpassIdx, patchControlPoints,
 			nullptr/*vertexInputStateCreateInfo*/, &rasterizationInfo, nullptr/*multisampleStateCreateInfo*/, &depthStencilInfo,
 			nullptr/*colorBlendStateCreateInfo*/, nullptr/*dynamicStateCreateInfo*/, nextPtr));
 	}
 
 	// Command pool and buffer.
-	const auto cmdPool		= makeCommandPool(vkd, device, qIndex);
-	const auto cmdBufferPtr	= allocateCommandBuffer(vkd, device, cmdPool.get(), VK_COMMAND_BUFFER_LEVEL_PRIMARY);
-	const auto cmdBuffer	= cmdBufferPtr.get();
+	const auto								cmdPool			= makeCommandPool(vkd, device, qIndex);
+	Move<VkCommandBuffer>					cmdBufferPtr	= allocateCommandBuffer(vkd, device, cmdPool.get(), VK_COMMAND_BUFFER_LEVEL_PRIMARY);
+	VkCommandBuffer							cmdBuffer		= cmdBufferPtr.get();
+	std::vector<Move<VkCommandBuffer> >		secCmdBuffers;
 
 	// Create vertex buffer.
 	std::vector<tcu::Vec4> triangleVertices;
@@ -909,7 +1028,7 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 	const bool atLeastOneDraw	= (m_params.drawCount > 0u);
 	const bool moreThanOneDraw	= (m_params.drawCount > 1u);
 	const auto trianglesPerDraw	= (atLeastOneDraw ? pixelCount / m_params.drawCount : 0u);
-	const auto verticesPerDraw	= trianglesPerDraw * 3u;
+	const auto verticesPerDraw	= trianglesPerDraw * triVertexCount;
 
 	if (atLeastOneDraw)
 		DE_ASSERT(pixelCount % m_params.drawCount == 0u);
@@ -930,17 +1049,17 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 			appendPaddingVertices(triangleVertices, extraVertices);
 
 		for (deUint32 y = 0u; y < imageExtent.height; ++y)
-		for (deUint32 x = 0u; x < imageExtent.width; ++x)
-		{
-			// When applying a vertex offset in mixed mode, there will be some extra padding between the triangles for the first
-			// block and the rest, so that the vertex offset will not be constant in all draw info structures. This way, the first
-			// triangles will always have offset zero, and the number of them depends on the given draw count.
-			const auto pixelIndex = y * imageExtent.width + x;
-			if (isIndexed && isMixedMode && moreThanOneDraw && pixelIndex == trianglesPerDraw)
-				appendPaddingVertices(triangleVertices, extraVertices);
+			for (deUint32 x = 0u; x < imageExtent.width; ++x)
+			{
+				// When applying a vertex offset in mixed mode, there will be some extra padding between the triangles for the first
+				// block and the rest, so that the vertex offset will not be constant in all draw info structures. This way, the first
+				// triangles will always have offset zero, and the number of them depends on the given draw count.
+				const auto pixelIndex = y * imageExtent.width + x;
+				if (isIndexed && isMixedMode && moreThanOneDraw && pixelIndex == trianglesPerDraw)
+					appendPaddingVertices(triangleVertices, extraVertices);
 
-			triangleGen->appendTriangle(x, y, triangleVertices);
-		}
+				triangleGen->appendTriangle(x, y, triangleVertices);
+			}
 	}
 
 	const auto			vertexBufferSize	= static_cast<VkDeviceSize>(de::dataSize(triangleVertices));
@@ -956,6 +1075,7 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 	// Index buffer if needed.
 	de::MovePtr<BufferWithMemory>	indexBuffer;
 	VkDeviceSize					indexBufferOffset = 0ull;
+	VkBuffer						indexBufferHandle = DE_NULL;
 
 	if (isIndexed)
 	{
@@ -974,6 +1094,7 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 
 		deMemcpy(indexBufferData, indices.data(), de::dataSize(indices));
 		flushAlloc(vkd, device, indexBufferAlloc);
+		indexBufferHandle = indexBuffer->get();
 	}
 
 	// Prepare draw information.
@@ -982,7 +1103,7 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 
 	DrawInfoPacker drawInfos(m_params.drawType, offsetType, m_params.stride, m_params.drawCount, m_params.seed);
 
-	if (m_params.drawCount > 0u)
+	if (atLeastOneDraw)
 	{
 		deUint32 vertexIndex = 0u;
 		for (deUint32 drawIdx = 0u; drawIdx < m_params.drawCount; ++drawIdx)
@@ -998,78 +1119,88 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 		}
 	}
 
-	beginCommandBuffer(vkd, cmdBuffer);
-
-	// Draw stuff.
 	std::vector<VkClearValue> clearValues;
 	clearValues.reserve(2u);
 	clearValues.push_back(makeClearValueColorU32(0u, 0u, 0u, 0u));
 	clearValues.push_back(makeClearValueDepthStencil(((isMosaic || isIndexed) ? 0.0f : 1.0f), 0u));
 
-	if (m_params.useDynamicRendering)
+	if (m_params.groupParams->useSecondaryCmdBuffer)
 	{
-		// Transition color and depth stencil attachment to the proper initial layout for dynamic rendering
-		const auto colorPreBarrier = makeImageMemoryBarrier(
-			0u,
-			VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			colorBuffer.get(), colorSubresourceRange);
+		secCmdBuffers.resize(imageLayers);
+		for (deUint32 layerIdx = 0u; layerIdx < imageLayers; ++layerIdx)
+		{
+			secCmdBuffers[layerIdx]			= allocateCommandBuffer(vkd, device, *cmdPool, VK_COMMAND_BUFFER_LEVEL_SECONDARY);
+			VkCommandBuffer	secCmdBuffer	= *secCmdBuffers[layerIdx];
+			const deUint32	viewMask		= m_params.multiview ? (1u << layerIdx) : 0u;
 
-		vkd.cmdPipelineBarrier(
-			cmdBuffer,
-			VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-			VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-			0u, 0u, nullptr, 0u, nullptr, 1u, &colorPreBarrier);
+			// record secondary command buffer
+			if (m_params.groupParams->secondaryCmdBufferCompletelyContainsDynamicRenderpass)
+			{
+				beginSecondaryCmdBuffer(vkd, secCmdBuffer, colorFormat, dsFormat, VK_RENDERING_CONTENTS_SECONDARY_COMMAND_BUFFERS_BIT, viewMask);
+				beginRendering(vkd, secCmdBuffer, *colorBufferView, *dsBufferView, true, scissor, clearValues[0], clearValues[1],
+							   vk::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, vk::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+							   VK_ATTACHMENT_LOAD_OP_CLEAR, 0, imageLayers, viewMask);
+			}
+			else
+				beginSecondaryCmdBuffer(vkd, secCmdBuffer, colorFormat, dsFormat, 0u, viewMask);
 
-		const auto dsPreBarrier = makeImageMemoryBarrier(
-			0u,
-			VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			dsBuffer.get(), dsSubresourceRange);
+			drawCommands(vkd, secCmdBuffer, pipelines[layerIdx].get(), vertexBuffer.get(), vertexBufferOffset, vertexOffset,
+						 indexBufferHandle, indexBufferOffset, isMixedMode, drawInfos);
 
-		vkd.cmdPipelineBarrier(
-			cmdBuffer,
-			VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-			(VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT),
-			0u, 0u, nullptr, 0u, nullptr, 1u, &dsPreBarrier);
+			if (m_params.groupParams->secondaryCmdBufferCompletelyContainsDynamicRenderpass)
+				endRendering(vkd, secCmdBuffer);
+
+			endCommandBuffer(vkd, secCmdBuffer);
+		}
+
+		// record primary command buffer
+		beginCommandBuffer(vkd, cmdBuffer, 0u);
+		preRenderingCommands(vkd, cmdBuffer, *colorBuffer, colorSubresourceRange, *dsBuffer, dsSubresourceRange);
+
+		for (deUint32 layerIdx = 0u; layerIdx < imageLayers; ++layerIdx)
+		{
+			if (!m_params.groupParams->secondaryCmdBufferCompletelyContainsDynamicRenderpass)
+			{
+				beginRendering(vkd, cmdBuffer, *colorBufferView, *dsBufferView, true, scissor, clearValues[0], clearValues[1],
+							   vk::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, vk::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+							   VK_ATTACHMENT_LOAD_OP_CLEAR, VK_RENDERING_CONTENTS_SECONDARY_COMMAND_BUFFERS_BIT, imageLayers,
+							   m_params.multiview ? (1u << layerIdx) : 0u);
+			}
+
+			vkd.cmdExecuteCommands(cmdBuffer, 1u, &*secCmdBuffers[layerIdx]);
+
+			if (!m_params.groupParams->secondaryCmdBufferCompletelyContainsDynamicRenderpass)
+				endRendering(vkd, cmdBuffer);
+		}
 	}
 	else
-		beginRenderPass(vkd, cmdBuffer, renderPass.get(), framebuffer.get(), scissor, static_cast<deUint32>(clearValues.size()), de::dataOrNull(clearValues));
-
-	for (deUint32 layerIdx = 0u; layerIdx < imageLayers; ++layerIdx)
 	{
-		if (m_params.useDynamicRendering)
-			beginRendering(vkd, cmdBuffer, *colorBufferView, *dsBufferView, true, scissor, clearValues[0], clearValues[1],
-				vk::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, vk::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-				VK_ATTACHMENT_LOAD_OP_CLEAR, 0, imageLayers, m_params.multiview ? (1u << layerIdx) : 0u);
-		else if (layerIdx > 0u)
-			vkd.cmdNextSubpass(cmdBuffer, VK_SUBPASS_CONTENTS_INLINE);
+		beginCommandBuffer(vkd, cmdBuffer);
 
-		vkd.cmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipelines[layerIdx].get());
-		vkd.cmdBindVertexBuffers(cmdBuffer, 0u, 1u, &vertexBuffer.get(), &vertexBufferOffset);
-		if (isIndexed)
-			vkd.cmdBindIndexBuffer(cmdBuffer, indexBuffer->get(), indexBufferOffset, VK_INDEX_TYPE_UINT32);
-
-		if (isIndexed)
-		{
-			const auto drawInfoPtr	= reinterpret_cast<const VkMultiDrawIndexedInfoEXT*>(drawInfos.drawInfoData());
-			const auto offsetPtr	= (isMixedMode ? nullptr : &vertexOffset);
-			vkd.cmdDrawMultiIndexedEXT(cmdBuffer, drawInfos.drawInfoCount(), drawInfoPtr, m_params.instanceCount, m_params.firstInstance, drawInfos.stride(), offsetPtr);
-		}
+		if (m_params.groupParams->useDynamicRendering)
+			preRenderingCommands(vkd, cmdBuffer, *colorBuffer, colorSubresourceRange, *dsBuffer, dsSubresourceRange);
 		else
+			beginRenderPass(vkd, cmdBuffer, renderPass.get(), framebuffer.get(), scissor, static_cast<deUint32>(clearValues.size()), de::dataOrNull(clearValues));
+
+		for (deUint32 layerIdx = 0u; layerIdx < imageLayers; ++layerIdx)
 		{
-			const auto drawInfoPtr = reinterpret_cast<const VkMultiDrawInfoEXT*>(drawInfos.drawInfoData());
-			vkd.cmdDrawMultiEXT(cmdBuffer, drawInfos.drawInfoCount(), drawInfoPtr, m_params.instanceCount, m_params.firstInstance, drawInfos.stride());
+			if (m_params.groupParams->useDynamicRendering)
+				beginRendering(vkd, cmdBuffer, *colorBufferView, *dsBufferView, true, scissor, clearValues[0], clearValues[1],
+					vk::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, vk::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+					VK_ATTACHMENT_LOAD_OP_CLEAR, 0, imageLayers, m_params.multiview ? (1u << layerIdx) : 0u);
+			else if (layerIdx > 0u)
+				vkd.cmdNextSubpass(cmdBuffer, VK_SUBPASS_CONTENTS_INLINE);
+
+			drawCommands(vkd, cmdBuffer, pipelines[layerIdx].get(), vertexBuffer.get(), vertexBufferOffset, vertexOffset,
+						 indexBufferHandle, indexBufferOffset, isMixedMode, drawInfos);
+
+			if (m_params.groupParams->useDynamicRendering)
+				endRendering(vkd, cmdBuffer);
 		}
 
-		if (m_params.useDynamicRendering)
-			endRendering(vkd, cmdBuffer);
+		if (!m_params.groupParams->useDynamicRendering)
+			endRenderPass(vkd, cmdBuffer);
 	}
-
-	if (!m_params.useDynamicRendering)
-		endRenderPass(vkd, cmdBuffer);
 
 	// Prepare images for copying.
 	const auto colorBufferBarrier = makeImageMemoryBarrier(
@@ -1147,42 +1278,64 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 		int							referenceStencil;
 
 		for (int y = 0; y < iHeight; ++y)
-		for (int x = 0; x < iWidth; ++x)
-		{
-			const auto pixelNumber		= static_cast<deUint32>(y * iWidth + x);
-			const auto triangleIndex	= (isIndexed ? (pixelCount - 1u - pixelNumber) : pixelNumber); // Reverse order for indexed draws.
-
-			if (m_params.instanceCount == 0u || drawInfos.drawInfoCount() == 0u ||
-				(m_params.stride == 0u && triangleIndex >= trianglesPerDraw && isMosaic))
+			for (int x = 0; x < iWidth; ++x)
 			{
-				// Some pixels may not be drawn into when there are no instances or draws, or when the stride is zero in mosaic mode.
-				referenceColor		= tcu::IVec4(0, 0, 0, 0);
-				referenceStencil	= 0;
-			}
-			else
-			{
-				// This must match the vertex shader.
-				//
-				// With stride zero, the same block is drawn over and over again in each draw call. This affects both the draw index and
-				// the values in the depth/stencil buffer and, with overlapping meshes, only the first draw passes the depth test.
-				//
-				// With nonzero stride, the draw index depends on the triangle index and the number of triangles per draw and, for
-				// overlapping meshes, the draw index is always the last one.
-				const auto drawIndex =	(m_params.stride == 0u
-										? (isMosaic ? (drawInfos.drawInfoCount() - 1u) : 0u)
-										: (isMosaic ? (triangleIndex / trianglesPerDraw) : (drawInfos.drawInfoCount() - 1u)));
-				referenceColor = tcu::IVec4(
-					static_cast<int>((drawIndex >> 8) & 0xFFu),
-					static_cast<int>((drawIndex     ) & 0xFFu),
-					static_cast<int>(255u - maxInstanceIndex),
-					static_cast<int>(255u - layerIdx));
+				const auto pixelNumber		= static_cast<deUint32>(y * iWidth + x);
+				const auto triangleIndex	= (isIndexed ? (pixelCount - 1u - pixelNumber) : pixelNumber); // Reverse order for indexed draws.
 
-				referenceStencil = static_cast<int>((m_params.instanceCount * stencilIncrements) % 256u); // VK_STENCIL_OP_INCREMENT_AND_WRAP.
-			}
+				if (m_params.instanceCount == 0u || drawInfos.drawInfoCount() == 0u ||
+					(m_params.stride == 0u && triangleIndex >= trianglesPerDraw && isMosaic))
+				{
+					// Some pixels may not be drawn into when there are no instances or draws, or when the stride is zero in mosaic mode.
+					referenceColor		= tcu::IVec4(0, 0, 0, 0);
+					referenceStencil	= 0;
+				}
+				else
+				{
+					// This must match the vertex shader.
+					auto storedVal = std::numeric_limits<uint32_t>::max();
+					if (m_params.drawId)
+					{
+						// With stride zero, the same block is drawn over and over again in each draw call. This affects both the draw index and
+						// the values in the depth/stencil buffer and, with overlapping meshes, only the first draw passes the depth test.
+						//
+						// With nonzero stride, the draw index depends on the triangle index and the number of triangles per draw and, for
+						// overlapping meshes, the draw index is always the last one.
+						storedVal =	(m_params.stride == 0u
+									? (isMosaic ? (drawInfos.drawInfoCount() - 1u) : 0u)
+									: (isMosaic ? (triangleIndex / trianglesPerDraw) : (drawInfos.drawInfoCount() - 1u)));
+					}
+					else
+					{
+						if (isMosaic)
+						{
+							const auto triangleId	= (isIndexed ? (triangleCount - triangleIndex - 1u) : triangleIndex);
+							const auto primOffset	= ((isIndexed && (!isMixedMode || (moreThanOneDraw && !(triangleId < trianglesPerDraw)))) ? extraTriangles : 0u);
+							const auto primitiveId	= triangleId + primOffset;
 
-			refColorAccess.setPixel(referenceColor, x, y);
-			refStencilAccess.setPixStencil(referenceStencil, x, y);
-		}
+							storedVal = primitiveId;
+						}
+						else
+						{
+							if (m_params.stride == 0u && moreThanOneDraw)
+								storedVal = (isIndexed ? (pixelCount - trianglesPerDraw + extraTriangles) : (trianglesPerDraw - 1u));
+							else
+								storedVal = (isIndexed ? (isMixedMode ? 0u : extraTriangles) : (pixelCount - 1u));
+						}
+					}
+
+					referenceColor = tcu::IVec4(
+						static_cast<int>((storedVal >> 8) & 0xFFu),
+						static_cast<int>((storedVal     ) & 0xFFu),
+						static_cast<int>(255u - maxInstanceIndex),
+						static_cast<int>(255u - layerIdx));
+
+					referenceStencil = static_cast<int>((m_params.instanceCount * stencilIncrements) % 256u); // VK_STENCIL_OP_INCREMENT_AND_WRAP.
+				}
+
+				refColorAccess.setPixel(referenceColor, x, y);
+				refStencilAccess.setPixStencil(referenceStencil, x, y);
+			}
 
 		const auto layerIdxStr		= de::toString(layerIdx);
 		const auto colorSetName		= "ColorTestResultLayer" + layerIdxStr;
@@ -1200,11 +1353,11 @@ tcu::TestStatus MultiDrawInstance::iterate (void)
 
 } // anonymous
 
-tcu::TestCaseGroup*	createDrawMultiExtTests (tcu::TestContext& testCtx, bool useDynamicRendering)
+tcu::TestCaseGroup*	createDrawMultiExtTests (tcu::TestContext& testCtx, const SharedGroupParams groupParams)
 {
 	using GroupPtr = de::MovePtr<tcu::TestCaseGroup>;
 
-	GroupPtr drawMultiGroup (new tcu::TestCaseGroup(testCtx, "multi_draw", "VK_EXT_multi_draw tests"));
+	GroupPtr drawMultiGroup (new tcu::TestCaseGroup(testCtx, "multi_draw"));
 
 	const struct
 	{
@@ -1290,6 +1443,16 @@ tcu::TestCaseGroup*	createDrawMultiExtTests (tcu::TestContext& testCtx, bool use
 
 	const struct
 	{
+		bool		drawId;
+		const char*	suffix;
+	} drawIdCases[] =
+	{
+		{ true,		""				},
+		{ false,	"_no_draw_id"	},
+	};
+
+	const struct
+	{
 		bool		multiview;
 		const char*	name;
 	} multiviewCases[] =
@@ -1302,12 +1465,20 @@ tcu::TestCaseGroup*	createDrawMultiExtTests (tcu::TestContext& testCtx, bool use
 
 	for (const auto& meshTypeCase : meshTypeCases)
 	{
-		GroupPtr meshTypeGroup(new tcu::TestCaseGroup(testCtx, meshTypeCase.name, ""));
+		// reduce number of tests for dynamic rendering cases where secondary command buffer is used
+		if (groupParams->useSecondaryCmdBuffer && (meshTypeCase.meshType != MeshType::MOSAIC))
+			continue;
+
+		GroupPtr meshTypeGroup(new tcu::TestCaseGroup(testCtx, meshTypeCase.name));
 
 		for (const auto& drawTypeCase : drawTypeCases)
 		{
 			for (const auto& offsetTypeCase : offsetTypeCases)
 			{
+				// reduce number of tests for dynamic rendering cases where secondary command buffer is used
+				if (groupParams->useSecondaryCmdBuffer && offsetTypeCase.vertexOffsetType && (*offsetTypeCase.vertexOffsetType != VertexOffsetType::CONSTANT_RANDOM))
+					continue;
+
 				const auto hasOffsetType = static_cast<bool>(offsetTypeCase.vertexOffsetType);
 				if ((drawTypeCase.drawType == DrawType::NORMAL && hasOffsetType) ||
 					(drawTypeCase.drawType == DrawType::INDEXED && !hasOffsetType))
@@ -1319,64 +1490,72 @@ tcu::TestCaseGroup*	createDrawMultiExtTests (tcu::TestContext& testCtx, bool use
 				if (hasOffsetType)
 					drawGroupName += std::string("_") + offsetTypeCase.name;
 
-				GroupPtr drawTypeGroup(new tcu::TestCaseGroup(testCtx, drawGroupName.c_str(), ""));
+				GroupPtr drawTypeGroup(new tcu::TestCaseGroup(testCtx, drawGroupName.c_str()));
 
 				for (const auto& drawCountCase : drawCountCases)
 				{
-					GroupPtr drawCountGroup(new tcu::TestCaseGroup(testCtx, drawCountCase.name, ""));
+					// reduce number of tests for dynamic rendering cases where secondary command buffer is used
+					if (groupParams->useSecondaryCmdBuffer && (drawCountCase.drawCount != 1u))
+						continue;
+
+					GroupPtr drawCountGroup(new tcu::TestCaseGroup(testCtx, drawCountCase.name));
 
 					for (const auto& strideCase : strideCases)
 					{
-						GroupPtr strideGroup(new tcu::TestCaseGroup(testCtx, strideCase.name, ""));
+						GroupPtr strideGroup(new tcu::TestCaseGroup(testCtx, strideCase.name));
 
 						for (const auto& instanceCase : instanceCases)
 						{
-							GroupPtr instanceGroup(new tcu::TestCaseGroup(testCtx, instanceCase.name, ""));
+							GroupPtr instanceGroup(new tcu::TestCaseGroup(testCtx, instanceCase.name));
 
 							for (const auto& shaderCase : shaderCases)
 							{
-								GroupPtr shaderGroup(new tcu::TestCaseGroup(testCtx, shaderCase.name, ""));
+								GroupPtr shaderGroup(new tcu::TestCaseGroup(testCtx, shaderCase.name));
 
 								for (const auto& multiviewCase : multiviewCases)
 								{
-									GroupPtr multiviewGroup(new tcu::TestCaseGroup(testCtx, multiviewCase.name, ""));
+									GroupPtr multiviewGroup(new tcu::TestCaseGroup(testCtx, multiviewCase.name));
 
-									const auto	isIndexed	= (drawTypeCase.drawType == DrawType::INDEXED);
-									const auto	isPacked	= (offsetTypeCase.vertexOffsetType && *offsetTypeCase.vertexOffsetType == VertexOffsetType::CONSTANT_PACK);
-									const auto	baseStride	= ((isIndexed && !isPacked) ? sizeof(VkMultiDrawIndexedInfoEXT) : sizeof(VkMultiDrawInfoEXT));
-									const auto&	extraBytes	= strideCase.extraBytes;
-									const auto	testOffset	= (isIndexed ? tcu::just(VertexOffsetParams{*offsetTypeCase.vertexOffsetType, 0u }) : tcu::Nothing);
-									deUint32	testStride	= 0u;
-
-									if (extraBytes >= 0)
-										testStride = static_cast<deUint32>(baseStride) + static_cast<deUint32>(extraBytes);
-
-									// For overlapping triangles we will skip instanced drawing.
-									if (instanceCase.instanceCount > 1u && meshTypeCase.meshType == MeshType::OVERLAPPING)
-										continue;
-
-									TestParams params =
+									for (const auto& drawIdCase : drawIdCases)
 									{
-										meshTypeCase.meshType,			//	MeshType						meshType;
-										drawTypeCase.drawType,			//	DrawType						drawType;
-										drawCountCase.drawCount,		//	deUint32						drawCount;
-										instanceCase.instanceCount,		//	deUint32						instanceCount;
-										instanceCase.firstInstance,		//	deUint32						firstInstance;
-										testStride,						//	deUint32						stride;
-										testOffset,						//	tcu::Maybe<VertexOffsetParams>>	vertexOffset;	// Only used for indexed draws.
-										kSeed,							//	deUint32						seed;
-										shaderCase.useTessellation,		//	bool							useTessellation;
-										shaderCase.useGeometry,			//	bool							useGeometry;
-										multiviewCase.multiview,		//	bool							multiview;
-										useDynamicRendering,			//	bool							useDynamicRendering;
-									};
+										const auto	isIndexed	= (drawTypeCase.drawType == DrawType::INDEXED);
+										const auto	isPacked	= (offsetTypeCase.vertexOffsetType && *offsetTypeCase.vertexOffsetType == VertexOffsetType::CONSTANT_PACK);
+										const auto	baseStride	= ((isIndexed && !isPacked) ? sizeof(VkMultiDrawIndexedInfoEXT) : sizeof(VkMultiDrawInfoEXT));
+										const auto&	extraBytes	= strideCase.extraBytes;
+										const auto	testOffset	= (isIndexed ? tcu::just(VertexOffsetParams{*offsetTypeCase.vertexOffsetType, 0u }) : tcu::Nothing);
+										deUint32	testStride	= 0u;
 
-									multiviewGroup->addChild(new MultiDrawTest(testCtx, "no_offset", "", params));
+										if (extraBytes >= 0)
+											testStride = static_cast<deUint32>(baseStride) + static_cast<deUint32>(extraBytes);
 
-									if (isIndexed)
-									{
-										params.vertexOffset->offset = 6u;
-										multiviewGroup->addChild(new MultiDrawTest(testCtx, "offset_6", "", params));
+										// For overlapping triangles we will skip instanced drawing.
+										if (instanceCase.instanceCount > 1u && meshTypeCase.meshType == MeshType::OVERLAPPING)
+											continue;
+
+										TestParams params
+										{
+											meshTypeCase.meshType,			//	MeshType						meshType;
+											drawTypeCase.drawType,			//	DrawType						drawType;
+											drawCountCase.drawCount,		//	deUint32						drawCount;
+											instanceCase.instanceCount,		//	deUint32						instanceCount;
+											instanceCase.firstInstance,		//	deUint32						firstInstance;
+											testStride,						//	deUint32						stride;
+											testOffset,						//	tcu::Maybe<VertexOffsetParams>>	vertexOffset;	// Only used for indexed draws.
+											kSeed,							//	deUint32						seed;
+											shaderCase.useTessellation,		//	bool							useTessellation;
+											shaderCase.useGeometry,			//	bool							useGeometry;
+											multiviewCase.multiview,		//	bool							multiview;
+											drawIdCase.drawId,				//	bool							drawId;
+											groupParams,					//	SharedGroupParams				groupParams;
+										};
+
+										multiviewGroup->addChild(new MultiDrawTest(testCtx, std::string("no_offset") + drawIdCase.suffix, params));
+
+										if (isIndexed)
+										{
+											params.vertexOffset->offset = 6u;
+											multiviewGroup->addChild(new MultiDrawTest(testCtx, std::string("offset_6") + drawIdCase.suffix, params));
+										}
 									}
 
 									shaderGroup->addChild(multiviewGroup.release());

@@ -37,6 +37,7 @@
 #	define VKAPI_CALL
 #endif
 
+#define VK_NULL_HANDLE									DE_NULL
 #define VK_DEFINE_HANDLE(NAME, TYPE)					typedef struct NAME##_s* NAME
 #define VK_DEFINE_NON_DISPATCHABLE_HANDLE(NAME, TYPE)	typedef Handle<TYPE> NAME
 
@@ -61,8 +62,12 @@ struct NAME {											\
 #define VK_API_VERSION_PATCH(version)			((deUint32)(version) & 0xFFFU)
 
 #define VK_CHECK(EXPR)							vk::checkResult((EXPR), #EXPR, __FILE__, __LINE__)
+#define VK_CHECK_SUPPORTED(EXPR)				vk::checkResultSupported((EXPR), #EXPR, __FILE__, __LINE__)
 #define VK_CHECK_MSG(EXPR, MSG)					vk::checkResult((EXPR), MSG, __FILE__, __LINE__)
 #define VK_CHECK_WSI(EXPR)						vk::checkWsiResult((EXPR), #EXPR, __FILE__, __LINE__)
+
+#define VK_MAKE_VIDEO_STD_VERSION(major, minor, patch) \
+    ((((deUint32)(major)) << 22) | (((deUint32)(minor)) << 12) | ((deUint32)(patch)))
 
 /*--------------------------------------------------------------------*//*!
  * \brief Vulkan utilities
@@ -147,6 +152,7 @@ enum Type
 	TYPE_WIN32,
 	TYPE_MACOS,
 	TYPE_HEADLESS,
+	TYPE_DIRECT_DRM,
 
 	TYPE_LAST
 };
@@ -186,9 +192,11 @@ typedef VKAPI_ATTR VkBool32	(VKAPI_CALL* PFN_vkDebugReportCallbackEXT)			(VkDebu
 																				 const char*				pMessage,
 																				 void*						pUserData);
 
+typedef VKAPI_ATTR PFN_vkVoidFunction (VKAPI_CALL* PFN_vkGetInstanceProcAddrLUNARG)	(VkInstance instance, const char pName);
+
 #endif // CTS_USES_VULKANSC
 
-typedef VKAPI_ATTR VkBool32 (VKAPI_CALL *PFN_vkDebugUtilsMessengerCallbackEXT)	(VkDebugUtilsMessageSeverityFlagBitsEXT				messageSeverity,
+typedef VKAPI_ATTR VkBool32	(VKAPI_CALL *PFN_vkDebugUtilsMessengerCallbackEXT)	(VkDebugUtilsMessageSeverityFlagBitsEXT				messageSeverity,
 																				 VkDebugUtilsMessageTypeFlagsEXT					messageTypes,
 																				 const struct VkDebugUtilsMessengerCallbackDataEXT*	pCallbackData,
 																				 void*												pUserData);
@@ -196,38 +204,15 @@ typedef VKAPI_ATTR VkBool32 (VKAPI_CALL *PFN_vkDebugUtilsMessengerCallbackEXT)	(
 typedef VKAPI_ATTR void		(VKAPI_CALL* PFN_vkDeviceMemoryReportCallbackEXT)	(const struct VkDeviceMemoryReportCallbackDataEXT*	pCallbackData,
 																				 void*												pUserData);
 
+
 #ifdef CTS_USES_VULKANSC
 struct VkFaultData;
 typedef VKAPI_ATTR void		(VKAPI_CALL *PFN_vkFaultCallbackFunction)			(VkBool32											incompleteFaultData,
 																				 deUint32											faultCount,
-																				 VkFaultData*										pFaultData);
+																				 const VkFaultData*									pFaultData);
 #endif // CTS_USES_VULKANSC
 
 #include "vkStructTypes.inl"
-
-#ifdef CTS_USES_VULKANSC
-
-// substitute required enums and structs removed from VulkanSC specification
-
-enum VkShaderModuleCreateFlagBits
-{
-	VK_SHADER_MODULE_CREATE_FLAG_BITS_MAX_ENUM = 0x7FFFFFFF,
-};
-typedef deUint32 VkShaderModuleCreateFlags;
-
-#define VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO VkStructureType(16)
-#define VK_OBJECT_TYPE_SHADER_MODULE VkObjectType(15)
-
-struct VkShaderModuleCreateInfo
-{
-	VkStructureType				sType;
-	const void*					pNext;
-	VkShaderModuleCreateFlags	flags;
-	deUintptr					codeSize;
-	const deUint32*				pCode;
-};
-
-#endif // CTS_USES_VULKANSC
 
 typedef void* VkRemoteAddressNV;
 
@@ -284,9 +269,23 @@ private:
 class Error : public tcu::TestError
 {
 public:
+                    Error				(VkResult error, const char* message, const char* expr, const char* file, int line, qpTestResult result);
 					Error				(VkResult error, const char* message, const char* expr, const char* file, int line);
 					Error				(VkResult error, const std::string& message);
 	virtual			~Error				(void) throw();
+
+	VkResult		getError			(void) const { return m_error; }
+
+private:
+	const VkResult	m_error;
+};
+
+class NotSupportedError : public tcu::NotSupportedError
+{
+public:
+					NotSupportedError	(VkResult error, const char* message, const char* expr, const char* file, int line);
+					NotSupportedError	(VkResult error, const std::string& message);
+	virtual			~NotSupportedError	(void) throw();
 
 	VkResult		getError			(void) const { return m_error; }
 
@@ -307,8 +306,9 @@ private:
 	const VkResult	m_error;
 };
 
-void			checkResult			(VkResult result, const char* message, const char* file, int line);
-void			checkWsiResult		(VkResult result, const char* message, const char* file, int line);
+void			checkResult				(VkResult result, const char* message, const char* file, int line);
+void			checkResultSupported	(VkResult result, const char* message, const char* file, int line);
+void			checkWsiResult			(VkResult result, const char* message, const char* file, int line);
 
 } // vk
 

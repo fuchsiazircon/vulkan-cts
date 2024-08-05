@@ -23,19 +23,26 @@
 import os
 import re
 import sys
-import copy
 import glob
 import json
 import argparse
-from itertools import chain
-from collections import OrderedDict
+import datetime
+import collections
+import ast
+import logging
+from lxml import etree
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "..", "..", "scripts"))
+scriptPath = os.path.join(os.path.dirname(__file__), "..", "..", "..", "scripts")
+sys.path.insert(0, scriptPath)
 
-from build.common import DEQP_DIR, execute
+from ctsbuild.common import DEQP_DIR, execute
 from khr_util.format import indentLines, writeInlFile
 
-VULKAN_HEADERS_INCLUDE_DIR	= os.path.join(os.path.dirname(__file__), "..", "..", "vulkan-docs", "src", "include")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "vulkan-docs", "src", "scripts"))
+
+from reg import stripNonmatchingAPIs
+
+VULKAN_XML_DIR				= os.path.join(os.path.dirname(__file__), "..", "..", "vulkan-docs", "src", "xml")
 SCRIPTS_SRC_DIR				= os.path.join(os.path.dirname(__file__), "src")
 DEFAULT_OUTPUT_DIR			= { "" :	os.path.join(os.path.dirname(__file__), "..", "framework", "vulkan", "generated", "vulkan"),
 								"SC" :	os.path.join(os.path.dirname(__file__), "..", "framework", "vulkan", "generated", "vulkansc") }
@@ -48,27 +55,27 @@ INL_HEADER = """\
 
 """
 
-DEFINITIONS			= [
-	("VK_MAX_PHYSICAL_DEVICE_NAME_SIZE",	"size_t"),
-	("VK_MAX_EXTENSION_NAME_SIZE",			"size_t"),
-	("VK_MAX_DRIVER_NAME_SIZE",				"size_t"),
-	("VK_MAX_DRIVER_INFO_SIZE",				"size_t"),
-	("VK_UUID_SIZE",						"size_t"),
-	("VK_LUID_SIZE",						"size_t"),
-	("VK_MAX_MEMORY_TYPES",					"size_t"),
-	("VK_MAX_MEMORY_HEAPS",					"size_t"),
-	("VK_MAX_DESCRIPTION_SIZE",				"size_t"),
-	("VK_MAX_DEVICE_GROUP_SIZE",			"size_t"),
-	("VK_ATTACHMENT_UNUSED",				"uint32_t"),
-	("VK_SUBPASS_EXTERNAL",					"uint32_t"),
-	("VK_QUEUE_FAMILY_IGNORED",				"uint32_t"),
-	("VK_QUEUE_FAMILY_EXTERNAL",			"uint32_t"),
-	("VK_REMAINING_MIP_LEVELS",				"uint32_t"),
-	("VK_REMAINING_ARRAY_LAYERS",			"uint32_t"),
-	("VK_WHOLE_SIZE",						"vk::VkDeviceSize"),
-	("VK_TRUE",								"vk::VkBool32"),
-	("VK_FALSE",							"vk::VkBool32"),
-]
+DEFINITIONS			= {
+	"VK_MAX_PHYSICAL_DEVICE_NAME_SIZE":		"size_t",
+	"VK_MAX_EXTENSION_NAME_SIZE":			"size_t",
+	"VK_MAX_DRIVER_NAME_SIZE":				"size_t",
+	"VK_MAX_DRIVER_INFO_SIZE":				"size_t",
+	"VK_UUID_SIZE":							"size_t",
+	"VK_LUID_SIZE":							"size_t",
+	"VK_MAX_MEMORY_TYPES":					"size_t",
+	"VK_MAX_MEMORY_HEAPS":					"size_t",
+	"VK_MAX_DESCRIPTION_SIZE":				"size_t",
+	"VK_MAX_DEVICE_GROUP_SIZE":				"size_t",
+	"VK_ATTACHMENT_UNUSED":					"uint32_t",
+	"VK_SUBPASS_EXTERNAL":					"uint32_t",
+	"VK_QUEUE_FAMILY_IGNORED":				"uint32_t",
+	"VK_QUEUE_FAMILY_EXTERNAL":				"uint32_t",
+	"VK_REMAINING_MIP_LEVELS":				"uint32_t",
+	"VK_REMAINING_ARRAY_LAYERS":			"uint32_t",
+	"VK_WHOLE_SIZE":						"vk::VkDeviceSize",
+	"VK_TRUE":								"vk::VkBool32",
+	"VK_FALSE":								"vk::VkBool32",
+}
 
 PLATFORM_TYPES		= [
 	# VK_KHR_xlib_surface
@@ -108,6 +115,23 @@ PLATFORM_TYPES		= [
 	(["GgpFrameToken"],						["GgpFrameToken"],				"int32_t"),
 	(["GgpStreamDescriptor"],				["GgpStreamDescriptor"],		"int32_t"),
 	(["CAMetalLayer"],						["CAMetalLayer"],				"void*"),
+	(["struct", "_screen_context", "*"],	["QNXScreenContextPtr"],		"void*"),
+	(["struct", "_screen_window", "*"],		["QNXScreenWindowPtr"],			"void*"),
+
+	# VK_EXT_metal_objects
+	(["MTLDevice_id"],						["MTLDevice_id"],				"void*"),
+	(["MTLCommandQueue_id"],				["MTLCommandQueue_id"],			"void*"),
+	(["MTLBuffer_id"],						["MTLBuffer_id"],				"void*"),
+	(["MTLTexture_id"],						["MTLTexture_id"],				"void*"),
+	(["IOSurfaceRef"],						["IOSurfaceRef"],				"void*"),
+	(["MTLSharedEvent_id"],					["MTLSharedEvent_id"],			"void*"),
+
+	# VK_NV_external_sci_sync
+	(["NvSciBufObj"],						["NvSciBufObj"],				"int"),
+	(["NvSciSyncObj"],						["NvSciSyncObj"],				"int"),
+	(["NvSciSyncFence"],					["NvSciSyncFence"],				"int"),
+	(["NvSciBufAttrList"],					["NvSciBufAttrList"],			"int"),
+	(["NvSciSyncAttrList"],					["NvSciSyncAttrList"],			"int"),
 ]
 
 PLATFORM_TYPE_NAMESPACE	= "pt"
@@ -118,13 +142,975 @@ TYPE_SUBSTITUTIONS		= [
 	("HANDLE*",		PLATFORM_TYPE_NAMESPACE + "::" + "Win32Handle*"),
 ]
 
-EXTENSION_POSTFIXES				= ["KHR", "EXT", "NV", "NVX", "KHX", "NN", "MVK", "FUCHSIA", "GGP", "AMD", "QNX"]
 EXTENSION_POSTFIXES_STANDARD	= ["KHR", "EXT"]
+EXTENSION_POSTFIXES_VENDOR		= ["AMD", "ARM", "NV", 'INTEL', "NVX", "KHX", "NN", "MVK", "FUCHSIA", 'QCOM', "GGP", "QNX", "ANDROID", 'VALVE', 'HUAWEI']
+EXTENSION_POSTFIXES				= EXTENSION_POSTFIXES_STANDARD + EXTENSION_POSTFIXES_VENDOR
+
+# Converts the dependecies expression into an Abstract Syntax Tree that uses boolean operators
+def parseDependsEpression(string):
+	try:
+		# Parse the input string into an abstract syntax tree (AST)
+		tree = ast.parse(string.replace('+', ' and ').replace(',', ' or '), mode='eval')
+		expression = tree.body
+		return expression
+	except SyntaxError as e:
+		print(f"Syntax error in the input string: {e}")
+		return None
+
+# Checks the dependencies AST against the passed extensions
+def checkDependencyAST(node, extensions):
+	if isinstance(node, ast.BoolOp):
+		assert(len(node.values) >= 2)
+		value = checkDependencyAST(node.values.pop(), extensions)
+		while node.values:
+			nextValue = checkDependencyAST(node.values.pop(), extensions)
+			if isinstance(node.op, ast.And):
+				value = value and nextValue
+			if isinstance(node.op, ast.Or):
+				value = value or nextValue
+		return value
+	elif isinstance(node, ast.Name):
+		if '_VERSION_' in node.id:
+			return True
+		for ext in extensions:
+			if node.id == ext.name:
+				return True
+		return False
+	elif isinstance(node, ast.Constant):
+		return node.value
+
+# helper function that check if dependency is in list of extension
+def isDependencyMet(dependsExpression, extensionList):
+	if dependsExpression is None:
+		return True
+	tree = parseDependsEpression(dependsExpression)
+	# check if requirement dependencies are meet; if not then struct/function is not used
+	ret = checkDependencyAST(tree, extensionList)
+	return ret
+
+def substituteType(object):		# both CompositeMember and FunctionArgument can be passed to this function
+	for src, dst in TYPE_SUBSTITUTIONS:
+		object.type = object.type.replace(src, dst)
+	for platformType, substitute, _ in PLATFORM_TYPES:
+		platformTypeName = platformType[0]
+		platformTypeName = platformType[-2] if "*" in platformType else platformType[0]
+		if object.type == platformTypeName:
+			object.type = PLATFORM_TYPE_NAMESPACE + '::' + substitute[0]
+			object.qualifiers = None if 'struct' in platformType else object.qualifiers
+			object.qualifiers = None if 'const' in platformType else object.qualifiers
+			if "*" in platformType:
+				object.pointer = "*" if object.pointer == "**" else None
+
+class Define:
+	def __init__ (self, name, aType, alias, value):
+		self.name			= name
+		self.type			= aType
+		self.alias			= alias
+		self.value			= value
+
+class Handle:
+	def __init__ (self, name, aType, alias, parent, objtypeenum):
+		self.name			= name
+		self.type			= aType
+		self.alias			= alias
+		self.parent			= parent
+		self.objtypeenum	= objtypeenum
+
+class Bitmask:
+	def __init__ (self, name, aType, requires, bitvalues):
+		self.name		= name
+		self.type		= aType
+		self.alias		= None					# initialy None but may be filled while parsing next tag
+		self.requires	= requires
+		self.bitvalues	= bitvalues
+
+class Enumerator:
+	def __init__ (self, name, value, bitpos):
+		self.name		= name
+		self.aliasList	= []					# list of strings
+		self.value		= value					# some enums specify value and some bitpos
+		self.bitpos		= bitpos
+		self.extension	= None					# name of extension that added this enumerator
+
+class Enum:
+	def __init__ (self, name):
+		self.name				= name
+		self.alias				= None			# name of enum alias or None
+		self.type				= None			# enum or bitmask
+		self.bitwidth			= "32"
+		self.enumeratorList		= []			# list of Enumerator objects
+
+	def areValuesLinear (self):
+		if self.type == 'bitmask':
+			return False
+		curIndex = 0
+		for enumerator in self.enumeratorList:
+			intValue = parseInt(enumerator.value)
+			if intValue != curIndex:
+				return False
+			curIndex += 1
+		return True
+
+class CompositeMember:
+	def __init__ (self, name, aType, pointer, qualifiers, arraySizeList, optional, limittype, values, fieldWidth):
+		self.name			= name
+		self.type			= aType					# member type
+		self.pointer		= pointer				# None, '*' or '**'
+		self.qualifiers		= qualifiers			# 'const' or 'struct' or None
+		self.arraySizeList	= arraySizeList			# can contain digits or enums
+		self.optional		= optional
+		self.limittype		= limittype
+		self.values			= values				# allowed member values
+		self.fieldWidth		= fieldWidth			# ':' followed by number of bits
+
+		# check if type should be swaped
+		substituteType(self)
+
+class Composite:
+	def __init__ (self, name, category, allowduplicate, structextends, returnedonly, members):
+		self.name			= name
+		self.category		= category			# is it struct or union
+		self.aliasList		= []				# most composite types have single alias but there are cases like VkPhysicalDeviceVariablePointersFeatures that have 3
+		self.allowduplicate	= allowduplicate
+		self.structextends	= structextends
+		self.returnedonly	= returnedonly
+		self.members		= members			# list of CompositeMember objects
+
+class FunctionArgument:
+	def __init__ (self, name, qualifiers, aType, pointer = None, secondPointerIsConst = False, arraySize = None, len = None):
+		self.name					= name
+		self.qualifiers				= qualifiers
+		self.type					= aType
+		self.pointer				= pointer			# None, '*' or '**'
+		self.secondPointerIsConst	= secondPointerIsConst
+		self.arraySize				= arraySize
+		self.len					= len
+
+		# check if type should be swaped
+		substituteType(self)
+
+class Function:
+	TYPE_PLATFORM		= 0 # Not bound to anything
+	TYPE_INSTANCE		= 1 # Bound to VkInstance
+	TYPE_DEVICE			= 2 # Bound to VkDevice
+
+	def __init__ (self, name, returnType = None, arguments = None):
+		self.name			= name
+		self.aliasList		= []
+		self.queuesList		= []
+		self.returnType		= returnType
+		self.arguments		= arguments				# list of FunctionArgument objects
+		self.functionType	= Function.TYPE_PLATFORM
+
+		# Determine function type based on first argument but use TYPE_PLATFORM for vkGetInstanceProcAddr
+		if self.name == "vkGetInstanceProcAddr":
+			return
+		assert len(self.arguments) > 0
+		firstArgType = self.arguments[0].type
+		if firstArgType in ["VkInstance", "VkPhysicalDevice"]:
+			self.functionType = Function.TYPE_INSTANCE
+		elif firstArgType in ["VkDevice", "VkCommandBuffer", "VkQueue"]:
+			self.functionType = Function.TYPE_DEVICE
+
+	def getType (self):
+		return self.functionType
+
+class FeatureEnumerator:
+	def __init__ (self, name, extends):
+		self.name		= name
+		self.extends	= extends
+
+class FeatureRequirement:
+	def __init__ (self, operation, comment, enumList, typeList, commandList):
+		self.operation			= operation				# "require" or "remove"
+		self.comment			= comment
+		self.enumList			= enumList				# list of FeatureEnumerator objects
+		self.typeList			= typeList				# list of strings, each representing required structure name
+		self.commandList		= commandList			# list of strings, each representing required function name
+
+class Feature:
+	def __init__ (self, api, name, number, requirementsList):
+		self.api				= api
+		self.name				= name
+		self.number				= number
+		self.requirementsList	= requirementsList		# list of FeatureRequirement objects
+
+class ExtensionEnumerator:
+	def __init__ (self, name, extends, alias, value, extnumber, offset, bitpos, vdir, comment):
+		self.name		= name
+		self.extends	= extends
+		self.alias		= alias
+		self.value		= value
+		self.extnumber	= extnumber
+		self.offset		= offset
+		self.bitpos		= bitpos
+		self.dir		= vdir
+		self.comment	= comment						# note: comment is used to mark not promoted features for partially promoted extensions
+
+class ExtensionCommand:
+	def __init__ (self, name, comment):
+		self.name		= name
+		self.comment	= comment
+
+class ExtensionType:
+	def __init__ (self, name, comment):
+		self.name		= name
+		self.comment	= comment
+
+class ExtensionRequirements:
+	def __init__ (self, depends, extendedEnums, newCommands, newTypes):
+		self.depends		= depends						# None when requirement apply to all implementations of extension or string with dependencies
+															# string with extension name when requirements apply to implementations that also support given extension
+		self.extendedEnums	= extendedEnums					# list of ExtensionEnumerator objects
+		self.newCommands	= newCommands					# list of ExtensionCommand objects
+		self.newTypes		= newTypes						# list of ExtensionType objects
+
+class Extension:
+	def __init__ (self, name, number, type, depends, platform, promotedto, partiallyPromoted, requirementsList):
+		self.name				= name						# extension name
+		self.number				= number					# extension version
+		self.type				= type						# extension type - "device" or "instance"
+		self.depends			= depends					# string containig grammar for required core vulkan version and/or other extensions
+		self.platform			= platform					# None, "win32", "ios", "android" etc.
+		self.promotedto			= promotedto				# vulkan version, other extension or None
+		self.partiallyPromoted	= partiallyPromoted			# when True then some of requirements were not promoted
+		self.requirementsList	= requirementsList			# list of ExtensionRequirements objects
+
+class API:
+	def __init__ (self, apiName):
+		self.apiName				= apiName	# string "vulkan" or "vulkansc"
+		self.versions				= []
+		self.basetypes				= {}		# dictionary, e.g. one of keys is VkFlags and its value is uint32_t
+		self.defines				= []
+		self.handles				= []		# list of Handle objects
+		self.bitmasks				= []		# list of Bitmask objects
+		self.enums					= []		# list of Enum objects - each contains individual enum definition (including extension enums)
+		self.compositeTypes			= []		# list of Composite objects - each contains individual structure/union definition (including extension structures)
+		self.functions				= []		# list of Function objects - each contains individual command definition (including extension functions)
+		self.features				= []		# list of Feature objects
+		self.extensions				= []		# list of Extension objects - each contains individual, supported extension definition
+		self.notSupportedExtensions	= []		# list of Extension objects - it contains NOT supported extensions; this is filled and needed only for SC
+		self.basicCTypes			= []		# list of basic C types e.g. 'void', 'int8_t'
+		self.tempAliasesList		= []		# list of aliases for enums that could not be added because enum is defined later than its alias; this is needed for SC
+
+		# read all files from extensions directory
+		additionalExtensionData	= {}
+		for fileName in glob.glob(os.path.join(SCRIPTS_SRC_DIR, "extensions", "*.json")):
+			if "schema.json" in fileName:
+				continue
+			extensionName	= os.path.basename(fileName)[:-5]
+			fileContent		= readFile(fileName)
+			try:
+				additionalExtensionData[extensionName] = json.loads(fileContent)
+			except ValueError as err:
+				print("Error in %s: %s" % (os.path.basename(fileName), str(err)))
+				sys.exit(-1)
+		self.additionalExtensionData = sorted(additionalExtensionData.items(), key=lambda e: e[0])
+
+	def addEnumerator(self, targetEnum, name, value, offset, extnumber, bitpos, dir = None):
+		# calculate enumerator value if offset attribute is present
+		if value is None and offset is not None:
+			value = 1000000000 + (int(extnumber) - 1) * 1000 + int(offset)
+			# check if value should be negative
+			value = -value if dir == "-" else value
+			# convert to string so that type matches the type in which values
+			# are stored for enums that were read from enums xml section
+			value = str(value)
+		# add new enumerator
+		targetEnum.enumeratorList.append(Enumerator(name, value, bitpos))
+
+	def addAliasToEnumerator (self, targetEnum, name, alias):
+		assert(alias is not None)
+		for e in reversed(targetEnum.enumeratorList):
+			if alias == e.name or alias in e.aliasList:
+				# make sure same alias is not already on the list; this handles special case like
+				# VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES_KHR alais which is defined in three places
+				if name not in e.aliasList:
+					e.aliasList.append(name)
+				return True
+		return False
+
+	def readEnum (self, enumsNode):
+		enumName = enumsNode.get("name")
+		# special case for vulkan hardcoded constants that are specified as enum in vk.xml
+		if enumName == "API Constants":
+			for enumItem in enumsNode:
+				self.defines.append(Define(
+					enumItem.get("name"),
+					enumItem.get("type"),
+					enumItem.get("alias"),
+					enumItem.get("value")
+				))
+			return
+		# initial enum definition is read while processing types section;
+		# we need to find this enum definition and add data to it
+		enumDefinition = [enumDef for enumDef in self.enums if enumName == enumDef.name][0]
+		# add type and bitwidth to enum definition
+		enumDefinition.type		= enumsNode.get("type")
+		enumDefinition.bitwidth	= enumsNode.get("bitwidth")
+		if enumDefinition.bitwidth is None:
+			enumDefinition.bitwidth = "32"
+		# add components to enum definition
+		for enumeratorItem in enumsNode:
+			# skip comment tags
+			if enumeratorItem.tag != "enum":
+				continue
+			name	= enumeratorItem.get("name")
+			alias	= enumeratorItem.get("alias")
+			if alias is None:
+				self.addEnumerator(
+					enumDefinition,
+					name,
+					enumeratorItem.get("value"),
+					enumeratorItem.get("offset"),
+					enumeratorItem.get("extnumber"),
+					enumeratorItem.get("bitpos"),
+					enumeratorItem.get("dir"))
+			else:
+				self.addAliasToEnumerator(enumDefinition, name, alias)
+
+	def readCommand (self, commandNode):
+		protoNode = None					# proto is a first child of every command node
+		# check if this is alias
+		alias = commandNode.get("alias")
+		# if node is alias then use the fact that alias definition follows aliased structure
+		if alias is not None:
+			# aliased command has usually been added recently, so we iterate in reverse order
+			found = False
+			for f in reversed(self.functions):
+				found = (f.name == alias)
+				if found:
+					f.aliasList.append(commandNode.get("name"))
+					break
+			assert found
+			# go to next node
+			return
+		# memorize all parameters
+		functionParams = []
+		queuesList = []
+
+		for paramNode in commandNode:
+			# memorize prototype node
+			if paramNode.tag == "proto":
+				protoNode = paramNode
+				continue
+			# skip implicitexternsyncparams
+			if paramNode.tag != "param":
+				continue
+			nameNode	= paramNode.find("name")
+			typeNode	= paramNode.find("type")
+			starCount	= typeNode.tail.count('*')
+			lenAttr		= paramNode.get("len")
+			functionParams.append(FunctionArgument(
+				nameNode.text,
+				paramNode.text,
+				paramNode.find("type").text,
+				'*' * starCount if starCount > 0 else None,
+				'const' in typeNode.tail,
+				nameNode.tail,
+				lenAttr
+			))
+
+		queuesAttr = commandNode.get("queues")
+		if queuesAttr:
+			queuesList = queuesAttr.split(",")
+
+		# memorize whole function
+		func = Function(
+			protoNode.find("name").text,
+			protoNode.find("type").text,
+			functionParams,
+		)
+
+		func.queuesList = queuesList
+		self.functions.append(func)
+
+	def readExtension (self, extensionNode):
+		# check to which list this extension should be added
+		supportedList			= extensionNode.get("supported")
+		isExtensionSupported	= self.apiName in supportedList.split(',')
+		targetExtensionList		= self.extensions if isExtensionSupported else self.notSupportedExtensions
+		# read extension definition to proper list
+		extensionName		= extensionNode.get("name")
+		extensionNumber		= extensionNode.get("number")
+		partiallyPromoted	= False
+		# before reading extension data first read extension
+		# requirements by iterating over all require tags
+		requirementsList = []
+		for requireItem in extensionNode:
+			extendedEnums	= []
+			newCommands		= []
+			newTypes		= []
+			# iterate over all children in current require tag
+			# and add them to proper list
+			for individualRequirement in requireItem:
+				requirementName = individualRequirement.get("name")
+				requirementComment = individualRequirement.get("comment")
+				# check if this requirement was not promoted and mark
+				# this extension as not fully promoted
+				if requirementComment is not None and "Not promoted to" in requirementComment:
+					partiallyPromoted = True
+				# check if this requirement describes enum, command or type
+				if individualRequirement.tag == "enum":
+					extendedEnumName = individualRequirement.get("extends")
+					extendedEnums.append(ExtensionEnumerator(
+						requirementName,
+						extendedEnumName,
+						individualRequirement.get("alias"),
+						individualRequirement.get("value"),
+						individualRequirement.get("extnumber"),
+						individualRequirement.get("offset"),
+						individualRequirement.get("bitpos"),
+						individualRequirement.get("dir"),
+						requirementComment))
+				elif individualRequirement.tag == "command":
+					newCommands.append(ExtensionCommand(requirementName, requirementComment))
+				elif individualRequirement.tag == "type":
+					newTypes.append(ExtensionType(requirementName, requirementComment))
+				elif individualRequirement.tag == "comment" and "not promoted to" in individualRequirement.text:
+					# partial promotion of VK_EXT_ycbcr_2plane_444_formats and VK_EXT_4444_formats
+					# is marked with comment tag in first require section
+					partiallyPromoted = True
+			# construct requirement object and add it to the list
+			requirementsList.append(ExtensionRequirements(
+				requireItem.get("depends"),		# dependencies that can include "and/or" grammar
+				extendedEnums,					# extendedEnums
+				newCommands,					# newCommands
+				newTypes						# newTypes
+			))
+		# add extension definition to proper api object
+		targetExtensionList.append(Extension(
+			extensionName,						# name
+			extensionNumber,					# number
+			extensionNode.get("type"),			# type
+			extensionNode.get("depends"),		# depends
+			extensionNode.get("platform"),		# platform
+			extensionNode.get("promotedto"),	# promotedto
+			partiallyPromoted,					# partiallyPromoted
+			requirementsList					# requirementsList
+		))
+
+	def readFeature (self, featureNode):
+		requirementsList = []
+		for requirementGroup in featureNode:
+			enumList	= []
+			typeList	= []
+			commandList	= []
+			for requirement in requirementGroup:
+				requirementName = requirement.get("name")
+				if requirement.tag == "enum":
+					extendedEnumName = requirement.get("extends")
+					enumList.append(FeatureEnumerator(requirementName, extendedEnumName))
+					if extendedEnumName is not None:
+						# find extended enum in api.enums list
+						for e in self.enums:
+							if extendedEnumName == e.name:
+								# read enumerator and add it to enum
+								alias = requirement.get("alias")
+								if alias is None:
+									self.addEnumerator(
+										e,
+										requirementName,
+										requirement.get("value"),
+										requirement.get("offset"),
+										requirement.get("extnumber"),
+										requirement.get("bitpos"),
+										requirement.get("dir"))
+								elif not self.addAliasToEnumerator(e, requirementName, alias):
+									self.tempAliasesList.append((e, requirementName, alias))
+								break
+				elif requirement.tag == "type":
+					typeList.append(requirementName)
+				elif requirement.tag == "command":
+					commandList.append(requirementName)
+			requirementsList.append(FeatureRequirement(
+				requirementGroup.tag,
+				requirementGroup.get("comment"),
+				enumList,
+				typeList,
+				commandList
+			))
+		self.features.append(Feature(
+			featureNode.get("api"),
+			featureNode.get("name"),
+			featureNode.get("number"),
+			requirementsList
+		))
+
+	def readType (self, typeNode):
+		name		= typeNode.get("name")
+		alias		= typeNode.get("alias")
+		category	= typeNode.get("category")
+		if category == "enum":
+			if alias is None:
+				self.enums.append(Enum(name))
+			else:
+				for e in reversed(self.enums):
+					if alias == e.name:
+						e.alias = name
+						break
+		elif category == "handle":
+			type = None
+			if alias is None:
+				name = typeNode.find("name").text
+				type = typeNode.find("type").text
+				self.handles.append(Handle(
+					name,
+					type,
+					alias,
+					typeNode.get("parent"),
+					typeNode.get("objtypeenum"),
+				))
+			else:
+				for h in reversed(self.handles):
+					if alias == h.name:
+						h.alias = name
+						break
+		elif category == "basetype":
+			# processing only those basetypes that have type child
+			type = typeNode.find("type")
+			if type is not None:
+				self.basetypes[typeNode.find("name").text] = type.text
+		elif category == "bitmask":
+			# if node is alias then use the fact that alias definition follows aliased bitmasks;
+			# in majoriti of cases it follows directly aliased bitmasks but in some cases there
+			# is a unrelated bitmasks definition in between - to handle this traverse in reverse order
+			if alias is not None:
+				for bm in reversed(self.bitmasks):
+					if alias == bm.name:
+						bm.alias = name
+						break
+			else:
+				self.bitmasks.append(Bitmask(
+					typeNode.find("name").text,
+					typeNode.find("type").text,
+					typeNode.get("requires"),
+					typeNode.get("bitvalues")
+				))
+		elif category in ["struct", "union"]:
+			# if node is alias then use the fact that alias definition follows aliased structure;
+			# in majoriti of cases it follows directly aliased structure but in some cases there
+			# is a unrelated structure definition in between - to handle this traverse in reverse order
+			if alias is not None:
+				for ct in reversed(self.compositeTypes):
+					if alias == ct.name:
+						ct.aliasList.append(name)
+						break
+				# go to next node
+				return
+			# read structure members
+			structMembers = []
+			for memberNode in typeNode:
+				if memberNode.tag != "member":
+					continue
+				# handle enum nodes that can be used for array dimensions
+				arraySizeList = []
+				for node in memberNode:
+					if node.tag == "enum":
+						arraySizeList.append(node.text)
+						# check if there are array dimension that are not enums
+						if '[' in node.tail and len(node.tail) > 2:
+							arraySizeList += node.tail.replace(']', ' ').replace('[', ' ').split()
+				# handle additional text after name tag; it can represent array
+				# size like in VkPipelineFragmentShadingRateEnumStateCreateInfoNV
+				# or number of bits like in VkAccelerationStructureInstanceKHR
+				nameNode	= memberNode.find("name")
+				nameTail	= nameNode.tail
+				fieldWidth	= None
+				if nameTail:
+					if ':' in nameTail:
+						fieldWidth = nameTail.replace(':', '').replace(' ', '')
+					elif '[' in nameTail and ']' in nameTail:
+						nameTail = nameTail.replace(']', ' ').replace('[', ' ')
+						arraySizeList = nameTail.split() + arraySizeList
+				# handle additional text after type tag; it can represent pointers like *pNext
+				memberTypeNode	= memberNode.find("type")
+				pointer			= memberTypeNode.tail.strip() if memberTypeNode.tail is not None else None
+				structMembers.append(CompositeMember(
+					nameNode.text,					# name
+					memberTypeNode.text,			# type
+					pointer,						# pointer
+					memberNode.text,				# qualifiers
+					arraySizeList,					# arraySizeList
+					memberNode.get("optional"),		# optional
+					memberNode.get("limittype"),	# limittype
+					memberNode.get("values"),		# values
+					fieldWidth						# fieldWidth
+				))
+			# create structure definition
+			self.compositeTypes.append(Composite(
+				name,
+				category,
+				typeNode.get("allowduplicate"),
+				typeNode.get("structextends"),
+				typeNode.get("returnedonly"),
+				structMembers
+			))
+		elif category == "define":
+			nNode = typeNode.find("name")
+			tNode = typeNode.find("type")
+			if nNode == None or tNode == None:
+				return
+			requires = typeNode.get("requires")
+			name = nNode.text
+			if "API_VERSION_" in name or requires == "VK_MAKE_VIDEO_STD_VERSION":
+				value = tNode.tail
+				value = tNode.text + value[:value.find(')')+1]
+				value = value.replace('VKSC_API_VARIANT', '1')
+				self.defines.append(Define(
+					name,
+					"uint32_t",
+					None,
+					value
+				))
+		else:
+			requires = typeNode.get("requires")
+			if requires == 'vk_platform':
+				self.basicCTypes.append(name)
+
+	def build (self, rawVkXml):
+		# iterate over all *.xml root children
+		for rootChild in rawVkXml.getroot():
+
+			# each enum is defined in separate enums node directly under root node
+			if rootChild.tag == "enums":
+				self.readEnum(rootChild)
+
+			# read function definitions
+			if rootChild.tag == "commands":
+				commandsNode = rootChild
+				for commandItem in commandsNode:
+					self.readCommand(commandItem)
+
+			# read vulkan versions
+			if rootChild.tag == "feature":
+				self.readFeature(rootChild)
+
+			# read extensions
+			if rootChild.tag == "extensions":
+				extensionsNode = rootChild
+				for extensionItem in extensionsNode:
+					self.readExtension(extensionItem)
+
+			# "types" is a first child of root so it's optimal to check for it
+			# last and don't repeat this check for all other iterations
+			if rootChild.tag == "types":
+				typesNode = rootChild
+				for typeItem in typesNode:
+					self.readType(typeItem)
+
+		# Verify that promotedto extensions are supported by the api
+		for ext in self.extensions:
+			if ext.promotedto is not None and "VK_VERSION" not in ext.promotedto:
+				if not any(x.name == ext.promotedto for x in self.extensions):
+					ext.promotedto = None
+
+	def postProcess (self):
+
+		# temporary workaround for extensions that are marked only for vulkan api in xml while
+		# they are need by vulkan_json_data.hpp and vulkan_json_parser.hpp in vulkansc
+		if self.apiName == "vulkansc":
+			deviceDiagnosticCheckpoints = [e for e in self.notSupportedExtensions if e.name == "VK_NV_device_diagnostic_checkpoints"]
+			if len(deviceDiagnosticCheckpoints):
+				deviceDiagnosticCheckpoints = deviceDiagnosticCheckpoints[0]
+				self.extensions.append(deviceDiagnosticCheckpoints)
+				self.notSupportedExtensions.remove(deviceDiagnosticCheckpoints)
+			formatFeatureFlags2 = [e for e in self.notSupportedExtensions if e.name == "VK_KHR_format_feature_flags2"]
+			if len(formatFeatureFlags2):
+				formatFeatureFlags2 = formatFeatureFlags2[0]
+				self.extensions.append(formatFeatureFlags2)
+				self.notSupportedExtensions.remove(formatFeatureFlags2)
+
+		# add new enumerators that were added by extensions to api.enums
+		# we have to do it at the end for SC because some enums are dependent from extensions/api versions
+		# and those dependencies can be checked only after all extensions were read
+		for ext in self.extensions:
+			for requirement in ext.requirementsList:
+				# check if this requirement is supported by current implementation
+				isRequirementSupported = isDependencyMet(requirement.depends, self.extensions)
+				# add enumerator to proper enum from api.enums
+				if isRequirementSupported:
+					for enumerator in requirement.extendedEnums:
+						if enumerator.extends is None:
+							continue
+						# find enum in api.enums
+						matchedEnum = [enum for enum in self.enums if enumerator.extends == enum.name][0]
+						# add enumerator only when it is not already in enum
+						if len([e for e in matchedEnum.enumeratorList if e.name == enumerator.name]) == 0:
+							if enumerator.alias == None:
+								self.addEnumerator(
+										matchedEnum,
+										enumerator.name,
+										enumerator.value,
+										enumerator.offset,
+										enumerator.extnumber if enumerator.extnumber else ext.number,
+										enumerator.bitpos,
+										enumerator.dir)
+							elif not self.addAliasToEnumerator(matchedEnum, enumerator.name, enumerator.alias):
+								# we might not be able to add alias as we might be missing what we are aliasing
+								# this will hapen when aliased enum is added later then definition of alias
+								self.tempAliasesList.append((matchedEnum, enumerator.name, enumerator.alias))
+				else:
+					logging.warning("Skipping requirement in extension %s because dependencies are not met: %s" % (ext.name, requirement.depends))
+
+		# add aliases to enumerators that were defined after alias definition
+		for enum, name, alias in self.tempAliasesList:
+			if not self.addAliasToEnumerator(enum, name, alias):
+				# if enumerator that should be aliased was not found then try to insert it without alias
+				# (this happens for vulkansc as in xml enumerator might be defined in extension that is not supported by sc)
+				def tryToFindEnumValue(searchedName):
+					for nsExt in self.notSupportedExtensions:
+						for r in nsExt.requirementsList:
+							for enumerator in r.extendedEnums:
+								if enumerator.name == searchedName:
+									self.addEnumerator(
+										enum,
+										name,
+										enumerator.value,
+										enumerator.offset,
+										enumerator.extnumber if enumerator.extnumber else ext.number,
+										enumerator.bitpos,
+										enumerator.dir)
+									# there are ~2 cases where alias that is not part of SC still needs to be added for SC
+									self.addAliasToEnumerator(enum, alias, name)
+									return
+				# using function for easy stack unwinding
+				tryToFindEnumValue(alias)
+		self.tempAliasesList = None
+
+		if self.apiName == "vulkan":
+			def removeExtensionFromApi(extName, structureNameList, commandNameList):
+				extObjectList = [e for e in api.extensions if e.name == extName]
+				if len(extObjectList) > 0:
+					api.extensions.remove(extObjectList[0])
+				structObjectList = [ct for ct in api.compositeTypes if ct.name in structureNameList]
+				for s in structObjectList:
+					api.compositeTypes.remove(s)
+				commandObjectList = [f for f in api.functions if f.name in commandNameList]
+				for f in commandObjectList:
+					api.functions.remove(f)
+
+			# remove structures and commands added by VK_EXT_directfb_surface extension
+			removeExtensionFromApi("VK_EXT_directfb_surface",
+								   ["VkDirectFBSurfaceCreateFlagsEXT", "VkDirectFBSurfaceCreateInfoEXT"],
+								   ["vkCreateDirectFBSurfaceEXT", "vkGetPhysicalDeviceDirectFBPresentationSupportEXT"])
+
+			# remove structures and commands added by disabled VK_ANDROID_native_buffer extension;
+			# disabled extensions aren't read but their structures and commands will be in types and commands sections in vk.xml
+			removeExtensionFromApi("VK_ANDROID_native_buffer",
+								   ["VkNativeBufferANDROID", "VkSwapchainImageCreateInfoANDROID",
+									"VkPhysicalDevicePresentationPropertiesANDROID", "VkNativeBufferUsage2ANDROID",
+									"VkSwapchainImageUsageFlagBitsANDROID", "VkSwapchainImageUsageFlagsANDROID"],
+								   ["vkGetSwapchainGrallocUsageANDROID", "vkAcquireImageANDROID",
+									"vkQueueSignalReleaseImageANDROID", "vkGetSwapchainGrallocUsage2ANDROID"])
+
+			# remove empty enums e.g. VkQueryPoolCreateFlagBits, VkDeviceCreateFlagBits
+			enumsToRemove = [enum for enum in self.enums if len(enum.enumeratorList) == 0]
+			for er in enumsToRemove:
+				self.enums.remove(er)
+
+			# add alias for VkPhysicalDeviceFragmentShaderBarycentricFeaturesKHR (in vk.xml for this struct alias is defined before struct
+			# where in all other cases it is defined after structure definition)
+			barycentricFeaturesStruct = [c for c in api.compositeTypes if c.name == 'VkPhysicalDeviceFragmentShaderBarycentricFeaturesKHR'][0]
+			barycentricFeaturesStruct.aliasList.append('VkPhysicalDeviceFragmentShaderBarycentricFeaturesNV')
+
+		elif self.apiName == "vulkansc":
+			# remove commands that are marked with <remove> tag in SC feature specification;
+			# e.g. there is no vkCreateShaderModule in SC
+			functionsToRemove = []
+			scFeatures = [f for f in self.features if f.api == "vulkansc"][0]
+			for featureRequirement in scFeatures.requirementsList:
+				if featureRequirement.operation == "remove":
+					for removeFun in featureRequirement.commandList:
+						# find function in the list of all functions
+						for fun in self.functions:
+							if removeFun == fun.name:
+								functionsToRemove.append(fun)
+								break
+			for fun in functionsToRemove:
+				self.functions.remove(fun)
+			# sc is based on vk1.2 so we need to check features of vk1.3+
+			# and rename functions and structures that were promoted in
+			# those versions to their previous names (aliases)
+			renamedStructuresDict = {}
+			for feature in self.features:
+				# skip vk versions smaller than 1.3
+				if int(feature.number[-1]) < 3:
+					continue
+				# iterate over all requirements and enums/commands/structs added in them
+				for featureRequirement in feature.requirementsList:
+					for promotedEnumerator in featureRequirement.enumList:
+						# iterate over all enums and find one that was extended
+						for enum in self.enums:
+							if enum.name != promotedEnumerator.extends:
+								continue
+							enumeratorReplaced = False
+							# find enumerator that should have changed name
+							for enumerator in enum.enumeratorList:
+								if enumerator.name != promotedEnumerator.name or len(enumerator.aliasList) == 0:
+									continue
+								# replace enumerator name with its first alias
+								enumerator.name = enumerator.aliasList[0]
+								enumerator.aliasList = enumerator.aliasList[1:]
+								# first member of almost all structures is VkStructureType and in xml that member
+								# has defined value - we need to change those values to versions supported by SC
+								if "STRUCTURE_TYPE" in enumerator.name:
+									for struct in self.compositeTypes:
+										if struct.members[0].values == promotedEnumerator.name:
+											struct.members[0].values = enumerator.name
+											break
+								enumeratorReplaced = True
+								break
+							if enumeratorReplaced:
+								break
+					renamedFunctionsList = []
+					for promotedFun in featureRequirement.commandList:
+						# find promotedFun in list of all functions
+						for fun in self.functions:
+							if fun.name != promotedFun:
+								continue
+							# replace function name with its first alias
+							fun.name = fun.aliasList[0]
+							fun.aliasList = fun.aliasList[1:]
+							# memorize renamed functions
+							renamedFunctionsList.append(fun)
+							break
+					for promotedStruct in featureRequirement.typeList:
+						# find promotedStruct in list of all structures
+						for struct in self.compositeTypes:
+							if struct.name != promotedStruct:
+								continue
+							# skip structures without alias
+							if len(struct.aliasList) == 0:
+								break
+							# replace struct name with its first alias
+							struct.name = struct.aliasList[0]
+							struct.aliasList = struct.aliasList[1:]
+							# memorize all renamed structures
+							renamedStructuresDict[promotedStruct] = struct
+							# check all all renamed functions and make sure that argument types are also renamed
+							for renamedFun in renamedFunctionsList:
+								for arg in renamedFun.arguments:
+									if arg.type == promotedStruct:
+										arg.type = struct.name
+							break
+			# iterate over all renamed structures and make sure that all their attributes are also renamed
+			for newName in renamedStructuresDict:
+				for member in renamedStructuresDict[newName].members:
+					if member.type in renamedStructuresDict:
+						member.type = renamedStructuresDict[member.type].name
+
+		# remove enums that are not part of any vulkan version nor extension
+		# (SC specific enums are in vk.xml without any attribute identifying that they are SC specific; same for enums for disabled extensions)
+		def isEnumUsed(featureList, extensionList, enumName, enumAlias):
+			for feature in featureList:
+				for requirement in feature.requirementsList:
+					for typeName in requirement.typeList:
+						if (typeName == enumName) or (typeName == enumAlias):
+							return True
+			for ext in extensionList:
+				for requirement in ext.requirementsList:
+					for newType in requirement.newTypes:
+						if (newType.name == enumName) or (newType.name == enumAlias):
+							return True
+			return False
+		# do removal using above function
+		enumsToRemove = []
+		for enum in self.enums:
+			if isEnumUsed(self.features, self.extensions, enum.name, enum.alias):
+				continue
+			enumsToRemove.append(enum)
+		for er in enumsToRemove:
+			self.enums.remove(er)
+
+		# remove structures that are not part of any vulkan version nor extension
+		# (SC specific structures are in vk.xml without any attribute identifying that they are SC specific)
+		def isStructUsed(featureList, extensionList, structNameList):
+			for feature in featureList:
+				for requirement in feature.requirementsList:
+					for typeName in requirement.typeList:
+						if typeName in structNameList:
+							return True
+			for ext in extensionList:
+				for requirement in ext.requirementsList:
+					for newType in requirement.newTypes:
+						if newType.name in structNameList:
+							return isDependencyMet(requirement.depends, extensionList)
+			return False
+
+		structsToRemove = []
+		for struct in self.compositeTypes:
+			structNameList = [struct.name] + struct.aliasList
+			if isStructUsed(self.features, self.extensions, structNameList):
+				continue
+			structsToRemove.append(struct)
+		for st in structsToRemove:
+			self.compositeTypes.remove(st)
+
+		# remove commands that are not part of any vulkan version nor extension
+		# (SC specific commands are in vk.xml without any attribute identifying that they are SC specific)
+		def isFunctionUsed(featureList, extensionList, functionNameList):
+			for feature in featureList:
+				for requirement in feature.requirementsList:
+					for commandName in requirement.commandList:
+						if commandName in functionNameList:
+							return True
+			for ext in extensionList:
+				for requirement in ext.requirementsList:
+					for newCommand in requirement.newCommands:
+						if newCommand.name in functionNameList:
+							return isDependencyMet(requirement.depends, extensionList)
+			return False
+
+		functionsToRemove = []
+		for fun in self.functions:
+			functionNameList = [fun.name] + fun.aliasList
+			if isFunctionUsed(self.features, self.extensions, functionNameList):
+				continue
+			functionsToRemove.append(fun)
+		for fun in functionsToRemove:
+			logging.debug("Removing function %s because not used" % (fun.name))
+			self.functions.remove(fun)
+
+		# remove handles that are not part of any vulkan command or structure
+		def isHandleUsed(structList, functionList, handleName):
+			for struct in structList:
+				for member in struct.members:
+					if handleName in member.type:
+						return True
+			for fun in functionList:
+				for arg in fun.arguments:
+					if handleName in arg.type:
+						return True
+			return False
+
+		handlesToRemove = []
+		for h in self.handles:
+			if isHandleUsed(self.compositeTypes, self.functions, h.name):
+				continue
+			handlesToRemove.append(h)
+		for h in handlesToRemove:
+			self.handles.remove(h)
+
+		# sort enumerators in enums
+		sortLambda	= lambda enumerator: int(enumerator.bitpos) if enumerator.value is None else int(enumerator.value, 16 if 'x' in enumerator.value else 10)
+		for enum in self.enums:
+			# skip enums that have no items or  just one in enumeratorList (e.g. VkQueryPoolCreateFlagBits)
+			if len(enum.enumeratorList) < 2:
+				continue
+			# construct list of enumerators in which value and bitpos are not None
+			enumeratorsToSort		= [e for e in enum.enumeratorList if e.value != e.bitpos]
+			# construct list of enumerators in which value and bitpos are equal to None
+			remainingEnumerators	= [e for e in enum.enumeratorList if e.value == e.bitpos]
+			# construct sorted enumerator list with aliases at the end
+			enum.enumeratorList = sorted(enumeratorsToSort, key=sortLambda)
+			enum.enumeratorList.extend(remainingEnumerators)
 
 def prefixName (prefix, name):
 	name = re.sub(r'([a-z0-9])([A-Z])', r'\1_\2', name[2:])
 	name = re.sub(r'([a-zA-Z])([0-9])', r'\1_\2', name)
 	name = name.upper()
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 
 	name = name.replace("YCB_CR_", "YCBCR_")
 	name = name.replace("WIN_32_", "WIN32_")
@@ -164,7 +1150,12 @@ def prefixName (prefix, name):
 	name = name.replace("3_D", "3D_")
 	name = name.replace("IMAGE_PIPE", "IMAGEPIPE")
 
+=======
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 	return prefix + name
+
+def parseInt (value):
+	return int(value, 16 if ("0x" in value) else 10)
 
 def getApiVariantIndexByName(variantName):
 	apiVariant = {
@@ -182,695 +1173,34 @@ def getApiVariantNameByIndex(variantIndex):
 	}
 	return apiVariant[variantIndex]
 
-class Version:
-	def __init__ (self, versionTuple):
-		self.api   = versionTuple[0]
-		self.major = versionTuple[1]
-		self.minor = versionTuple[2]
-		self.patch = versionTuple[3]
-
-	def getInHex (self):
-		if self.patch == 0:
-			return "VK%s_API_VERSION_%d_%d" % (getApiVariantNameByIndex(self.api), self.major, self.minor)
-		return '0x%Xu' % (hash(self))
-
-	def isStandardVersion (self):
-		if self.patch != 0:
-			return False
-		if self.major != 1:
-			return False
-		return True
-
-	def getBestRepresentation (self):
-		if self.isStandardVersion():
-			return self.getInHex()
-		return self.getDefineName()
-
-	def getDefineName (self):
-		return 'VERSION_%d_%d_%d' % (self.major, self.minor, self.patch)
-
-	def __hash__ (self):
-		return (self.api << 29) | (self.major << 22) | (self.minor << 12) | self.patch
-
-	def __eq__ (self, other):
-		return self.api == other.api and self.major == other.major and self.minor == other.minor and self.patch == other.patch
-
-	def __str__ (self):
-		return self.getBestRepresentation()
-
-class Handle:
-	TYPE_DISP		= 0
-	TYPE_NONDISP	= 1
-
-	def __init__ (self, type, name):
-		self.type		= type
-		self.name		= name
-		self.alias		= None
-		self.isAlias	= False
-
-	def getHandleType (self):
-		return prefixName("HANDLE_TYPE_", self.name)
-
-	def checkAliasValidity (self):
-		pass
-
-	def __repr__ (self):
-		return '%s (%s, %s)' % (self.name, self.alias, self.isAlias)
-
-class Definition:
-	def __init__ (self, type, name, value):
-		self.type	= type
-		self.name	= name
-		self.value	= value
-		self.alias	= None
-		self.isAlias	= False
-
-	def __repr__ (self):
-		return '%s = %s (%s)' % (self.name, self.value, self.type)
-
-class Enum:
-	def __init__ (self, name, values):
-		self.name		= name
-		self.values		= values
-		self.alias		= None
-		self.isAlias	= False
-
-	def checkAliasValidity (self):
-		if self.alias != None:
-			if len(self.values) != len(self.alias.values):
-				raise Exception("%s has different number of flags than its alias %s." % (self.name, self.alias.name))
-			for index, value in enumerate(self.values):
-				aliasVal = self.alias.values[index]
-				if value[1] != aliasVal[1] or not (value[0].startswith(aliasVal[0]) or aliasVal[0].startswith(value[0])):
-					raise Exception("Flag %s of %s has different value than %s of %s." % (self.alias.values[index], self.alias.name, value, self.name))
-
-	def __repr__ (self):
-		return '%s (%s) %s' % (self.name, self.alias, self.values)
-
-class Bitfield:
-	def __init__ (self, name, values):
-		self.name		= name
-		self.values		= values
-		self.alias		= None
-		self.isAlias	= False
-
-	def checkAliasValidity (self):
-		if self.alias != None:
-			if len(self.values) != len(self.alias.values):
-				raise Exception("%s has different number of flags than its alias %s." % (self.name, self.alias.name))
-			for index, value in enumerate(self.values):
-				aliasVal = self.alias.values[index]
-				if value[1] != aliasVal[1] or not (value[0].startswith(aliasVal[0]) or aliasVal[0].startswith(value[0])):
-					raise Exception("Flag %s of %s has different value than %s of %s." % (self.alias.values[index], self.alias.name, value, self.name))
-
-	def __repr__ (self):
-		return '%s (%s)' % (self.name, self.alias)
-
-class Variable:
-	def __init__ (self, type, name, arraySizeOrFieldWidth):
-		type		= type.replace('*',' *').replace('&',' &')
-		for src, dst in TYPE_SUBSTITUTIONS:
-			type = type.replace(src, dst)
-		self.type	= type.split(' ')
-		for platformType, substitute, compat in PLATFORM_TYPES:
-			range = self.contains(self.type, platformType)
-			if range != None:
-				self.type = self.type[:range[0]]+[PLATFORM_TYPE_NAMESPACE + '::' + substitute[0]] + substitute[1:] + self.type[range[1]:]
-				break
-		self.name		= name
-		if len(arraySizeOrFieldWidth) > 0 and arraySizeOrFieldWidth[0] == ':':
-			self.arraySize	= ''
-			self.fieldWidth = arraySizeOrFieldWidth
-		else:
-			self.arraySize	= arraySizeOrFieldWidth
-			self.fieldWidth = ''
-
-	def contains(self, big, small):
-		for i in range(len(big)-len(small)+1):
-			for j in range(len(small)):
-				if big[i+j] != small[j]:
-					break
-			else:
-				return i, i+len(small)
-		return None
-
-	def getType (self):
-		return ' '.join(self.type).replace(' *','*').replace(' &','&')
-
-	def getAsString (self, separator):
-		return '%s%s%s%s%s' % (self.getType(), separator, self.name, self.arraySize, self.fieldWidth)
-
-	def getAsStringForArgumentList (self, separator):
-		return '%s%s%s%s' % (self.getType(), separator, self.name, self.arraySize)
-
-	def __repr__ (self):
-		return '<%s> <%s> <%s>' % (self.type, self.name, self.arraySize)
-
-	def __eq__ (self, other):
-		if len(self.type) != len(other.type):
-			return False
-		for index, type in enumerate(self.type):
-			if "*" == type or "&" == type or "const" == type or "volatile" == type:
-				if type != other.type[index]:
-					return False
-			elif type != other.type[index] and \
-				type not in map(lambda ext: other.type[index] + ext, EXTENSION_POSTFIXES_STANDARD) and \
-				other.type[index] not in map(lambda ext: type + ext, EXTENSION_POSTFIXES_STANDARD):
-				return False
-		return self.arraySize == other.arraySize
-
-	def __ne__ (self, other):
-		return not self == other
-
-class CompositeType:
-	CLASS_STRUCT	= 0
-	CLASS_UNION		= 1
-
-	def __init__ (self, typeClass, name, members, apiVersion = None):
-		self.typeClass	= typeClass
-		self.name		= name
-		self.members	= members
-		self.alias		= None
-		self.isAlias	= False
-		self.apiVersion	= apiVersion
-
-	def getClassName (self):
-		names = {CompositeType.CLASS_STRUCT: 'struct', CompositeType.CLASS_UNION: 'union'}
-		return names[self.typeClass]
-
-	def checkAliasValidity (self):
-		if self.alias != None:
-			if len(self.members) != len(self.alias.members):
-				raise Exception("%s has different number of members than its alias %s." % (self.name, self.alias.name))
-			for index, member in enumerate(self.members ):
-				break
-				#if member != self.alias.members[index]:
-					#raise Exception("Member %s of %s is different than core member %s in %s." % (self.alias.members[index], self.alias.name, member, self.name))
-					#raise Exception("Member ",str(self.alias.members[index])," of ", str(self.alias.name)," is different than core member ", str(member)," in ", str(self.name),".")
-	def __repr__ (self):
-		return '%s (%s)' % (self.name, self.alias)
-
-class Function:
-	TYPE_PLATFORM		= 0 # Not bound to anything
-	TYPE_INSTANCE		= 1 # Bound to VkInstance
-	TYPE_DEVICE			= 2 # Bound to VkDevice
-
-	def __init__ (self, name, returnType, arguments, apiVersion = None):
-		self.name		= name
-		self.returnType	= returnType
-		self.arguments	= arguments
-		self.alias		= None
-		self.isAlias	= False
-		self.apiVersion	= apiVersion
-
-	def getType (self):
-		# Special functions
-		if self.name == "vkGetInstanceProcAddr":
-			return Function.TYPE_PLATFORM
-		assert len(self.arguments) > 0
-		firstArgType = self.arguments[0].getType()
-		if firstArgType in ["VkInstance", "VkPhysicalDevice"]:
-			return Function.TYPE_INSTANCE
-		elif firstArgType in ["VkDevice", "VkCommandBuffer", "VkQueue"]:
-			return Function.TYPE_DEVICE
-		else:
-			return Function.TYPE_PLATFORM
-
-	def checkAliasValidity (self):
-		if self.alias != None:
-			if len(self.arguments) != len(self.alias.arguments):
-				raise Exception("%s has different number of arguments than its alias %s." % (self.name, self.alias.name))
-			if self.returnType != self.alias.returnType or not (self.returnType.startswith(self.alias.returnType) or self.alias.returnType.startswith(self.returnType)):
-				raise Exception("%s has different return value's type than its alias %s." % (self.name, self.alias.name))
-			for index, argument in enumerate(self.arguments):
-				if argument != self.alias.arguments[index]:
-					raise Exception("argument %s: \"%s\" of %s is different than \"%s\" of %s." % (index, self.alias.arguments[index].getAsString(' '), self.alias.name, argument.getAsString(' '), self.name))
-
-	def __repr__ (self):
-		return '%s (%s)' % (self.name, self.alias)
-
-class Extension:
-	def __init__ (self, name, handles, enums, bitfields, compositeTypes, functions, definitions, additionalDefinitions, typedefs, versionInCore):
-		self.name			= name
-		self.definitions	= definitions
-		self.additionalDefs = additionalDefinitions
-		self.handles		= handles
-		self.enums			= enums
-		self.bitfields		= bitfields
-		self.compositeTypes	= compositeTypes
-		self.functions		= functions
-		self.typedefs		= typedefs
-		self.versionInCore	= versionInCore
-
-	def __repr__ (self):
-		return 'EXT:\n%s ->\nENUMS:\n%s\nCOMPOS:\n%s\nFUNCS:\n%s\nBITF:\n%s\nHAND:\n%s\nDEFS:\n%s\n' % (self.name, self.enums, self.compositeTypes, self.functions, self.bitfields, self.handles, self.definitions, self.versionInCore)
-
-class API:
-	def __init__ (self, versions, definitions, handles, enums, bitfields, bitfields64, compositeTypes, functions, extensions, additionalExtensionData):
-		self.versions					= versions
-		self.definitions				= definitions
-		self.handles					= handles
-		self.enums						= enums
-		self.bitfields					= bitfields
-		self.bitfields64				= bitfields64
-		self.compositeTypes				= compositeTypes
-		self.functions					= functions					# \note contains extension functions as well
-		self.extensions					= extensions
-		self.additionalExtensionData	= additionalExtensionData	# \note contains mandatory features and information about promotion
-
 def readFile (filename):
 	with open(filename, 'rt') as f:
 		return f.read()
 
-IDENT_PTRN	= r'[a-zA-Z_][a-zA-Z0-9_]*'
-WIDTH_PTRN	= r'[:0-9]*'
-TYPE_PTRN	= r'[a-zA-Z_][a-zA-Z0-9_ \t*&]*'
+def getInterfaceName (functionName):
+	assert functionName[:2] == "vk"
+	return functionName[2].lower() + functionName[3:]
 
-def getInterfaceName (function):
-	assert function.name[:2] == "vk"
-	return function.name[2].lower() + function.name[3:]
-
-def getFunctionTypeName (function):
-	assert function.name[:2] == "vk"
-	return function.name[2:] + "Func"
+def getFunctionTypeName (functionName):
+	assert functionName[:2] == "vk"
+	return functionName[2:] + "Func"
 
 def endsWith (str, postfix):
 	return str[-len(postfix):] == postfix
 
-def splitNameExtPostfix (name):
-	knownExtPostfixes = EXTENSION_POSTFIXES
-	for postfix in knownExtPostfixes:
-		if endsWith(name, postfix):
-			return (name[:-len(postfix)], postfix)
-	return (name, "")
-
-def getBitEnumNameForBitfield (bitfieldName):
-	bitfieldName, postfix = splitNameExtPostfix(bitfieldName)
-	assert bitfieldName[-1] == "s"
-	return bitfieldName[:-1] + "Bits" + postfix
-
-def getBitfieldNameForBitEnum (bitEnumName):
-	bitEnumName, postfix = splitNameExtPostfix(bitEnumName)
-	assert bitEnumName[-4:] == "Bits"
-	return bitEnumName[:-4] + "s" + postfix
-
-def parsePreprocDefinedValue (src, name):
-	value = parsePreprocDefinedValueOptional(src, name)
-	if value is None:
-		raise Exception("No such definition: %s" % name)
-	return value
-
-def parsePreprocDefinedValueOptional (src, name):
-	definition = re.search(r'#\s*define\s+' + name + r'\s+([^\n]+)\n', src)
-	if definition is None:
-		return None
-	value = definition.group(1).strip()
-	if value == "UINT32_MAX":
-		value = "(~0u)"
-	return value
-
-def parseEnum (name, src):
-	keyValuePtrn = '(' + IDENT_PTRN + r')\s*=\s*([^\s,\n}]+)\s*[,\n}]'
-	return Enum(name, re.findall(keyValuePtrn, src))
-
-# \note Parses raw enums, some are mapped to bitfields later
-def parseEnums (src):
-	matches	= re.findall(r'typedef enum(\s*' + IDENT_PTRN + r')?\s*{([^}]*)}\s*(' + IDENT_PTRN + r')\s*;', src)
-	enums	= []
-	for enumname, contents, typename in matches:
-		enums.append(parseEnum(typename, contents))
-	return enums
-
-def parseCompositeType (type, name, src):
-	typeNamePtrn	= r'(' + TYPE_PTRN + r')(\s+' + IDENT_PTRN + r')((\[[^\]]+\]|\s*:\s*[0-9]+)*)\s*;'
-	matches			= re.findall(typeNamePtrn, src)
-	members			= [Variable(t.strip(), n.strip(), a.replace(' ', '')) for t, n, a, _ in matches]
-	return CompositeType(type, name, members)
-
-def parseCompositeTypes (src):
-	typeMap	= { 'struct': CompositeType.CLASS_STRUCT, 'union': CompositeType.CLASS_UNION }
-	matches	= re.findall(r'typedef (struct|union)(\s*' + IDENT_PTRN + r')?\s*{([^}]*)}\s*(' + IDENT_PTRN + r')\s*;', src)
-	types	= []
-	for type, structname, contents, typename in matches:
-		types.append(parseCompositeType(typeMap[type], typename, contents))
-	return types
-
-def parseCompositeTypesByVersion (src, versionsData):
-
-	# find occurence of extension is a place where
-	# we cant assign apiVersion to found structures
-	extPtrn		= r'#define\s+[A-Z0-9_]+_EXTENSION_NAME\s+"([^"]+)"'
-	versionEnd	= re.search(extPtrn, src)
-	versions	= [Version((v[2], v[3], v[4], 0)) for v in versionsData]
-	versions.append(None)
-
-	# construct list of locations where version definitions start, and add the end of the file to it
-	sectionLocations = [versionDef[1] for versionDef in versionsData]
-	sectionLocations.append(versionEnd.start())
-	sectionLocations.append(len(src))
-
-	# construct function declaration pattern
-	ptrn		= r'typedef (struct|union)(\s*' + IDENT_PTRN + r')?\s*{([^}]*)}\s*(' + IDENT_PTRN + r')\s*;'
-	regPtrn		= re.compile(ptrn)
-	types		= []
-	typeMap		= { 'struct': CompositeType.CLASS_STRUCT, 'union': CompositeType.CLASS_UNION }
-
-	# iterate over all versions and find all structure definitions
-	for index, v in enumerate(versions):
-		matches = regPtrn.findall(src, sectionLocations[index], sectionLocations[index+1])
-		for type, structname, contents, typename in matches:
-			compositeType = parseCompositeType(typeMap[type], typename, contents)
-			compositeType.apiVersion = v
-			types.append(compositeType)
-	return types
-
-def parseVersions (src):
-	# returns list of tuples each with four items:
-	# 1. string with version token (without ' 1' at the end)
-	# 2. starting point off version specific definitions in vulkan.h.in
-	# 3. major version number
-	# 4. minor version number
-	return [(m.group()[:-2], m.start(), getApiVariantIndexByName(m.group(1)), int(m.group(2)), int(m.group(3))) for m in re.finditer('VK(SC)?_VERSION_([1-9])_([0-9]) 1', src)]
-
-
-def parseHandles (src):
-	matches	= re.findall(r'VK_DEFINE(_NON_DISPATCHABLE|)_HANDLE\((' + IDENT_PTRN + r')\)[ \t]*[\n\r]', src)
-	handles	= []
-	typeMap	= {'': Handle.TYPE_DISP, '_NON_DISPATCHABLE': Handle.TYPE_NONDISP}
-	for type, name in matches:
-		handle = Handle(typeMap[type], name)
-		handles.append(handle)
-	return handles
-
-def parseArgList (src):
-	typeNamePtrn	= r'(' + TYPE_PTRN + r')(\s+' + IDENT_PTRN + r')((\[[^\]]+\])*)\s*'
-	args			= []
-	for rawArg in src.split(','):
-		m = re.search(typeNamePtrn, rawArg)
-		args.append(Variable(m.group(1).strip(), m.group(2).strip(), m.group(3)))
-	return args
-
-def removeTypeExtPostfix (name):
-	for extPostfix in EXTENSION_POSTFIXES_STANDARD:
-		if endsWith(name, extPostfix):
-			return name[0:-len(extPostfix)]
-	return None
-
-def populateExtensionAliases(allObjects, extensionObjects):
-	for object in extensionObjects:
-		withoutPostfix = removeTypeExtPostfix(object.name)
-		if withoutPostfix != None and withoutPostfix in allObjects:
-			# max 1 alias is assumed by functions in this file
-			assert allObjects[withoutPostfix].alias == None
-			allObjects[withoutPostfix].alias = object
-			object.isAlias = True
-	for object in extensionObjects:
-		object.checkAliasValidity()
-
-def populateAliasesWithTypedefs (objects, src):
-	objectsByName = {}
-	for object in objects:
-		objectsByName[object.name] = object
-		ptrn	= r'\s*typedef\s+' + object.name + r'\s+([^;]+)'
-		stash = re.findall(ptrn, src)
-		if len(stash) == 1:
-			objExt = copy.deepcopy(object)
-			objExt.name = stash[0]
-			object.alias = objExt
-			objExt.isAlias = True
-			objects.append(objExt)
-
-def removeAliasedValues (enum):
-	valueByName = {}
-	for name, value in enum.values:
-		valueByName[name] = value
-
-	def removeDefExtPostfix (name):
-		for extPostfix in EXTENSION_POSTFIXES:
-			if endsWith(name, "_" + extPostfix):
-				return name[0:-(len(extPostfix)+1)]
-		return None
-
-	newValues = []
-	for name, value in enum.values:
-		withoutPostfix = removeDefExtPostfix(name)
-		if withoutPostfix != None and withoutPostfix in valueByName and valueByName[withoutPostfix] == value:
-			continue
-		newValues.append((name, value))
-	enum.values = newValues
-
-def parseFunctions (src):
-	ptrn		= r'VKAPI_ATTR\s+(' + TYPE_PTRN + ')\s+VKAPI_CALL\s+(' + IDENT_PTRN + r')\s*\(([^)]*)\)\s*;'
-	matches		= re.findall(ptrn, src)
-	functions	= []
-	for returnType, name, argList in matches:
-		functions.append(Function(name.strip(), returnType.strip(), parseArgList(argList)))
-	return functions
-
-def parseFunctionsByVersion (src, versions):
-	# construct list of locations where version definitions start, and add the end of the file to it
-	sectionLocations = [versionDef[1] for versionDef in versions]
-	sectionLocations.append(len(src))
-
-	# construct function declaration pattern
-	ptrn		= r'VKAPI_ATTR\s+(' + TYPE_PTRN + ')\s+VKAPI_CALL\s+(' + IDENT_PTRN + r')\s*\(([^)]*)\)\s*;'
-	regPtrn		= re.compile(ptrn)
-	functions	= []
-
-	# iterate over all versions and find all function definitions
-	for index, v in enumerate(versions):
-		matches = regPtrn.findall(src, sectionLocations[index], sectionLocations[index+1])
-		for returnType, name, argList in matches:
-			functions.append(Function(name.strip(), returnType.strip(), parseArgList(argList), v[0]))
-	return functions
-
-def splitByExtension (src):
-	ptrn		= r'#define\s+[A-Z0-9_]+_EXTENSION_NAME\s+"([^"]+)"'
-	# Construct long pattern that will be used to split whole source by extensions
-	match		= "#define\s+("
-	for part in re.finditer(ptrn, src):
-		 match += part.group(1)+"|"
-	match = match[:-1] + ")\s+1"
-	parts = re.split(match, src)
-
-	# First part is core, following tuples contain extension name and all its definitions
-	byExtension	= [(None, parts[0])]
-	for ndx in range(1, len(parts), 2):
-		byExtension.append((parts[ndx], parts[ndx+1]))
-	return byExtension
-
-def parseDefinitions (extensionName, src):
-
-	def skipDefinition (extensionName, definition):
-		if extensionName == None:
-			return True
-		extNameUpper = extensionName.upper()
-		extNameUpper = extNameUpper.replace("VK_KHR_SYNCHRONIZATION2", "VK_KHR_SYNCHRONIZATION_2")
-		extNameUpper = extNameUpper.replace("VK_INTEL_SHADER_INTEGER_FUNCTIONS2", "VK_INTEL_SHADER_INTEGER_FUNCTIONS_2")
-		extNameUpper = extNameUpper.replace("VK_EXT_ROBUSTNESS2", "VK_EXT_ROBUSTNESS_2")
-		extNameUpper = extNameUpper.replace("VK_EXT_FRAGMENT_DENSITY_MAP2", "VK_EXT_FRAGMENT_DENSITY_MAP_2")
-		extNameUpper = extNameUpper.replace("VK_EXT_SHADER_ATOMIC_FLOAT2", "VK_EXT_SHADER_ATOMIC_FLOAT_2")
-		extNameUpper = extNameUpper.replace("VK_AMD_SHADER_CORE_PROPERTIES2", "VK_AMD_SHADER_CORE_PROPERTIES_2")
-		extNameUpper = extNameUpper.replace("VK_EXT_EXTENDED_DYNAMIC_STATE2", "VK_EXT_EXTENDED_DYNAMIC_STATE_2")
-		# SPEC_VERSION enums
-		if definition[0].startswith(extNameUpper) and definition[1].isdigit():
-			return False
-		if definition[0].startswith(extNameUpper):
-			return True
-		if definition[0].endswith("_H_"):
-			return True
-		return False
-
-	ptrn		= r'#define\s+([^\s]+)\s+([^\r\n]+)'
-	matches		= re.findall(ptrn, src)
-
-	return [Definition(None, match[0], match[1]) for match in matches if not skipDefinition(extensionName, match)]
-
-def parseTypedefs (src):
-
-	ptrn		= r'typedef\s+([^\s]+)\s+([^\r\n]+);'
-	matches		= re.findall(ptrn, src)
-
-	return [Definition(None, match[0], match[1]) for match in matches]
-
-def parseExtensions (src, versions, allFunctions, allCompositeTypes, allEnums, allBitfields, allHandles, allDefinitions, additionalExtensionData):
-
-	# note registeredExtensionDict is also executed for vulkan 1.0 source for which extension name is None
-	registeredExtensionDict = {None: None}
-	for extensionName, data in additionalExtensionData:
-		# make sure that this extension was registered
-		if 'register_extension' not in data.keys():
-			continue
-		# save array containing 'device' or 'instance' string followed by the optional vulkan version in which this extension is core;
-		# note that register_extension section is also required for partialy promoted extensions like VK_EXT_extended_dynamic_state2
-		# but those extensions should not fill 'core' tag
-		registeredExtensionDict[extensionName] = [ data['register_extension']['type'] ]
-		match = re.match("(\d).(\d).(\d).(\d)", data['register_extension']['core'])
-		if match != None:
-			registeredExtensionDict[extensionName].extend( [ int(match.group(1)), int(match.group(2)), int(match.group(3)), int(match.group(4)) ] )
-
-	splitSrc				= splitByExtension(src)
-	extensions				= []
-	functionsByName			= {function.name: function for function in allFunctions}
-	compositeTypesByName	= {compType.name: compType for compType in allCompositeTypes}
-	enumsByName				= {enum.name: enum for enum in allEnums}
-	bitfieldsByName			= {bitfield.name: bitfield for bitfield in allBitfields}
-	handlesByName			= {handle.name: handle for handle in allHandles}
-	definitionsByName		= {definition.name: definition for definition in allDefinitions}
-
-	for extensionName, extensionSrc in splitSrc:
-		definitions			= [Definition("uint32_t", v.getInHex(), parsePreprocDefinedValueOptional(extensionSrc, v.getInHex())) for v in versions]
-		definitions.extend([Definition(type, name, parsePreprocDefinedValueOptional(extensionSrc, name)) for name, type in DEFINITIONS])
-		definitions			= [definition for definition in definitions if definition.value != None]
-		additionalDefinitions = parseDefinitions(extensionName, extensionSrc)
-		handles				= parseHandles(extensionSrc)
-		functions			= parseFunctions(extensionSrc)
-		compositeTypes		= parseCompositeTypes(extensionSrc)
-		rawEnums			= parseEnums(extensionSrc)
-		bitfieldNames		= parse32bitBitfieldNames(extensionSrc)
-		typedefs			= parseTypedefs(extensionSrc)
-		enumBitfieldNames	= [getBitEnumNameForBitfield(name) for name in bitfieldNames]
-		enums				= [enum for enum in rawEnums if enum.name not in enumBitfieldNames]
-
-		extCoreVersion		= None
-		extData				= registeredExtensionDict.get(extensionName, None)
-		extFunctions		= [functionsByName[function.name] for function in functions]
-		extCompositeTypes	= [compositeTypesByName[compositeType.name] for compositeType in compositeTypes]
-		extEnums			= [enumsByName[enum.name] for enum in enums]
-		extBitfields		= [bitfieldsByName[bitfieldName] for bitfieldName in bitfieldNames]
-		extHandles			= [handlesByName[handle.name] for handle in handles]
-		extDefinitions		= [definitionsByName[definition.name] for definition in definitions]
-
-		if extData != None:
-			populateExtensionAliases(functionsByName, extFunctions)
-			populateExtensionAliases(handlesByName, extHandles)
-			populateExtensionAliases(enumsByName, extEnums)
-			populateExtensionAliases(bitfieldsByName, extBitfields)
-			populateExtensionAliases(compositeTypesByName, extCompositeTypes)
-			if len(extData) > 1:
-				extCoreVersion = extData
-
-		extensions.append(Extension(extensionName, extHandles, extEnums, extBitfields, extCompositeTypes, extFunctions, extDefinitions, additionalDefinitions, typedefs, extCoreVersion))
-	return extensions
-
-def parse32bitBitfieldNames (src):
-	ptrn		= r'typedef\s+VkFlags\s(' + IDENT_PTRN + r')\s*;'
-	matches		= re.findall(ptrn, src)
-
-	return matches
-
-def parse64bitBitfieldNames (src):
-	ptrn		= r'typedef\s+VkFlags64\s(' + IDENT_PTRN + r')\s*;'
-	matches		= re.findall(ptrn, src)
-
-	return matches
-
-def parse64bitBitfieldValues (src, bitfieldNamesList):
-
-	bitfields64 = []
-	for bitfieldName in bitfieldNamesList:
-		ptrn		= r'static const ' + bitfieldName + r'\s*(' + IDENT_PTRN + r')\s*=\s*([a-zA-Z0-9_]+)\s*;'
-		matches		= re.findall(ptrn, src)
-		bitfields64.append(Bitfield(bitfieldName, matches))
-
-	return bitfields64
-
-def parseAPI (src):
-	versionsData	= parseVersions(src)
-	versions		= [Version((v[2], v[3], v[4], 0)) for v in versionsData]
-	definitions		= [Definition("uint32_t", v.getInHex(), parsePreprocDefinedValue(src, v.getInHex())) for v in versions] +\
-					  [Definition(type, name, parsePreprocDefinedValue(src, name)) for name, type in DEFINITIONS]
-
-	handles						= parseHandles(src)
-	rawEnums					= parseEnums(src)
-	bitfieldNames				= parse32bitBitfieldNames(src)
-	bitfieldEnums				= set([getBitEnumNameForBitfield(n) for n in bitfieldNames if getBitEnumNameForBitfield(n) in [enum.name for enum in rawEnums]])
-	bitfield64Names				= parse64bitBitfieldNames(src)
-	bitfields64					= parse64bitBitfieldValues(src, bitfield64Names)
-	enums						= []
-	bitfields					= []
-	compositeTypes				= parseCompositeTypesByVersion(src, versionsData)
-	allFunctions				= parseFunctionsByVersion(src, versionsData)
-	additionalExtensionData		= {}
-
-	# read all files from extensions directory
-	for fileName in glob.glob(os.path.join(SCRIPTS_SRC_DIR, "extensions", "*.json")):
-		extensionName	= os.path.basename(fileName)[:-5]
-		fileContent		= readFile(fileName)
-		try:
-			additionalExtensionData[extensionName] = json.loads(fileContent)
-		except ValueError as err:
-			print("Error in %s: %s" % (os.path.basename(fileName), str(err)))
-			sys.exit(-1)
-	additionalExtensionData = sorted(additionalExtensionData.items(), key=lambda e: e[0])
-
-	for enum in rawEnums:
-		if enum.name in bitfieldEnums:
-			bitfields.append(Bitfield(getBitfieldNameForBitEnum(enum.name), enum.values))
-		else:
-			enums.append(enum)
-
-	for bitfieldName in bitfieldNames:
-		if not bitfieldName in [bitfield.name for bitfield in bitfields]:
-			# Add empty bitfield
-			bitfields.append(Bitfield(bitfieldName, []))
-
-	extensions = parseExtensions(src, versions, allFunctions, compositeTypes, enums, bitfields, handles, definitions, additionalExtensionData)
-
-	# Populate alias fields
-	populateAliasesWithTypedefs(compositeTypes, src)
-	populateAliasesWithTypedefs(enums, src)
-	populateAliasesWithTypedefs(bitfields, src)
-	populateAliasesWithTypedefs(bitfields64, src)
-	populateAliasesWithTypedefs(handles, src)
-
-	for enum in enums:
-		removeAliasedValues(enum)
-
-	# Make generator to create Deleter<VkAccelerationStructureNV>
-	for f in allFunctions:
-		if (f.name == 'vkDestroyAccelerationStructureNV'):
-			f.arguments[1].type[0] = 'VkAccelerationStructureNV'
-
-	# Dealias handles VkAccelerationStructureNV and VkAccelerationStructureKHR
-	for handle in handles:
-		if handle.name == 'VkAccelerationStructureKHR':
-			handle.alias = None
-		if handle.name == 'VkAccelerationStructureNV':
-			handle.isAlias = False
-
-	return API(
-		versions				= versions,
-		definitions				= definitions,
-		handles					= handles,
-		enums					= enums,
-		bitfields				= bitfields,
-		bitfields64				= bitfields64,
-		compositeTypes			= compositeTypes,
-		functions				= allFunctions,
-		extensions				= extensions,
-		additionalExtensionData	= additionalExtensionData)
-
-def splitUniqueAndDuplicatedEntries (handles):
-	listOfUniqueHandles = []
-	duplicates			= OrderedDict()
-	for handle in handles:
-		if handle.alias != None:
-			duplicates[handle.alias] = handle
-		if not handle.isAlias:
-			listOfUniqueHandles.append(handle)
-	return listOfUniqueHandles, duplicates
-
 def writeHandleType (api, filename):
-	uniqeHandles, duplicatedHandles = splitUniqueAndDuplicatedEntries(api.handles)
+
+	def getHandleName (name):
+		return prefixName("HANDLE_TYPE_", name)
 
 	def genHandles ():
-		yield "\t%s\t= 0," % uniqeHandles[0].getHandleType()
-		for handle in uniqeHandles[1:]:
-			yield "\t%s," % handle.getHandleType()
-		for duplicate in duplicatedHandles:
-			yield "\t%s\t= %s," % (duplicate.getHandleType(), duplicatedHandles[duplicate].getHandleType())
-		yield "\tHANDLE_TYPE_LAST\t= %s + 1" % (uniqeHandles[-1].getHandleType())
+		yield "\t%s\t= 0," % getHandleName(api.handles[0].name)
+		for h in api.handles[1:]:
+			yield "\t%s," % getHandleName(h.name)
+		for h in api.handles:
+			if h.alias is not None:
+				yield "\t%s\t= %s," % (getHandleName(h.alias), getHandleName(h.name))
+		yield "\tHANDLE_TYPE_LAST\t= %s + 1" % (getHandleName(api.handles[-1].name))
 
 	def genHandlesBlock ():
 		yield "enum HandleType"
@@ -884,62 +1214,35 @@ def writeHandleType (api, filename):
 
 	writeInlFile(filename, INL_HEADER, genHandlesBlock())
 
-def getEnumValuePrefix (enum):
+def getEnumValuePrefixAndPostfix (enum):
 	prefix = enum.name[0]
 	for i in range(1, len(enum.name)):
 		if enum.name[i].isupper() and not enum.name[i-1].isupper():
 			prefix += "_"
 		prefix += enum.name[i].upper()
-	return prefix
-
-def parseInt (value):
-	if value[:2] == "0x":
-		return int(value, 16)
-	else:
-		return int(value, 10)
-
-def areEnumValuesLinear (enum):
-	curIndex = 0
-	maxIntCount = 0
-	for name, value in enum.values:
-		if value[:2] != "VK":
-			intValue = parseInt(value)
-			if intValue != curIndex:
-				# enum is linear when all items are in order
-				if intValue != 0x7FFFFFFF:
-					return False
-				# count number of items with 0x7FFFFFFF value;
-				# enum containing single 0x7FFFFFFF item are also
-				# considered as linear (this is usualy *_MAX_ENUM item)
-				maxIntCount += 1
-				# enums containing more then one 0x7FFFFFFF value
-				# are not considered as linear (vulkan video enums)
-				if maxIntCount > 1:
-					return False
-			curIndex += 1
-	return True
+	for p in EXTENSION_POSTFIXES:
+		if prefix.endswith(p):
+			return prefix[:-len(p)-1], '_'+p
+	return prefix, ''
 
 def genEnumSrc (enum):
 	yield "enum %s" % enum.name
 	yield "{"
-
 	lines = []
-	if areEnumValuesLinear(enum):
-		hasMaxItem	= parseInt(enum.values[-1][1]) == 0x7FFFFFFF
+	for ed in enum.enumeratorList:
+		if ed.value is not None:
+			lines.append(f"\t{ed.name}\t= {ed.value},")
+	for ed in enum.enumeratorList:
+		for alias in ed.aliasList:
+			lines.append(f"\t{alias}\t= {ed.name},")
 
-		values		= enum.values[:-1] if hasMaxItem else enum.values
-		lastItem	= "\t%s_LAST," % getEnumValuePrefix(enum)
+	# add *_LAST item when enum is linear
+	prefix, postfix = getEnumValuePrefixAndPostfix(enum)
+	if enum.areValuesLinear():
+		lines.append(f"\t{prefix}{postfix}_LAST,")
 
-		# linear values first, followed by *_LAST
-		lines		+= ["\t%s\t= %s," % v for v in values if v[1][:2] != "VK"]
-		lines.append(lastItem)
-
-		# equivalence enums and *_MAX_ENUM
-		lines		+= ["\t%s\t= %s," % v for v in values if v[1][:2] == "VK"]
-		if hasMaxItem:
-			lines.append("\t%s\t= %s," % enum.values[-1])
-	else:
-		lines		+= ["\t%s\t= %s," % v for v in enum.values]
+	# add _MAX_ENUM item with the ext postifix at the end
+	lines.append(f"\t{prefix}_MAX_ENUM{postfix}\t= 0x7FFFFFFF")
 
 	for line in indentLines(lines):
 		yield line
@@ -947,170 +1250,245 @@ def genEnumSrc (enum):
 	yield "};"
 
 def genBitfieldSrc (bitfield):
-	if len(bitfield.values) > 0:
-		yield "enum %s" % getBitEnumNameForBitfield(bitfield.name)
-		yield "{"
-		for line in indentLines(["\t%s\t= %s," % v for v in bitfield.values]):
-			yield line
-		yield "};"
-	yield "typedef uint32_t %s;" % bitfield.name
-
-def genBitfield64Src (bitfield64):
-	yield "typedef uint64_t %s;" % bitfield64.name
-	if len(bitfield64.values) > 0:
-		ptrn = "static const " + bitfield64.name + " %s\t= %s;"
-		for line in indentLines([ptrn % v for v in bitfield64.values]):
-			yield line
-		yield ""
-
-def genCompositeTypeSrc (type):
-	yield "%s %s" % (type.getClassName(), type.name)
+	lines = []
+	for ev in bitfield.enumeratorList:
+		# bitfields may use mix of bitpos and values
+		if ev.bitpos is not None:
+			value = pow(2, int(ev.bitpos))
+			lines.append(f"\t{ev.name}\t= {value:#010x},")
+		if ev.value is not None:
+			lines.append(f"\t{ev.name}\t= {ev.value},")
+	for ev in bitfield.enumeratorList:
+		for alias in ev.aliasList:
+			lines.append(f"\t{alias}\t= {ev.name},")
+	# add _MAX_ENUM item
+	prefix, postfix = getEnumValuePrefixAndPostfix(bitfield)
+	lines.append(f"\t{prefix}_MAX_ENUM{postfix}\t= 0x7FFFFFFF")
+	yield f"enum {bitfield.name}"
 	yield "{"
-	for line in indentLines(['\t'+m.getAsString('\t')+';' for m in type.members]):
+	for line in indentLines(lines):
 		yield line
 	yield "};"
 
+def genBitfield64Src (bitfield64):
+	def generateEntry(lines, bitfieldName, entryName, bitpos, value):
+		if entryName is None:
+			return
+		# bitfields may use mix of bitpos and values
+		if ev.bitpos is not None:
+			v = pow(2, int(bitpos))
+			lines.append(f"static const {bitfieldName} {entryName}\t= {v:#010x}ULL;")
+		if value is not None:
+			lines.append(f"static const {bitfieldName} {entryName}\t= {value}ULL;")
+
+	yield f"typedef uint64_t {bitfield64.name};"
+	lines = []
+	for ev in bitfield64.enumeratorList:
+		generateEntry(lines, bitfield64.name, ev.name,  ev.bitpos, ev.value)
+		for alias in ev.aliasList:
+			generateEntry(lines, bitfield64.name, alias, ev.bitpos, ev.value)
+	# write indented lines
+	for line in indentLines(lines):
+		yield line
+	yield ""
+
+def genDefinesSrc (apiName, defines):
+	def genLines (defines):
+		for d in defines:
+			if d.alias is not None:
+				continue
+			defineType = DEFINITIONS.get(d.name, d.type)
+			yield f"#define {d.name}\t(static_cast<{defineType}>\t({d.value}))"
+	for line in indentLines(genLines(defines)):
+		yield line
+	# add VK_API_MAX_FRAMEWORK_VERSION
+	major, minor = api.features[-1].number.split('.')
+	yield f"#define VK{apiName}_API_MAX_FRAMEWORK_VERSION\tVK{apiName}_API_VERSION_{major}_{minor}"
+
 def genHandlesSrc (handles):
-	uniqeHandles, duplicatedHandles = splitUniqueAndDuplicatedEntries(handles)
-
 	def genLines (handles):
-		for handle in uniqeHandles:
-			if handle.type == Handle.TYPE_DISP:
-				yield "VK_DEFINE_HANDLE\t(%s,\t%s);" % (handle.name, handle.getHandleType())
-			elif handle.type == Handle.TYPE_NONDISP:
-				yield "VK_DEFINE_NON_DISPATCHABLE_HANDLE\t(%s,\t%s);" % (handle.name, handle.getHandleType())
+		for h in handles:
+			handleType = h.type
+			handleObjtype = h.objtypeenum
+			if h.alias is not None:
+				# search for aliased handle
+				for searchedHandle in handles:
+					if h.alias == searchedHandle.name:
+						handleType = searchedHandle.type
+						handleObjtype = searchedHandle.objtypeenum
+						break
+			yield f"{handleType}\t({h.name},\tHANDLE{handleObjtype[9:]});"
+	for line in indentLines(genLines(handles)):
+		yield line
 
-		for duplicate in duplicatedHandles:
-			if duplicate.type == Handle.TYPE_DISP:
-				yield "VK_DEFINE_HANDLE\t(%s,\t%s);" % (duplicate.name, duplicatedHandles[duplicate].getHandleType())
-			elif duplicate.type == Handle.TYPE_NONDISP:
-				yield "VK_DEFINE_NON_DISPATCHABLE_HANDLE\t(%s,\t%s);" % (duplicate.name, duplicatedHandles[duplicate].getHandleType())
+def genHandlesSrc (handles):
+	def genLines (handles):
+		for h in handles:
+			handleType    = h.type
+			handleObjtype = h.objtypeenum
+			line = f"{handleType}\t({{}},\tHANDLE{handleObjtype[9:]});"
+			yield line.format(h.name)
+			if h.alias is not None:
+				yield line.format(h.alias)
 
 	for line in indentLines(genLines(handles)):
 		yield line
 
-def stripTrailingComment(str):
-	index = str.find("//")
-	if index == -1:
-		return str
-	return str[:index]
-
-def genDefinitionsSrc (definitions):
-	for line in ["#define %s\t(static_cast<%s>\t(%s))" % (definition.name, definition.type, stripTrailingComment(definition.value)) for definition in definitions]:
-		yield line
-
-def genDefinitionsAliasSrc (definitions):
-	for line in ["#define %s\t%s" % (definition.name, definitions[definition].name) for definition in definitions]:
-		if definition.value != definitions[definition].value and definition.value != definitions[definition].name:
-			raise Exception("Value of %s (%s) is different than core definition value %s (%s)." % (definition.name, definition.value, definitions[definition].name, definitions[definition].value))
-		yield line
-
-def genMaxFrameworkVersion (definitions):
-	maxApiVersionMajor = 1
-	maxApiVersionMinor = 0
-	for definition in definitions:
-		match = re.match("VK_API_VERSION_(\d+)_(\d+)", definition.name)
-		if match:
-			apiVersionMajor = int(match.group(1))
-			apiVersionMinor = int(match.group(2))
-			if apiVersionMajor > maxApiVersionMajor:
-				maxApiVersionMajor = apiVersionMajor
-				maxApiVersionMinor = apiVersionMinor
-			elif apiVersionMajor == maxApiVersionMajor and apiVersionMinor > maxApiVersionMinor:
-				maxApiVersionMinor = apiVersionMinor
-	yield "#define VK_API_MAX_FRAMEWORK_VERSION\tVK_API_VERSION_%d_%d" % (maxApiVersionMajor, maxApiVersionMinor)
-
-def genMaxFrameworkVersionSC (definitions):
-	maxApiVersionMajor = 1
-	maxApiVersionMinor = 0
-	for definition in definitions:
-		match = re.match("VKSC_API_VERSION_(\d+)_(\d+)", definition.name)
-		if match:
-			apiVersionMajor = int(match.group(1))
-			apiVersionMinor = int(match.group(2))
-			if apiVersionMajor > maxApiVersionMajor:
-				maxApiVersionMajor = apiVersionMajor
-				maxApiVersionMinor = apiVersionMinor
-			elif apiVersionMajor == maxApiVersionMajor and apiVersionMinor > maxApiVersionMinor:
-				maxApiVersionMinor = apiVersionMinor
-	yield "#define VKSC_API_MAX_FRAMEWORK_VERSION\tVKSC_API_VERSION_%d_%d" % (maxApiVersionMajor, maxApiVersionMinor)
-
-def writeBasicTypes (apiName, api, filename):
+def writeBasicTypes (api, filename):
 
 	def gen ():
-		definitionsCore, definitionDuplicates = splitUniqueAndDuplicatedEntries(api.definitions)
 
-		if apiName == '':
-			for line in indentLines(chain(genDefinitionsSrc(definitionsCore), genMaxFrameworkVersion(definitionsCore), genDefinitionsAliasSrc(definitionDuplicates))):
-				yield line
-			yield ""
-		elif apiName == 'SC':
-			for line in indentLines(chain(genDefinitionsSrc(definitionsCore), genMaxFrameworkVersion(definitionsCore), genMaxFrameworkVersionSC(definitionsCore), genDefinitionsAliasSrc(definitionDuplicates))):
-				yield line
-			yield ""
+		for line in genDefinesSrc("SC" if api.apiName == "vulkansc" else "", api.defines):
+			yield line
+		yield ""
 
 		for line in genHandlesSrc(api.handles):
 			yield line
 		yield ""
 
 		for enum in api.enums:
-			if not enum.isAlias:
+			# skip empty enums only for vulkan
+			# vulkan_json_data.hpp and vulkan_json_parser.hpp in SC need many empty enums
+			if len(enum.enumeratorList) == 0 and api.apiName == "vulkan":
+				continue
+			if enum.type == "bitmask":
+				if enum.bitwidth == "32":
+					for line in genBitfieldSrc(enum):
+						yield line
+				else:
+					for line in genBitfield64Src(enum):
+						yield line
+			else:
 				for line in genEnumSrc(enum):
 					yield line
-			else:
-				for enum2 in api.enums:
-					if enum2.alias == enum:
-						yield "typedef %s %s;" % (enum2.name, enum.name)
+			if enum.alias is not None:
+				yield f"typedef {enum.name} {enum.alias};"
 			yield ""
 
-		for bitfield in api.bitfields:
-			if not bitfield.isAlias:
-				for line in genBitfieldSrc(bitfield):
-					yield line
-			else:
-				for bitfield2 in api.bitfields:
-					if bitfield2.alias == bitfield:
-						yield "typedef %s %s;" % (bitfield2.name, bitfield.name)
-			yield ""
+		for bitmask in api.bitmasks:
+			plainType = api.basetypes[bitmask.type]
+			yield f"typedef {plainType} {bitmask.name};\n"
+			if bitmask.alias:
+				yield f"typedef {bitmask.name} {bitmask.alias};\n"
 
-		for bitfield in api.bitfields64:
-			if not bitfield.isAlias:
-				for line in genBitfield64Src(bitfield):
-					yield line
-			else:
-				for bitfield2 in api.bitfields64:
-					if bitfield2.alias == bitfield:
-						yield "typedef %s %s;" % (bitfield2.name, bitfield.name)
-			yield ""
-
+		yield ""
 		for line in indentLines(["VK_DEFINE_PLATFORM_TYPE(%s,\t%s)" % (s[0], c) for n, s, c in PLATFORM_TYPES]):
 			yield line
+		yield ""
 
 		for ext in api.extensions:
-			if ext.additionalDefs != None:
-				for definition in ext.additionalDefs:
-					yield "#define " + definition.name + " " + definition.value
+			firstRequirementEnums = ext.requirementsList[0].extendedEnums
+			for e in firstRequirementEnums:
+				if e.extends is None and e.value is not None:
+					yield "#define " + e.name + " " + e.value
 
 	writeInlFile(filename, INL_HEADER, gen())
 
 def writeCompositeTypes (api, filename):
-	def gen ():
-		for type in api.compositeTypes:
-			type.checkAliasValidity()
+	# function that returns definition of structure member
+	def memberAsString (member):
+		result = ''
+		if member.qualifiers:
+			result += member.qualifiers
+		result += member.type
+		if member.pointer:
+			result += member.pointer
+		result += '\t' + member.name
+		for size in member.arraySizeList:
+			result += f"[{size}]"
+		if member.fieldWidth:
+			result += f":{member.fieldWidth}"
+		return result
 
-			if not type.isAlias:
-				for line in genCompositeTypeSrc(type):
-					yield line
+	# function that prints single structure definition
+	def genCompositeTypeSrc (type):
+		structLines = "%s %s\n{\n" % (type.category, type.name)
+		for line in indentLines(['\t'+memberAsString(m)+';' for m in type.members]):
+			structLines += line + '\n'
+		return structLines + "};\n"
+
+	# function that prints all structure definitions and alias typedefs
+	def gen ():
+		# structures in xml are not ordered in a correct way for C++
+		# we need to save structures that are used in other structures first
+		allStructureNamesList = [s.name for s in api.compositeTypes]
+		commonTypesList = api.basicCTypes + ['VkStructureType']
+		savedStructureNamesList = []
+		delayedStructureObjectsList = []
+
+		# helper function that checks if all structure members were already saved
+		def canStructBeSaved(compositeObject):
+			for m in compositeObject.members:
+				# check first commonTypesList to speed up the algorithm
+				if m.type in commonTypesList:
+					continue
+				# make sure that member is not of same type as compositeObject
+				# (this hadles cases like VkBaseOutStructure)
+				if m.type == compositeObject.name:
+					continue
+				# if member is of compositeType that was not saved we cant save it now
+				if m.type in allStructureNamesList and m.type not in savedStructureNamesList:
+					return False
+			return True
+
+		# iterate over all composite types
+		lastDelayedComposite = None
+		for ct in api.compositeTypes:
+			# check if one of delayed structures can be saved
+			delayedButSaved = []
+			for dct in delayedStructureObjectsList:
+				if lastDelayedComposite != dct and canStructBeSaved(dct):
+					yield genCompositeTypeSrc(dct)
+					delayedButSaved.append(dct)
+			lastDelayedComposite = None
+			for dsct in delayedButSaved:
+				savedStructureNamesList.append(dsct.name)
+				delayedStructureObjectsList.remove(dsct)
+			# check if current structure can be saved
+			if canStructBeSaved(ct):
+				yield genCompositeTypeSrc(ct)
+				savedStructureNamesList.append(ct.name)
 			else:
-				for type2 in api.compositeTypes:
-					if type2.alias == type:
-						yield "typedef %s %s;" % (type2.name, type.name)
-			yield ""
+				delayedStructureObjectsList.append(ct)
+				# memorize structure that was delayed in last iteration to
+				# avoid calling for it canStructBeSaved in next iteration
+				lastDelayedComposite = ct
+		# save remaining delayed composite types (~4 video related structures)
+		while len(delayedStructureObjectsList) > 0:
+			for dct in delayedStructureObjectsList:
+				if canStructBeSaved(dct):
+					yield genCompositeTypeSrc(dct)
+					savedStructureNamesList.append(dct.name)
+					delayedStructureObjectsList.remove(dct)
+					break
+		# write all alias typedefs
+		for ct in api.compositeTypes:
+			for alias in ct.aliasList:
+				yield "typedef %s %s;" % (ct.name, alias)
+				yield ""
 
 	writeInlFile(filename, INL_HEADER, gen())
 
 def argListToStr (args):
-	return ", ".join(v.getAsStringForArgumentList(' ') for v in args)
+	def argumentToString(arg):
+		# args can be instance of FunctionArgument or CompositeMember
+		# but CompositeMember has no arraySize atrribute nor secondPointerIsConst
+		workingOnFunctionArgument = True if hasattr(arg, 'arraySize') else False
+		result = ''
+		if arg.qualifiers:
+			result += arg.qualifiers
+		result += arg.type
+		if arg.pointer:
+			if workingOnFunctionArgument and arg.secondPointerIsConst:
+				result += '* const*'
+			else:
+				result += arg.pointer
+		result += ' ' + arg.name
+		if workingOnFunctionArgument:
+			if arg.arraySize:
+				result += arg.arraySize
+		return result
+	return ", ".join(argumentToString(arg) for arg in args)
 
 def writeInterfaceDecl (api, filename, functionTypes, concrete):
 	def genProtos ():
@@ -1118,15 +1496,18 @@ def writeInterfaceDecl (api, filename, functionTypes, concrete):
 		for function in api.functions:
 			if not function.getType() in functionTypes:
 				continue
-			if not function.isAlias:
-				yield "virtual %s\t%s\t(%s) const%s;" % (function.returnType, getInterfaceName(function), argListToStr(function.arguments), postfix)
+			yield "virtual %s\t%s\t(%s) const%s;" % (function.returnType, getInterfaceName(function.name), argListToStr(function.arguments), postfix)
 
 	writeInlFile(filename, INL_HEADER, indentLines(genProtos()))
 
 def writeFunctionPtrTypes (api, filename):
 	def genTypes ():
+		pattern = "typedef VKAPI_ATTR {}\t(VKAPI_CALL* {})\t({});"
 		for function in api.functions:
-			yield "typedef VKAPI_ATTR %s\t(VKAPI_CALL* %s)\t(%s);" % (function.returnType, getFunctionTypeName(function), argListToStr(function.arguments))
+			argList = argListToStr(function.arguments)
+			yield pattern.format(function.returnType, getFunctionTypeName(function.name), argList)
+			for alias in function.aliasList:
+				yield pattern.format(function.returnType, getFunctionTypeName(alias), argList)
 
 	writeInlFile(filename, INL_HEADER, indentLines(genTypes()))
 
@@ -1134,52 +1515,130 @@ def writeFunctionPointers (api, filename, functionTypes):
 	def FunctionsYielder ():
 		for function in api.functions:
 			if function.getType() in functionTypes:
-				if function.isAlias:
-					if function.getType() == Function.TYPE_INSTANCE and function.arguments[0].getType() == "VkPhysicalDevice":
-						yield "%s\t%s;" % (getFunctionTypeName(function), getInterfaceName(function))
-				else:
-					yield "%s\t%s;" % (getFunctionTypeName(function), getInterfaceName(function))
+				interfaceName		= getInterfaceName(function.name)
+				functionTypeName	= getFunctionTypeName(function.name)
+				yield f"{functionTypeName}\t{interfaceName};"
+				if function.getType() == Function.TYPE_INSTANCE:
+					for alias in function.aliasList:
+						interfaceName		= getInterfaceName(alias)
+						functionTypeName	= getFunctionTypeName(alias)
+						yield f"{functionTypeName}\t{interfaceName};"
 
 	writeInlFile(filename, INL_HEADER, indentLines(FunctionsYielder()))
 
+def getPromotedFunctions (api):
+	apiNum = 0 if api.apiName == "vulkan" else 1
+	promotedFunctions = collections.defaultdict(lambda: list())
+	for feature in api.features:
+		versionSplit = feature.name.split('_')
+		apiMajor = int(versionSplit[-2])
+		apiMinor = int(versionSplit[-1])
+		apiPrefix = '_'.join(versionSplit[:-2])
+		if apiNum == 0 and apiPrefix != 'VK_VERSION':
+			continue
+		if apiNum == 1 and apiPrefix == 'VK_VERSION':
+			# Map of "standard" Vulkan versions to VulkanSC version.
+			stdToSCMap = {
+				(1, 0):	(1, 0),
+				(1, 1): (1, 0),
+				(1, 2): (1, 0),
+			}
+			mapKey = (apiMajor, apiMinor)
+			if mapKey not in stdToSCMap:
+				continue
+			(apiMajor, apiMinor) = stdToSCMap[mapKey]
+		apituple = (apiNum, apiMajor, apiMinor)
+		for featureRequirement in feature.requirementsList:
+			for promotedFun in featureRequirement.commandList:
+				promotedFunctions[promotedFun].append(apituple)
+	return promotedFunctions
+
 def writeInitFunctionPointers (api, filename, functionTypes, cond = None):
+	promotedFunctions = getPromotedFunctions(api) if Function.TYPE_DEVICE in functionTypes else None
 	def makeInitFunctionPointers ():
 		for function in api.functions:
 			if function.getType() in functionTypes and (cond == None or cond(function)):
-				interfaceName = getInterfaceName(function)
-				if function.isAlias:
-					if function.getType() == Function.TYPE_INSTANCE and function.arguments[0].getType() == "VkPhysicalDevice":
-						yield "m_vk.%s\t= (%s)\tGET_PROC_ADDR(\"%s\");" % (getInterfaceName(function), getFunctionTypeName(function), function.name)
-				else:
-					yield "m_vk.%s\t= (%s)\tGET_PROC_ADDR(\"%s\");" % (getInterfaceName(function), getFunctionTypeName(function), function.name)
-					if function.alias != None:
-						yield "if (!m_vk.%s)" % (getInterfaceName(function))
-						yield "    m_vk.%s\t= (%s)\tGET_PROC_ADDR(\"%s\");" % (getInterfaceName(function), getFunctionTypeName(function), function.alias.name)
-	lines = [line.replace('    ', '\t') for line in indentLines(makeInitFunctionPointers())]
+				condition = ''
+				if function.getType() == Function.TYPE_DEVICE:
+					versionCheck = ''
+					if function.name in promotedFunctions:
+						for versionTuple in promotedFunctions[function.name]:
+							if len(versionCheck) > 0:
+								versionCheck += ' || '
+							versionCheck = 'usedApiVersion >= VK_MAKE_API_VERSION(%s, %s, %s, 0)' % versionTuple
+					if len(versionCheck) > 0:
+						condition = f"if ({versionCheck})\n    "
+				interfaceName		= getInterfaceName(function.name)
+				functionTypeName	= getFunctionTypeName(function.name)
+				yield f"{condition}m_vk.{interfaceName} = ({functionTypeName}) GET_PROC_ADDR(\"{function.name}\");"
+				for alias in function.aliasList:
+					yield f"if (!m_vk.{interfaceName})"
+					yield f"    m_vk.{interfaceName} = ({functionTypeName}) GET_PROC_ADDR(\"{alias}\");"
+					if function.getType() == Function.TYPE_INSTANCE and function.arguments[0].type == "VkPhysicalDevice":
+						interfaceName		= getInterfaceName(alias)
+						functionTypeName	= getFunctionTypeName(alias)
+						yield f"m_vk.{interfaceName} = ({functionTypeName}) GET_PROC_ADDR(\"{alias}\");"
+
+	lines = makeInitFunctionPointers()
 	writeInlFile(filename, INL_HEADER, lines)
 
+# List pre filled manually with commands forbidden for computation only implementations
+computeOnlyForbiddenCommands = [
+	"destroyRenderPass",
+	"createRenderPass2",
+	"createRenderPass",
+	"createGraphicsPipelines"
+]
+
+computeOnlyRestrictedCommands = {
+	"createComputePipelines"	: "\t\tfor (deUint32 i=0; i<createInfoCount; ++i)\n\t\t\tif ((pCreateInfos[i].stage.stage & VK_SHADER_STAGE_ALL_GRAPHICS) != 0) THROW_NOT_SUPPORTED_COMPUTE_ONLY();",
+	"createBuffer"				: "\t\tif ((pCreateInfo->usage & ( VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT )) !=0) THROW_NOT_SUPPORTED_COMPUTE_ONLY();",
+}
+
 def writeFuncPtrInterfaceImpl (api, filename, functionTypes, className):
+
+	# populate compute only forbidden commands
+	for fun in api.functions:
+		if "graphics" in fun.queuesList and "compute" not in fun.queuesList:
+			# remove the 'vk' prefix and change the first character of the remaining string to lowercase
+			commandName = fun.name[2:3].lower() + fun.name[3:]
+			computeOnlyForbiddenCommands.append(commandName)
+
+			# if the command has an alias, also add it
+			for alias_name in fun.aliasList:
+				alias_name_without_vk = alias_name[2:3].lower() + alias_name[3:]
+				computeOnlyForbiddenCommands.append(alias_name_without_vk)
+
 	def makeFuncPtrInterfaceImpl ():
 		for function in api.functions:
-			if function.getType() in functionTypes and not function.isAlias:
+			if function.getType() in functionTypes:
 				yield ""
-				yield "%s %s::%s (%s) const" % (function.returnType, className, getInterfaceName(function), argListToStr(function.arguments))
+				yield "%s %s::%s (%s) const" % (function.returnType, className, getInterfaceName(function.name), argListToStr(function.arguments))
 				yield "{"
+				# Check for compute only forbidden commands
+				if getInterfaceName(function.name) in computeOnlyForbiddenCommands:
+					yield "	if( m_computeOnlyMode ) THROW_NOT_SUPPORTED_COMPUTE_ONLY();"
+				# Check for compute only restricted commands
+				if getInterfaceName(function.name) in computeOnlyRestrictedCommands:
+					yield "\tif( m_computeOnlyMode )"
+					yield "\t{"
+					yield computeOnlyRestrictedCommands[getInterfaceName(function.name)]
+					yield "\t}"
 				if function.name == "vkEnumerateInstanceVersion":
 					yield "	if (m_vk.enumerateInstanceVersion)"
 					yield "		return m_vk.enumerateInstanceVersion(pApiVersion);"
 					yield ""
 					yield "	*pApiVersion = VK_API_VERSION_1_0;"
 					yield "	return VK_SUCCESS;"
-				elif function.getType() == Function.TYPE_INSTANCE and function.arguments[0].getType() == "VkPhysicalDevice" and function.alias != None:
+				elif function.getType() == Function.TYPE_INSTANCE and function.arguments[0].type == "VkPhysicalDevice" and len(function.aliasList) > 0 and getInterfaceName(function.name) in getInterfaceName(function.aliasList[0]):
 					yield "	vk::VkPhysicalDeviceProperties props;"
 					yield "	m_vk.getPhysicalDeviceProperties(physicalDevice, &props);"
 					yield "	if (props.apiVersion >= VK_API_VERSION_1_1)"
-					yield "		%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function), ", ".join(a.name for a in function.arguments))
+					yield "		%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function.name), ", ".join(a.name for a in function.arguments))
 					yield "	else"
-					yield "		%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function.alias), ", ".join(a.name for a in function.arguments))
+					yield "		%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function.aliasList[0]), ", ".join(a.name for a in function.arguments))
 				else:
-					yield "	%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function), ", ".join(a.name for a in function.arguments))
+					yield "	%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function.name), ", ".join(a.name for a in function.arguments))
 				yield "}"
 
 	writeInlFile(filename, INL_HEADER, makeFuncPtrInterfaceImpl())
@@ -1261,24 +1720,35 @@ def writeFuncPtrInterfaceSCImpl (api, filename, functionTypes, className):
 		"VkDeviceAddress"	: "return 0u;",
 		"uint64_t"			: "return 0u;",
 	}
+
 	def makeFuncPtrInterfaceStatisticsImpl ():
 		for function in api.functions:
-			if function.getType() in functionTypes and not function.isAlias:
+			if function.getType() in functionTypes:
+				ifaceName = getInterfaceName(function.name)
 				yield ""
-				yield "%s %s::%s (%s) const" % (function.returnType, className, getInterfaceName(function), argListToStr(function.arguments))
+				yield "%s %s::%s (%s) const" % (function.returnType, className, ifaceName, argListToStr(function.arguments))
 				yield "{"
-				if ( getInterfaceName(function) in normFuncs ) or ( getInterfaceName(function) in statFuncs ):
+				# Check for compute only forbidden commands
+				if ifaceName in computeOnlyForbiddenCommands:
+					yield "\tif( m_computeOnlyMode ) THROW_NOT_SUPPORTED_COMPUTE_ONLY();"
+				# Check for compute only restricted commands
+				if ifaceName in computeOnlyRestrictedCommands:
+					yield "\tif( m_computeOnlyMode )"
+					yield "\t{"
+					yield computeOnlyRestrictedCommands[ifaceName]
+					yield "\t}"
+				if ( ifaceName in normFuncs ) or ( ifaceName in statFuncs ):
 					yield "\tstd::lock_guard<std::mutex> lock(functionMutex);"
-				if getInterfaceName(function) != "getDeviceProcAddr" :
+				if ifaceName != "getDeviceProcAddr" :
 					yield "\tif (m_normalMode)"
-				if getInterfaceName(function) in normFuncs :
-					yield "%s" % ( normFuncs[getInterfaceName(function)] )
+				if ifaceName in normFuncs :
+					yield "%s" % ( normFuncs[ifaceName] )
 				else:
-					yield "\t\t%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", getInterfaceName(function), ", ".join(a.name for a in function.arguments))
-				if getInterfaceName(function) in statFuncs :
+					yield "\t\t%sm_vk.%s(%s);" % ("return " if function.returnType != "void" else "", ifaceName, ", ".join(a.name for a in function.arguments))
+				if ifaceName in statFuncs :
 					yield "\telse"
-					yield "%s" % ( statFuncs[getInterfaceName(function)] )
-				elif getInterfaceName(function)[:3] == "cmd" :
+					yield "%s" % ( statFuncs[ifaceName] )
+				elif ifaceName[:3] == "cmd" :
 					yield "\telse"
 					yield "\t\tincreaseCommandBufferSize(commandBuffer, 0u);"
 				if function.returnType in statReturns:
@@ -1289,26 +1759,26 @@ def writeFuncPtrInterfaceSCImpl (api, filename, functionTypes, className):
 
 def writeStrUtilProto (api, filename):
 	def makeStrUtilProto ():
-		for line in indentLines(["const char*\tget%sName\t(%s value);" % (enum.name[2:], enum.name) for enum in api.enums if not enum.isAlias]):
+		for line in indentLines(["const char*\tget%sName\t(%s value);" % (enum.name[2:], enum.name) for enum in api.enums if enum.type == "enum"]):
 			yield line
 		yield ""
-		for line in indentLines(["inline tcu::Format::Enum<%s>\tget%sStr\t(%s value)\t{ return tcu::Format::Enum<%s>(get%sName, value);\t}" % (e.name, e.name[2:], e.name, e.name, e.name[2:]) for e in api.enums if not e.isAlias]):
+		for line in indentLines(["inline tcu::Format::Enum<%s>\tget%sStr\t(%s value)\t{ return tcu::Format::Enum<%s>(get%sName, value);\t}" % (e.name, e.name[2:], e.name, e.name, e.name[2:]) for e in api.enums if e.type == "enum"]):
 			yield line
 		yield ""
-		for line in indentLines(["inline std::ostream&\toperator<<\t(std::ostream& s, %s value)\t{ return s << get%sStr(value);\t}" % (e.name, e.name[2:]) for e in api.enums if not e.isAlias]):
+		for line in indentLines(["inline std::ostream&\toperator<<\t(std::ostream& s, %s value)\t{ return s << get%sStr(value);\t}" % (e.name, e.name[2:]) for e in api.enums if e.type == "enum"]):
 			yield line
 		yield ""
-		for line in indentLines(["tcu::Format::Bitfield<32>\tget%sStr\t(%s value);" % (bitfield.name[2:], bitfield.name) for bitfield in api.bitfields if not bitfield.isAlias or bitfield.name=='VkBuildAccelerationStructureFlagsNV']):
+		for line in indentLines(["tcu::Format::Bitfield<%s>\tget%sStr\t(%s value);" % (("64" if b.type == "VkFlags64" else "32"), b.name[2:], b.name) for b in api.bitmasks]):
 			yield line
 		yield ""
-		for line in indentLines(["std::ostream&\toperator<<\t(std::ostream& s, const %s& value);" % (s.name) for s in api.compositeTypes if not s.isAlias]):
+		for line in indentLines(["std::ostream&\toperator<<\t(std::ostream& s, const %s& value);" % (s.name) for s in api.compositeTypes]):
 			yield line
 
 	writeInlFile(filename, INL_HEADER, makeStrUtilProto())
 
 def writeStrUtilImpl (api, filename):
 	def makeStrUtilImpl ():
-		for line in indentLines(["template<> const char*\tgetTypeName<%s>\t(void) { return \"%s\";\t}" % (handle.name, handle.name) for handle in api.handles if not handle.isAlias]):
+		for line in indentLines(["template<> const char*\tgetTypeName<%s>\t(void) { return \"%s\";\t}" % (handle.name, handle.name) for handle in api.handles]):
 			yield line
 
 		yield ""
@@ -1320,86 +1790,109 @@ def writeStrUtilImpl (api, filename):
 
 		yield "}"
 
+		savedBitmasks = []
 		for enum in api.enums:
-			if enum.isAlias:
-				continue
-			yield ""
-			yield "const char* get%sName (%s value)" % (enum.name[2:], enum.name)
-			yield "{"
-			yield "\tswitch (value)"
-			yield "\t{"
-			enumValues = []
-			lastValue = 0x7FFFFFFF
-			for n, v in enum.values:
-				if (v[:2] != "VK") and (v != lastValue):
-					enumValues.append(f"\t\tcase {n}:\treturn \"{n}\";")
-				lastValue = v
-			enumValues.append("\t\tdefault:\treturn DE_NULL;")
-			for line in indentLines(enumValues):
-				yield line
-			yield "\t}"
-			yield "}"
-
-		for bitfield in api.bitfields:
-			if bitfield.isAlias:
-				if bitfield.name != 'VkBuildAccelerationStructureFlagsNV':
+			if enum.type == "enum":
+				yield ""
+				yield "const char* get%sName (%s value)" % (enum.name[2:], enum.name)
+				yield "{"
+				yield "\tswitch (value)"
+				yield "\t{"
+				enumValues = []
+				lastValue = 0x7FFFFFFF
+				for e in enum.enumeratorList:
+					enumValues.append(f"\t\tcase {e.name}:\treturn \"{e.name}\";")
+				enumValues.append("\t\tdefault:\treturn DE_NULL;")
+				for line in indentLines(enumValues):
+					yield line
+				yield "\t}"
+				yield "}"
+			elif enum.type == "bitmask":
+				# find bitfield that uses those bitmasks
+				foundBitmask = None
+				for bitmask in api.bitmasks:
+					if bitmask.requires == enum.name or bitmask.bitvalues == enum.name:
+						foundBitmask = bitmask
+						break
+				if foundBitmask == None:
 					continue
-			yield ""
-			yield "tcu::Format::Bitfield<32> get%sStr (%s value)" % (bitfield.name[2:], bitfield.name)
-			yield "{"
-
-			if len(bitfield.values) > 0:
+				savedBitmasks.append(foundBitmask.name)
+				bitSize = "64" if foundBitmask.type == "VkFlags64" else "32"
+				yield ""
+				yield f"tcu::Format::Bitfield<{bitSize}> get{bitmask.name[2:]}Str ({bitmask.name} value)"
+				yield "{"
 				yield "\tstatic const tcu::Format::BitDesc s_desc[] ="
 				yield "\t{"
-				for line in indentLines(["\t\ttcu::Format::BitDesc(%s,\t\"%s\")," % (n, n) for n, v in bitfield.values]):
-					yield line
+				if len(enum.enumeratorList) == 0:
+					# some bitfields in SC have no items
+					yield f"\t\ttcu::Format::BitDesc(0, \"0\")"
+				else:
+					for line in indentLines([f"\t\ttcu::Format::BitDesc({e.name},\t\"{e.name}\")," for e in enum.enumeratorList]):
+						yield line
 				yield "\t};"
-				yield "\treturn tcu::Format::Bitfield<32>(value, DE_ARRAY_BEGIN(s_desc), DE_ARRAY_END(s_desc));"
-			else:
-				yield "\treturn tcu::Format::Bitfield<32>(value, DE_NULL, DE_NULL);"
-			yield "}"
+				yield f"\treturn tcu::Format::Bitfield<{bitSize}>(value, DE_ARRAY_BEGIN(s_desc), DE_ARRAY_END(s_desc));"
+				yield "}"
 
-		bitfieldTypeNames = set([bitfield.name for bitfield in api.bitfields])
+		for bitmask in api.bitmasks:
+			if bitmask.name not in savedBitmasks:
+				bitSize = "64" if bitmask.type == "VkFlags64" else "32"
+				yield ""
+				yield f"tcu::Format::Bitfield<{bitSize}> get{bitmask.name[2:]}Str ({bitmask.name} value)"
+				yield "{"
+				yield f"\treturn tcu::Format::Bitfield<{bitSize}>(value, DE_NULL, DE_NULL);"
+				yield "}"
+
+		bitfieldTypeNames = set([bitmask.name for bitmask in api.bitmasks])
 
 		for type in api.compositeTypes:
-			if not type.isAlias:
-				yield ""
-				yield "std::ostream& operator<< (std::ostream& s, const %s& value)" % type.name
-				yield "{"
-				yield "\ts << \"%s = {\\n\";" % type.name
-				for member in type.members:
-					memberName	= member.name
-					valFmt		= None
-					newLine		= ""
-					if member.getType() in bitfieldTypeNames:
-						valFmt = "get%sStr(value.%s)" % (member.getType()[2:], member.name)
-					elif member.getType() == "const char*" or member.getType() == "char*":
-						valFmt = "getCharPtrStr(value.%s)" % member.name
-					elif member.getType() == PLATFORM_TYPE_NAMESPACE + "::Win32LPCWSTR":
-						valFmt = "getWStr(value.%s)" % member.name
-					elif member.arraySize != '':
-						singleDimensional = not '][' in member.arraySize
-						if member.name in ["extensionName", "deviceName", "layerName", "description"]:
-							valFmt = "(const char*)value.%s" % member.name
-						elif singleDimensional and (member.getType() == 'char' or member.getType() == 'uint8_t'):
-							newLine = "'\\n' << "
-							valFmt	= "tcu::formatArray(tcu::Format::HexIterator<%s>(DE_ARRAY_BEGIN(value.%s)), tcu::Format::HexIterator<%s>(DE_ARRAY_END(value.%s)))" % (member.getType(), member.name, member.getType(), member.name)
-						else:
-							if member.name == "memoryTypes" or member.name == "memoryHeaps":
-								endIter = "DE_ARRAY_BEGIN(value.%s) + value.%sCount" % (member.name, member.name[:-1])
-							else:
-								endIter = "DE_ARRAY_END(value.%s)" % member.name
-							newLine = "'\\n' << "
-							valFmt	= "tcu::formatArray(DE_ARRAY_BEGIN(value.%s), %s)" % (member.name, endIter)
-						memberName = member.name
+			yield ""
+			yield "std::ostream& operator<< (std::ostream& s, const %s& value)" % type.name
+			yield "{"
+			yield "\ts << \"%s = {\\n\";" % type.name
+			for member in type.members:
+				memberName	= member.name
+				valFmt		= None
+				newLine		= ""
+				if member.type in bitfieldTypeNames:
+					operator = '*' if member.pointer == '*' else ''
+					valFmt = "get%sStr(%svalue.%s)" % (member.type[2:], operator, member.name)
+				elif member.type == "char" and member.pointer == '*':
+					valFmt = "getCharPtrStr(value.%s)" % member.name
+				elif member.type == PLATFORM_TYPE_NAMESPACE + "::Win32LPCWSTR":
+					valFmt = "getWStr(value.%s)" % member.name
+				elif len(member.arraySizeList) == 1:
+					if member.name in ["extensionName", "deviceName", "layerName", "description"]:
+						valFmt = "(const char*)value.%s" % member.name
+					elif member.type == 'char' or member.type == 'uint8_t':
+						newLine = "'\\n' << "
+						valFmt	= "tcu::formatArray(tcu::Format::HexIterator<%s>(DE_ARRAY_BEGIN(value.%s)), tcu::Format::HexIterator<%s>(DE_ARRAY_END(value.%s)))" % (member.type, member.name, member.type, member.name)
 					else:
-						valFmt = "value.%s" % member.name
-					yield ("\ts << \"\\t%s = \" << " % memberName) + newLine + valFmt + " << '\\n';"
-				yield "\ts << '}';"
-				yield "\treturn s;"
-				yield "}"
+						if member.name == "memoryTypes" or member.name == "memoryHeaps":
+							endIter = "DE_ARRAY_BEGIN(value.%s) + value.%sCount" % (member.name, member.name[:-1])
+						else:
+							endIter = "DE_ARRAY_END(value.%s)" % member.name
+						newLine = "'\\n' << "
+						valFmt	= "tcu::formatArray(DE_ARRAY_BEGIN(value.%s), %s)" % (member.name, endIter)
+					memberName = member.name
+				elif len(member.arraySizeList) > 1:
+					yield f"\ts << \"\\t{member.name} = \" << '\\n';"
+					dim = 0
+					index = ''
+					dimensionCount = len(member.arraySizeList)
+					while dim < dimensionCount-1:
+						yield f"\tfor(deUint32 i{dim} = 0 ; i{dim} < {member.arraySizeList[dim]} ; ++i{dim})"
+						index += f"[i{dim}]"
+						dim +=1
+					yield f"\t\ts << tcu::formatArray(DE_ARRAY_BEGIN(value.{member.name}{index}), DE_ARRAY_END(value.{member.name}{index})) << '\\n';"
+					# move to next member
+					continue
+				else:
+					valFmt = "value.%s" % member.name
+				yield ("\ts << \"\\t%s = \" << " % memberName) + newLine + valFmt + " << '\\n';"
+			yield "\ts << '}';"
+			yield "\treturn s;"
+			yield "}"
 	writeInlFile(filename, INL_HEADER, makeStrUtilImpl())
-
 
 def writeObjTypeImpl (api, filename):
 	def makeObjTypeImpl ():
@@ -1409,7 +1902,7 @@ def writeObjTypeImpl (api, filename):
 
 		yield "template<typename T> VkObjectType getObjectType	(void);"
 
-		for line in indentLines(["template<> inline VkObjectType\tgetObjectType<%s>\t(void) { return %s;\t}" % (handle.name, prefixName("VK_OBJECT_TYPE_", handle.name)) for handle in api.handles if not handle.isAlias]):
+		for line in indentLines(["template<> inline VkObjectType\tgetObjectType<%s>\t(void) { return %s;\t}" % (handle.name, prefixName("VK_OBJECT_TYPE_", handle.name)) for handle in api.handles]):
 			yield line
 
 		yield "}"
@@ -1426,36 +1919,34 @@ class ConstructorFunction:
 
 def getConstructorFunctions (api):
 	funcs = []
+
 	ifacesDict = {
-		Function.TYPE_PLATFORM: [Variable("const PlatformInterface&", "vk", "")],
-		Function.TYPE_INSTANCE: [Variable("const InstanceInterface&", "vk", "")],
-		Function.TYPE_DEVICE: [Variable("const DeviceInterface&", "vk", "")]
-	}
+		Function.TYPE_PLATFORM:	[FunctionArgument("vk", "const ", "PlatformInterface&")],
+		Function.TYPE_INSTANCE:	[FunctionArgument("vk", "const ", "InstanceInterface&")],
+		Function.TYPE_DEVICE:	[FunctionArgument("vk", "const ", "DeviceInterface&")]}
+
 	for function in api.functions:
-		if function.isAlias:
-			continue
 		if (function.name[:8] == "vkCreate" or function.name == "vkAllocateMemory") and not "createInfoCount" in [a.name for a in function.arguments]:
 			if function.name == "vkCreateDisplayModeKHR":
 				continue # No way to delete display modes (bug?)
 
-			# \todo [pyry] Rather hacky
-			ifaceArgs = ifacesDict[function.getType()]
+			ifaceArgs = []
 			if function.name == "vkCreateDevice":
-				ifaceArgs = [Variable("const PlatformInterface&", "vkp", ""), Variable("VkInstance", "instance", "")] + ifaceArgs
+				ifaceArgs = [FunctionArgument("vkp", "const ", "PlatformInterface&"),
+							 FunctionArgument("instance", "", "VkInstance")]
+			ifaceArgs.extend(ifacesDict[function.getType()])
 
-			assert (function.arguments[-2].type == ["const", "VkAllocationCallbacks", "*"])
+			assert (function.arguments[-2].type == "VkAllocationCallbacks" and \
+					"const" in function.arguments[-2].qualifiers and \
+					function.arguments[-2].pointer == "*")
 
-			objectType	= function.arguments[-1].type[0] #not getType() but type[0] on purpose
+			objectType	= function.arguments[-1].type
 			arguments	= function.arguments[:-1]
-			funcs.append(ConstructorFunction(function.getType(), getInterfaceName(function), objectType, ifaceArgs, arguments))
+			funcs.append(ConstructorFunction(function.getType(), getInterfaceName(function.name), objectType, ifaceArgs, arguments))
 	return funcs
 
 def addVersionDefines(versionSpectrum):
 	output = ["#define " + ver.getDefineName() + " " + ver.getInHex() for ver in versionSpectrum if not ver.isStandardVersion()]
-	return output
-
-def removeVersionDefines(versionSpectrum):
-	output = ["#undef " + ver.getDefineName() for ver in versionSpectrum if not ver.isStandardVersion()]
 	return output
 
 def writeRefUtilProto (api, filename):
@@ -1479,13 +1970,12 @@ def writeRefUtilImpl (api, filename):
 		for function in api.functions:
 			if function.getType() == Function.TYPE_DEVICE \
 			and (function.name[:9] == "vkDestroy" or function.name == "vkFreeMemory") \
-			and not function.name == "vkDestroyDevice" \
-			and not function.isAlias:
-				objectType = function.arguments[-2].getType()
+			and not function.name == "vkDestroyDevice":
+				objectType = function.arguments[-2].type
 				yield "template<>"
 				yield "void Deleter<%s>::operator() (%s obj) const" % (objectType, objectType)
 				yield "{"
-				yield "\tm_deviceIface->%s(m_device, obj, m_allocator);" % (getInterfaceName(function))
+				yield "\tm_deviceIface->%s(m_device, obj, m_allocator);" % (getInterfaceName(function.name))
 				yield "}"
 				yield ""
 
@@ -1518,11 +2008,11 @@ def writeRefUtilImpl (api, filename):
 
 def writeStructTraitsImpl (api, filename):
 	def gen ():
-		for type in api.compositeTypes:
-			if type.getClassName() == "struct" and type.members[0].name == "sType" and not type.isAlias and type.name != "VkBaseOutStructure" and type.name != "VkBaseInStructure":
-				yield "template<> VkStructureType getStructureType<%s> (void)" % type.name
+		for cType in api.compositeTypes:
+			if cType.category == "struct" and cType.members[0].name == "sType" and cType.name != "VkBaseOutStructure" and cType.name != "VkBaseInStructure":
+				yield "template<> VkStructureType getStructureType<%s> (void)" % cType.name
 				yield "{"
-				yield "\treturn %s;" % prefixName("VK_STRUCTURE_TYPE_", type.name)
+				yield "\treturn %s;" % cType.members[0].values
 				yield "}"
 				yield ""
 
@@ -1566,53 +2056,56 @@ def writeNullDriverImpl (api, filename):
 				"vkGetPhysicalDeviceExternalBufferPropertiesKHR",
 				"vkGetPhysicalDeviceImageFormatProperties2KHR",
 				"vkGetMemoryAndroidHardwareBufferANDROID",
+				"vkCreateShadersEXT",
 			]
 
-		coreFunctions		= [f for f in api.functions if not f.isAlias]
-		specialFuncs		= [f for f in coreFunctions if f.name in specialFuncNames]
-		createFuncs			= [f for f in coreFunctions if (f.name[:8] == "vkCreate" or f.name == "vkAllocateMemory") and not f in specialFuncs]
-		destroyFuncs		= [f for f in coreFunctions if (f.name[:9] == "vkDestroy" or f.name == "vkFreeMemory") and not f in specialFuncs]
-		dummyFuncs			= [f for f in coreFunctions if f not in specialFuncs + createFuncs + destroyFuncs]
+		specialFuncs		= [f for f in api.functions if f.name in specialFuncNames]
+		createFuncs			= [f for f in api.functions if (f.name[:8] == "vkCreate" or f.name == "vkAllocateMemory") and not f in specialFuncs]
+		destroyFuncs		= [f for f in api.functions if (f.name[:9] == "vkDestroy" or f.name == "vkFreeMemory") and not f in specialFuncs]
+		dummyFuncs			= [f for f in api.functions if f not in specialFuncs + createFuncs + destroyFuncs]
 
 		def getHandle (name):
 			for handle in api.handles:
-				if handle.name == name[0]:
+				if handle.name == name:
 					return handle
 			raise Exception("No such handle: %s" % name)
 
 		for function in createFuncs:
-			objectType	= function.arguments[-1].type[:-1]
+			objectType	= function.arguments[-1].type
 			argsStr		= ", ".join([a.name for a in function.arguments[:-1]])
 
-			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function), argListToStr(function.arguments))
+			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function.name), argListToStr(function.arguments))
 			yield "{"
 			yield "\tDE_UNREF(%s);" % function.arguments[-2].name
 
-			if getHandle(objectType).type == Handle.TYPE_NONDISP:
-				yield "\tVK_NULL_RETURN((*%s = allocateNonDispHandle<%s, %s>(%s)));" % (function.arguments[-1].name, objectType[0][2:], objectType[0], argsStr)
+			if function.arguments[-1].len != None:
+				yield "\tVK_NULL_RETURN((allocateNonDispHandleArray<%s, %s>(%s, %s)));" % (objectType[2:], objectType, argsStr, function.arguments[-1].name)
 			else:
-				yield "\tVK_NULL_RETURN((*%s = allocateHandle<%s, %s>(%s)));" % (function.arguments[-1].name, objectType[0][2:], objectType[0], argsStr)
+				if getHandle(objectType).type == "VK_DEFINE_NON_DISPATCHABLE_HANDLE":
+					yield "\tVK_NULL_RETURN((*%s = allocateNonDispHandle<%s, %s>(%s)));" % (function.arguments[-1].name, objectType[2:], objectType, argsStr)
+				else:
+					yield "\tVK_NULL_RETURN((*%s = allocateHandle<%s, %s>(%s)));" % (function.arguments[-1].name, objectType[2:], objectType, argsStr)
 			yield "}"
 			yield ""
 
 		for function in destroyFuncs:
 			objectArg	= function.arguments[-2]
 
-			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function), argListToStr(function.arguments))
+			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function.name), argListToStr(function.arguments))
 			yield "{"
 			for arg in function.arguments[:-2]:
 				yield "\tDE_UNREF(%s);" % arg.name
 
-			if getHandle(objectArg.type).type == Handle.TYPE_NONDISP:
-				yield "\tfreeNonDispHandle<%s, %s>(%s, %s);" % (objectArg.getType()[2:], objectArg.getType(), objectArg.name, function.arguments[-1].name)
+			if getHandle(objectArg.type).type == 'VK_DEFINE_NON_DISPATCHABLE_HANDLE':
+				yield "\tfreeNonDispHandle<%s, %s>(%s, %s);" % (objectArg.type[2:], objectArg.type, objectArg.name, function.arguments[-1].name)
 			else:
-				yield "\tfreeHandle<%s, %s>(%s, %s);" % (objectArg.getType()[2:], objectArg.getType(), objectArg.name, function.arguments[-1].name)
+				yield "\tfreeHandle<%s, %s>(%s, %s);" % (objectArg.type[2:], objectArg.type, objectArg.name, function.arguments[-1].name)
 
 			yield "}"
 			yield ""
 
 		for function in dummyFuncs:
-			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function), argListToStr(function.arguments))
+			yield "VKAPI_ATTR %s VKAPI_CALL %s (%s)" % (function.returnType, getInterfaceName(function.name), argListToStr(function.arguments))
 			yield "{"
 			for arg in function.arguments:
 				yield "\tDE_UNREF(%s);" % arg.name
@@ -1622,15 +2115,18 @@ def writeNullDriverImpl (api, filename):
 			yield ""
 
 		def genFuncEntryTable (type, name):
-			funcs = [f for f in api.functions if f.getType() == type]
-			refFuncs = {}
+
+			entries = []
+			pattern = "\tVK_NULL_FUNC_ENTRY(%s,\t%s),"
 			for f in api.functions:
-				if f.alias != None:
-					refFuncs[f.alias] = f
+				if f.getType() != type:
+					continue
+				entries.append(pattern % (f.name, getInterfaceName(f.name)))
 
 			yield "static const tcu::StaticFunctionLibrary::Entry %s[] =" % name
 			yield "{"
-			for line in indentLines(["\tVK_NULL_FUNC_ENTRY(%s,\t%s)," % (function.name, getInterfaceName(function if not function.isAlias else refFuncs[function])) for function in funcs]):
+
+			for line in indentLines(entries):
 				yield line
 			yield "};"
 			yield ""
@@ -1663,10 +2159,9 @@ def writeTypeUtil (api, filename):
 			"StdVideoH264PpsFlags",
 			"StdVideoDecodeH264PictureInfoFlags",
 			"StdVideoDecodeH264ReferenceInfoFlags",
-			"StdVideoDecodeH264MvcElementFlags",
 			"StdVideoEncodeH264SliceHeaderFlags",
 			"StdVideoEncodeH264PictureInfoFlags",
-			"StdVideoEncodeH264RefMgmtFlags",
+			"StdVideoEncodeH264ReferenceInfoFlags",
 			"StdVideoEncodeH264ReferenceInfoFlags",
 			"StdVideoH265HrdFlags",
 			"StdVideoH265VpsFlags",
@@ -1676,35 +2171,41 @@ def writeTypeUtil (api, filename):
 			"StdVideoDecodeH265PictureInfoFlags",
 			"StdVideoDecodeH265ReferenceInfoFlags",
 			"StdVideoEncodeH265PictureInfoFlags",
-			"StdVideoEncodeH265SliceHeaderFlags",
-			"StdVideoEncodeH265ReferenceModificationFlags",
 			"StdVideoEncodeH265ReferenceInfoFlags",
 			"StdVideoEncodeH265SliceSegmentHeaderFlags",
+			"StdVideoH265ProfileTierLevelFlags",
+			"StdVideoH265ShortTermRefPicSetFlags",
+			"StdVideoEncodeH264ReferenceListsInfoFlags",
+			"StdVideoEncodeH265ReferenceListsInfoFlags",
 		])
-	COMPOSITE_TYPES = set([t.name for t in api.compositeTypes if not t.isAlias])
 
 	def isSimpleStruct (type):
 		def hasArrayMember (type):
 			for member in type.members:
-				if member.arraySize != '':
+				if len(member.arraySizeList) > 0:
 					return True
 			return False
 
 		def hasCompositeMember (type):
 			for member in type.members:
-				if member.getType() in COMPOSITE_TYPES:
-					return True
+				if member.pointer is not None and '*' not in member.pointer:
+					match = [c for c in api.compositeTypes if member.type == c.name]
+					if len(match) > 0:
+						return True
 			return False
 
-		return type.typeClass == CompositeType.CLASS_STRUCT and \
-		type.members[0].getType() != "VkStructureType" and \
+		return type.category == "struct" and \
+		type.members[0].type != "VkStructureType" and \
 		not type.name in QUERY_RESULT_TYPES and \
 		not hasArrayMember(type) and \
 		not hasCompositeMember(type)
 
 	def gen ():
 		for type in api.compositeTypes:
-			if not isSimpleStruct(type) or type.isAlias:
+			if not isSimpleStruct(type):
+				continue
+
+			if "StdVideoAV1" in type.name or "StdVideoDecodeAV1" in type.name:
 				continue
 
 			name = type.name[2:] if type.name[:2].lower() == "vk" else type.name
@@ -1720,8 +2221,7 @@ def writeTypeUtil (api, filename):
 
 	writeInlFile(filename, INL_HEADER, gen())
 
-def writeDriverIds(apiName, filename):
-
+def writeDriverIds(api, filename):
 	driverIdsString = []
 	driverIdsString.append("static const struct\n"
 					 "{\n"
@@ -1729,38 +2229,20 @@ def writeDriverIds(apiName, filename):
 					 "\tuint32_t id;\n"
 					 "} driverIds [] =\n"
 					 "{")
-
-	vulkanHeaderFile = { "" :	os.path.join(VULKAN_HEADERS_INCLUDE_DIR, "vulkan", "vulkan_core.h"),
-						"SC" :	os.path.join(SCRIPTS_SRC_DIR, "vulkan_sc_core.h") }
-	vulkanCore = readFile(vulkanHeaderFile[apiName])
-
-	items = re.search(r'(?:typedef\s+enum\s+VkDriverId\s*{)((.*\n)*)(?:}\s*VkDriverId\s*;)', vulkanCore).group(1).split(',')
 	driverItems = dict()
-	for item in items:
-		item.strip()
-		splitted = item.split('=')
-		key = splitted[0].strip()
-		value_str = splitted[1].strip()
-		try: # is this previously defined value?
-			value = driverItems[value_str]
-		except:
-			value = value_str
-			value_str = ""
-		if value_str:
-			value_str = "\t// " + value_str
-		driverItems[key] = value
-		if not item == items[-1]:
-			driverIdsString.append("\t{\"" + key + "\"" + ", " + value + "}," + value_str)
-		else:
-			driverIdsString.append("\t{\"" + key + "\"" + ", " + value + "}" + value_str)
-		driverItems[key] = value
-
+	driverIdEnum = [enum for enum in api.enums if enum.name == 'VkDriverId'][0]
+	for enumerator in driverIdEnum.enumeratorList:
+		driverIdsString.append(f"\t{{\"{enumerator.name}\", {enumerator.value}}},")
+		driverItems[enumerator.name] = enumerator.value
+	for enumerator in driverIdEnum.enumeratorList:
+		if len(enumerator.aliasList) > 0:
+			driverIdsString.append(f"\t{{\"{enumerator.aliasList[0]}\", {enumerator.value}}},\t// {enumerator.name}")
+	driverIdsString.append("\t{\"VK_DRIVER_ID_MAX_ENUM\", 0x7FFFFFFF}")
 	driverIdsString.append("};")
 
 	writeInlFile(filename, INL_HEADER, driverIdsString)
 
-
-def writeSupportedExtensions(apiName, api, filename):
+def writeSupportedExtensions(api, filename):
 
 	def writeExtensionsForVersions(map):
 		result = []
@@ -1776,26 +2258,31 @@ def writeSupportedExtensions(apiName, api, filename):
 
 		return result
 
+	isSC			= api.apiName == 'vulkansc'
 	instanceMap		= {}
 	deviceMap		= {}
-	versionSet		= set()
 
 	for ext in api.extensions:
-		if ext.versionInCore != None:
-			currVersion = Version(ext.versionInCore[1:])
-			# VulkanSC is based on Vulkan 1.2. Any Vulkan version greater than 1.2 should be excluded
-			if apiName=='SC' and currVersion.api==0 and currVersion.major==1 and currVersion.minor>2:
-				continue
-			if ext.versionInCore[0] == 'instance':
-				list = instanceMap.get(Version(ext.versionInCore[1:]))
-				instanceMap[Version(ext.versionInCore[1:])] = list + [ext] if list else [ext]
-			else:
-				list = deviceMap.get(Version(ext.versionInCore[1:]))
-				deviceMap[Version(ext.versionInCore[1:])] = list + [ext] if list else [ext]
-			versionSet.add(Version(ext.versionInCore[1:]))
+		if ext.promotedto is None or "VK_VERSION" not in ext.promotedto:
+			continue
+		# skip partialy promoted extensions
+		if ext.partiallyPromoted is True:
+			continue
+		major		= int(ext.promotedto[-3])
+		minor		= int(ext.promotedto[-1])
+		currVersion = "VK_API_VERSION_" + ext.promotedto[-3:]
+		# VulkanSC is based on Vulkan 1.2. Any Vulkan version greater than 1.2 should be excluded
+		if isSC and major==1 and minor>2:
+			continue
+		if ext.type == 'instance':
+			list = instanceMap.get(currVersion)
+			instanceMap[currVersion] = list + [ext] if list else [ext]
+		else:
+			list = deviceMap.get(currVersion)
+			deviceMap[currVersion] = list + [ext] if list else [ext]
 
 	# add list of extensions missing in Vulkan SC specification
-	if apiName == 'SC':
+	if isSC:
 		for extensionName, data in api.additionalExtensionData:
 			# make sure that this extension was registered
 			if 'register_extension' not in data.keys():
@@ -1804,99 +2291,113 @@ def writeSupportedExtensions(apiName, api, filename):
 			# note that register_extension section is also required for partialy promoted extensions like VK_EXT_extended_dynamic_state2
 			# but those extensions should not fill 'core' tag
 			match = re.match("(\d).(\d).(\d).(\d)", data['register_extension']['core'])
-			if match != None:
-				currVersion = Version([int(match.group(1)), int(match.group(2)), int(match.group(3)), int(match.group(4))])
-				ext = Extension(extensionName, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-				if currVersion.api==0 and currVersion.major==1 and currVersion.minor>2:
-					continue
-				if data['register_extension']['type'] == 'instance':
-					list = instanceMap.get(currVersion)
-					instanceMap[currVersion] = list + [ext] if list else [ext]
-				else:
-					list = deviceMap.get(currVersion)
-					deviceMap[currVersion] = list + [ext] if list else [ext]
-				versionSet.add(currVersion)
+			if match == None:
+				continue
+			major = int(match.group(2))
+			minor = int(match.group(3))
+			if major==1 and minor>2:
+				continue
+			currVersion = f"VK_API_VERSION_{major}_{minor}"
+			ext = Extension(extensionName, 0, 0, 0, 0, 0, 0, 0)
+			if data['register_extension']['type'] == 'instance':
+				list = instanceMap.get(currVersion)
+				instanceMap[currVersion] = list + [ext] if list else [ext]
+			else:
+				list = deviceMap.get(currVersion)
+				deviceMap[currVersion] = list + [ext] if list else [ext]
 
-	lines = addVersionDefines(versionSet) + [
+	lines = [
 	"",
-	"void getCoreDeviceExtensionsImpl (uint32_t coreVersion, ::std::vector<const char*>&%s)" % (" dst" if len(deviceMap) != 0 or apiName == 'SC' else ""),
+	"void getCoreDeviceExtensionsImpl (uint32_t coreVersion, ::std::vector<const char*>&%s)" % (" dst" if len(deviceMap) != 0 or isSC else ""),
 	"{"] + writeExtensionsForVersions(deviceMap) + [
 	"}",
 	"",
-	"void getCoreInstanceExtensionsImpl (uint32_t coreVersion, ::std::vector<const char*>&%s)" % (" dst" if len(instanceMap) != 0 or apiName == 'SC' else ""),
+	"void getCoreInstanceExtensionsImpl (uint32_t coreVersion, ::std::vector<const char*>&%s)" % (" dst" if len(instanceMap) != 0 or isSC else ""),
 	"{"] + writeExtensionsForVersions(instanceMap) + [
 	"}",
-	""] + removeVersionDefines(versionSet)
+	""]
 	writeInlFile(filename, INL_HEADER, lines)
 
 
 def writeExtensionFunctions (api, filename):
 
-	def isInstanceExtension (ext):
-		if ext.name and ext.functions:
-			if ext.functions[0].getType() == Function.TYPE_INSTANCE:
-				return True
-			else:
-				return False
-
-	def isDeviceExtension (ext):
-		if ext.name and ext.functions:
-			if ext.functions[0].getType() == Function.TYPE_DEVICE:
-				return True
-			else:
-				return False
-
 	def writeExtensionNameArrays ():
-		instanceExtensionNames = []
-		deviceExtensionNames = []
-		for ext in api.extensions:
-			if ext.name and isInstanceExtension(ext):
-				instanceExtensionNames += [ext.name]
-			elif ext.name and isDeviceExtension(ext):
-				deviceExtensionNames += [ext.name]
+		instanceExtensionNames	= [f"\t\"{ext.name}\"," for ext in api.extensions if ext.type == "instance"]
+		deviceExtensionNames	= [f"\t\"{ext.name}\"," for ext in api.extensions if ext.type == "device"]
 		yield '::std::string instanceExtensionNames[] =\n{'
 		for instanceExtName in instanceExtensionNames:
-			if (instanceExtName == instanceExtensionNames[len(instanceExtensionNames) - 1]):
-				yield '\t"%s"' % instanceExtName
-			else:
-				yield '\t"%s",' % instanceExtName
+			yield instanceExtName
 		yield '};\n'
 		yield '::std::string deviceExtensionNames[] =\n{'
 		for deviceExtName in deviceExtensionNames:
-			if (deviceExtName == deviceExtensionNames[len(deviceExtensionNames) - 1]):
-				yield '\t"%s"' % deviceExtName
-			else:
-				yield '\t"%s",' % deviceExtName
+			yield deviceExtName
 		yield '};'
 
 	def writeExtensionFunctions (functionType):
 		isFirstWrite = True
 		dg_list = []	# Device groups functions need special casing, as Vulkan 1.0 keeps them in VK_KHR_device_groups whereas 1.1 moved them into VK_KHR_swapchain
 		if functionType == Function.TYPE_INSTANCE:
-			yield 'void getInstanceExtensionFunctions (uint32_t apiVersion, ::std::string extName, ::std::vector<const char*>& functions)\n{'
+			yield 'void getInstanceExtensionFunctions (uint32_t apiVersion, const std::vector<std::string> vIEP, const std::vector<std::string> vDEP, const std::string extName, ::std::vector<const char*>& functions)\n{'
+			yield '\t(void)vIEP;\n(void)vDEP;'
 			dg_list = ["vkGetPhysicalDevicePresentRectanglesKHR"]
 		elif functionType == Function.TYPE_DEVICE:
-			yield 'void getDeviceExtensionFunctions (uint32_t apiVersion, ::std::string extName, ::std::vector<const char*>& functions)\n{'
+			yield 'void getDeviceExtensionFunctions (uint32_t apiVersion, const std::vector<std::string> vIEP, const std::vector<std::string> vDEP, const std::string extName, ::std::vector<const char*>& functions)\n{'
+			yield '\t(void)vIEP;\n(void)vDEP;'
 			dg_list = ["vkGetDeviceGroupPresentCapabilitiesKHR", "vkGetDeviceGroupSurfacePresentModesKHR", "vkAcquireNextImage2KHR"]
 		for ext in api.extensions:
-			funcNames = []
-			if ext.name:
-				for func in ext.functions:
+			parsedRequirements = []
+			for requirement in ext.requirementsList:
+				funcNames = []
+				for requiredCommand in requirement.newCommands:
+					commandName = requiredCommand.name
+					# find function that has specified name
+					func		= None
+					funcList	= [f for f in api.functions if f.name == commandName]
+					# if name was not found check if this is alias
+					if len(funcList) == 0:
+						for f in api.functions:
+							for aliasName in f.aliasList:
+								if aliasName == commandName:
+									func = f
+									break
+							if func:
+								break
+					else:
+						func = funcList[0]
+					if func == None:
+						if api.apiName == "vulkansc":
+							continue
+						# something went wrong, for "vulkan" func should always be found
+						logging.error("%s in %s not valid" % (commandName, ext.name))
+						assert(False)
 					if func.getType() == functionType:
-						# only add functions with same vendor as extension
-						# this is a workaroudn for entrypoints requiring more
-						# than one excetions and lack of the dependency in vulkan_core.h
-						vendor = ext.name.split('_')[1]
-						if func.name.endswith(vendor):
-							funcNames.append(func.name)
+						funcNames.append(commandName)
+				condition = None
+				if requirement.depends is not None:
+					try:
+						condition = transformDependsToCondition(requirement.depends, api, 'checkVersion(%s, %s, apiVersion)', 'extensionIsSupported(%s, "%s")')
+					except Exception as e:
+						if api.apiName != "vulkansc":
+							raise e
+				parsedRequirements.append((requirement.depends, condition, funcNames))
 			if ext.name:
 				yield '\tif (extName == "%s")' % ext.name
 				yield '\t{'
-				for funcName in funcNames:
-					if funcName in dg_list:
-						yield '\t\tif(apiVersion >= VK_API_VERSION_1_1) functions.push_back("%s");' % funcName
-					else:
-						yield '\t\tfunctions.push_back("%s");' % funcName
+				for depends, condition, funcNames in parsedRequirements:
+					if len(funcNames) == 0:
+						continue
+					indent = '\t\t'
+					if depends is not None:
+						yield '\t\t// Dependencies: %s' % depends
+						yield '\t\tif (%s) {' % condition
+						indent = '\t\t\t'
+					for funcName in funcNames:
+						if funcName in dg_list:
+							yield '%sif(apiVersion >= VK_API_VERSION_1_1) functions.push_back("%s");' % (indent, funcName)
+						else:
+							yield '%sfunctions.push_back("%s");' % (indent, funcName)
+					if depends is not None:
+						yield '\t\t}'
 				if ext.name == "VK_KHR_device_group":
 					for dg_func in dg_list:
 						yield '\t\tif(apiVersion < VK_API_VERSION_1_1) functions.push_back("%s");' % dg_func
@@ -1907,7 +2408,28 @@ def writeExtensionFunctions (api, filename):
 			yield '\tDE_FATAL("Extension name not found");'
 			yield '}'
 
+	def genHelperFunctions():
+		yield 'bool checkVersion(deUint32 major, deUint32 minor, const uint32_t testedApiVersion)'
+		yield '{'
+		yield '\tuint32_t testedMajor = VK_API_VERSION_MAJOR(testedApiVersion);'
+		yield '\tuint32_t testedMinor = VK_API_VERSION_MINOR(testedApiVersion);'
+		yield '\t// return true when tested api version is greater'
+		yield '\t// or equal to version represented by two uints'
+		yield '\tif (major == testedMajor)'
+		yield '\t\treturn minor <= testedMinor;'
+		yield '\treturn major < testedMajor;'
+		yield '}\n'
+		yield 'bool extensionIsSupported(const std::vector<std::string> extNames, const std::string& ext)'
+		yield '{'
+		yield '\tfor (const std::string& supportedExtension : extNames)'
+		yield '\t{'
+		yield '\t\tif (supportedExtension == ext) return true;'
+		yield '\t}'
+		yield '\treturn false;'
+		yield '}\n'
+
 	lines = ['']
+	lines.extend(genHelperFunctions())
 	for line in writeExtensionFunctions(Function.TYPE_INSTANCE):
 		lines += [line]
 	lines += ['']
@@ -1920,8 +2442,16 @@ def writeExtensionFunctions (api, filename):
 	writeInlFile(filename, INL_HEADER, lines)
 
 def writeCoreFunctionalities(api, filename):
-	functionOriginValues    = ["FUNCTIONORIGIN_PLATFORM", "FUNCTIONORIGIN_INSTANCE", "FUNCTIONORIGIN_DEVICE"]
-	lines					= addVersionDefines(api.versions) + [
+	functionOriginValues = ["FUNCTIONORIGIN_PLATFORM", "FUNCTIONORIGIN_INSTANCE", "FUNCTIONORIGIN_DEVICE"]
+
+	functionNamesPerApiVersionDict = {}
+	for feature in api.features:
+		apiVersion = "VK_API_VERSION_" + feature.number.replace('.', '_')
+		functionNamesPerApiVersionDict[apiVersion] = []
+		for r in feature.requirementsList:
+			functionNamesPerApiVersionDict[apiVersion].extend(r.commandList)
+
+	lines = [
 	"",
 	'enum FunctionOrigin', '{'] + [line for line in indentLines([
 	'\t' + functionOriginValues[0] + '\t= 0,',
@@ -1936,192 +2466,120 @@ def writeCoreFunctionalities(api, filename):
 	"void initApisMap (ApisMap& apis)",
 	"{",
 	"	apis.clear();"] + [
-	"	apis.insert(::std::pair<uint32_t, FunctionInfosList>(" + str(v) + ", FunctionInfosList()));" for v in api.versions] + [
+	"	apis.insert(::std::pair<uint32_t, FunctionInfosList>(" + v + ", FunctionInfosList()));" for v in functionNamesPerApiVersionDict] + [
 	""]
 
-	apiVersions = []
-	for index, v in enumerate(api.versions):
-		funcs = []
-		apiVersions.append("VK_VERSION_{0}_{1}".format(v.major, v.minor))
-		# iterate over all functions that are core in latest vulkan version
-		# note that first item in api.extension array are actually all definitions that are in vulkan.h.in before section with extensions
-		for fun in api.extensions[0].functions:
-			if fun.apiVersion in apiVersions:
-				funcs.append('	apis[' + str(v) + '].push_back(FunctionInfo("' + fun.name + '",\t' + functionOriginValues[fun.getType()] + '));')
-		lines = lines + [line for line in indentLines(funcs)] + [""]
+	apiVersions		= []
+	functionLines	= []
+	for apiVersion in functionNamesPerApiVersionDict:
+		# iterate over names of functions added with api
+		for functionName in functionNamesPerApiVersionDict[apiVersion]:
+			# search for data of this function in all functions list
+			functionData = None
+			for f in api.functions:
+				if functionName == f.name or functionName in f.aliasList:
+					functionData = f
+					break
+			if functionData == None:
+				if api.apiName == "vulkansc":
+					continue
+				# something went wrong, for "vulkan" functionData should always be found
+				assert(False)
+			# add line coresponding to this function
+			functionLines.append('\tapis[{0}].push_back(FunctionInfo("' + functionName + '",\t' + functionOriginValues[functionData.getType()] + '));')
+		# functions for every api version should also include all functions from previous versions
+		specializedLines = [line.format(apiVersion) for line in functionLines]
+		# indent all functions of specified api and add them to main list
+		lines = lines + [line for line in indentLines(specializedLines)] + [""]
 
-	lines = lines + ["}", ""] + removeVersionDefines(api.versions)
+	lines = lines + ["}"]
 	writeInlFile(filename, INL_HEADER, lines)
 
 def camelToSnake(name):
-    name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
-    return re.sub('([a-z0-9])([A-Z])', r'\1_\2', name).lower()
+	name = re.sub('([a-z])([23])D([A-Z])', r'\1_\2d\3', name)
+	name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+	return re.sub('([a-z0-9])([A-Z])', r'\1_\2', name).lower()
 
 def writeDeviceFeatures2(api, filename):
-	def structInAPI(name):
+
+	def structInAPI(compositeObject):
 		for c in api.compositeTypes:
-			if c.name == name:
+			if c.name == compositeObject.name:
 				return True
 		return False
 
-	# list of structures that should be tested with getPhysicalDeviceFeatures2
-	# this is not posible to determine from vulkan_core.h, if new feature structures
-	# are added they should be manualy added to this list
-	testedStructures = [
-		'VkPhysicalDevice4444FormatsFeaturesEXT',
-		'VkPhysicalDevice8BitStorageFeatures',
-		'VkPhysicalDevice16BitStorageFeatures',
-		'VkPhysicalDeviceAccelerationStructureFeaturesKHR',
-		'VkPhysicalDeviceASTCDecodeFeaturesEXT',
-		'VkPhysicalDeviceBlendOperationAdvancedFeaturesEXT',
-		'VkPhysicalDeviceBufferDeviceAddressFeaturesEXT',
-		'VkPhysicalDeviceBufferDeviceAddressFeatures',
-		'VkPhysicalDeviceConditionalRenderingFeaturesEXT',
-		'VkPhysicalDeviceCustomBorderColorFeaturesEXT',
-		'VkPhysicalDeviceColorWriteEnableFeaturesEXT',
-		'VkPhysicalDeviceDescriptorIndexingFeatures',
-		'VkPhysicalDeviceDepthClipEnableFeaturesEXT',
-		'VkPhysicalDeviceDynamicRenderingFeatures',
-		'VkPhysicalDeviceExtendedDynamicStateFeaturesEXT',
-		'VkPhysicalDeviceExtendedDynamicState2FeaturesEXT',
-		'VkPhysicalDeviceFragmentDensityMapFeaturesEXT',
-		'VkPhysicalDeviceFragmentDensityMap2FeaturesEXT',
-		'VkPhysicalDeviceFragmentShadingRateFeaturesKHR',
-		'VkPhysicalDeviceGlobalPriorityQueryFeaturesKHR',
-		'VkPhysicalDeviceInlineUniformBlockFeatures',
-		'VkPhysicalDeviceIndexTypeUint8FeaturesEXT',
-		'VkPhysicalDeviceImagelessFramebufferFeatures',
-		'VkPhysicalDeviceImageRobustnessFeatures',
-		'VkPhysicalDeviceHostQueryResetFeatures',
-		'VkPhysicalDeviceLineRasterizationFeaturesEXT',
-		'VkPhysicalDeviceMaintenance4Features',
-		'VkPhysicalDeviceMultiviewFeatures',
-		'VkPhysicalDeviceMultiDrawFeaturesEXT',
-		'VkPhysicalDeviceMemoryPriorityFeaturesEXT',
-		'VkPhysicalDeviceDeviceMemoryReportFeaturesEXT',
-		'VkPhysicalDevicePerformanceQueryFeaturesKHR',
-		'VkPhysicalDevicePipelineCreationCacheControlFeatures',
-		'VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR',
-		'VkPhysicalDevicePresentIdFeaturesKHR',
-		'VkPhysicalDevicePresentWaitFeaturesKHR',
-		'VkPhysicalDeviceProtectedMemoryFeatures',
-		'VkPhysicalDeviceProvokingVertexFeaturesEXT',
-		'VkPhysicalDevicePrimitiveTopologyListRestartFeaturesEXT',
-		'VkPhysicalDevicePrivateDataFeatures',
-		'VkPhysicalDeviceRayTracingPipelineFeaturesKHR',
-		'VkPhysicalDeviceRayQueryFeaturesKHR',
-		'VkPhysicalDeviceRobustness2FeaturesEXT',
-		'VkPhysicalDeviceSamplerYcbcrConversionFeatures',
-		'VkPhysicalDeviceScalarBlockLayoutFeatures',
-		'VkPhysicalDeviceSeparateDepthStencilLayoutsFeatures',
-		'VkPhysicalDeviceShaderAtomicInt64Features',
-		'VkPhysicalDeviceShaderAtomicFloatFeaturesEXT',
-		'VkPhysicalDeviceShaderAtomicFloat2FeaturesEXT',
-		'VkPhysicalDeviceShaderFloat16Int8Features',
-		'VkPhysicalDeviceShaderClockFeaturesKHR',
-		'VkPhysicalDeviceShaderDemoteToHelperInvocationFeatures',
-		'VkPhysicalDeviceShaderDrawParametersFeatures',
-		'VkPhysicalDeviceShaderIntegerDotProductFeatures',
-		'VkPhysicalDeviceShaderSubgroupExtendedTypesFeatures',
-		'VkPhysicalDeviceShaderTerminateInvocationFeatures',
-		'VkPhysicalDeviceSubgroupSizeControlFeatures',
-		'VkPhysicalDeviceSynchronization2Features',
-		'VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT',
-		'VkPhysicalDeviceTexelBufferAlignmentFeaturesEXT',
-		'VkPhysicalDeviceTextureCompressionASTCHDRFeatures',
-		'VkPhysicalDeviceTimelineSemaphoreFeatures',
-		'VkPhysicalDeviceTransformFeedbackFeaturesEXT',
-		'VkPhysicalDeviceUniformBufferStandardLayoutFeatures',
-		'VkPhysicalDeviceWorkgroupMemoryExplicitLayoutFeaturesKHR',
-		'VkPhysicalDeviceVariablePointersFeatures',
-		'VkPhysicalDeviceVertexAttributeDivisorFeaturesEXT',
-		'VkPhysicalDeviceVertexInputDynamicStateFeaturesEXT',
-		'VkPhysicalDeviceVulkanMemoryModelFeaturesKHR',
-		'VkPhysicalDeviceYcbcrImageArraysFeaturesEXT',
-		'VkPhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT',
-		'VkPhysicalDeviceZeroInitializeWorkgroupMemoryFeatures',
-	]
-
 	# helper class used to encapsulate all data needed during generation
 	class StructureDetail:
-		def __init__ (self, name):
-			nameResult			= re.search('(.*)Features(.*)', name[len('VkPhysicalDevice'):])
-			nameSplitUp			= ''
-			# generate structure type name from structure name
-			# note that sometimes digits are separated with '_':
-			# VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_2_FEATURES_EXT
-			# but mostly they are not:
-			# VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES
-			specialCaseDict = {
-				'FragmentDensityMap2'			: ['FRAGMENT', 'DENSITY', 'MAP', '2'],
-				'Ycbcr2Plane444Formats'			: ['YCBCR', '2', 'PLANE', '444', 'FORMATS'],
-				'ASTCDecode'					: ['ASTC', 'DECODE'],
-				'4444Formats'					: ['4444', 'FORMATS'],
-				'TextureCompressionASTCHDR'		: ['TEXTURE', 'COMPRESSION', 'ASTC', 'HDR'],
-				'Synchronization2'				: ['SYNCHRONIZATION', '2'],
-				'ShaderAtomicFloat2'			: ['SHADER', 'ATOMIC', 'FLOAT', '2'],
-				'Robustness2'					: ['ROBUSTNESS', '2'],
-				'Maintenance4'					: ['MAINTENANCE', '4'],
-				'ExtendedDynamicState2'			: ['EXTENDED', 'DYNAMIC', 'STATE', '2'],
-			}
-			nameSplitUp = specialCaseDict.get(nameResult.group(1))
-			if nameSplitUp == None:
-				nameSplit		= re.findall(r'[1-9A-Z]+(?:[a-z1-9]+|[A-Z]*(?=[A-Z]|$))', nameResult.group(1))
-				nameSplitUp		= map(str.upper, nameSplit)
-			nameSplitUp = list(nameSplitUp) + ['FEATURES']
-			# check if there is extension suffix
-			if (len(nameResult.group(2)) != 0):
-				nameSplitUp.append(nameResult.group(2))
-			self.name			= name
-			self.sType			= 'VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_' + '_'.join(nameSplitUp)
-			self.instanceName	= 'd' + name[11:]
-			self.flagName		= 'is' + name[16:]
+		def __init__ (self, compositeObject):
+			self.nameList		= [compositeObject.name] + compositeObject.aliasList
+			self.sType			= compositeObject.members[0].values
+			self.instanceName	= 'd' + compositeObject.name[11:]
+			self.flagName		= 'is' + compositeObject.name[16:]
 			self.extension		= None
 			self.api			= None
 			self.major			= None
 			self.minor			= None
-			self.members		= []
+			structureMembers	= compositeObject.members[2:]
+			self.members		= [m.name for m in structureMembers]
+
 	# helper extension class used in algorith below
 	class StructureFoundContinueToNextOne(Exception):
 		pass
-	existingStructures = list(filter(structInAPI, testedStructures)) # remove features not found in API ( important for Vulkan SC )
-	testedStructureDetail = [StructureDetail(struct) for struct in existingStructures]
-	# iterate over all searched structures and find extensions that enable them
+
+	# find structures that extend VkPhysicalDeviceFeatures2
+	structures = [c for c in api.compositeTypes if c.structextends is not None and 'VkPhysicalDeviceFeatures2' in c.structextends]
+	# remove structures that were added by extensions other than KHR and EXT
+	testedStructures = []
+	for s in structures:
+		if all([postfix not in s.name for postfix in EXTENSION_POSTFIXES_VENDOR]):
+			testedStructures.append(s)
+
+	existingStructures		= list(filter(structInAPI, testedStructures)) # remove features not found in API ( important for Vulkan SC )
+	testedStructureDetail	= [StructureDetail(struct) for struct in existingStructures]
+	# iterate over all searched structures and find extensions that enabled them
 	for structureDetail in testedStructureDetail:
 		try:
 			# iterate over all extensions
-			for extension in api.extensions[1:]:
-				# check composite types and typedefs in case extension is part of core
-				for structureList in [extension.compositeTypes, extension.typedefs]:
-					# iterate over all structures added by extension
-					for extensionStructure in structureList:
-						# compare checked structure name to name of structure from extension
-						if structureDetail.name == extensionStructure.name:
+			for extension in api.extensions:
+				for requirement in extension.requirementsList:
+					for extensionStructure in requirement.newTypes:
+						if extensionStructure.name in structureDetail.nameList:
 							structureDetail.extension = extension.name
-							if extension.versionInCore is not None:
-								structureDetail.api   = extension.versionInCore[1]
-								structureDetail.major = extension.versionInCore[2]
-								structureDetail.minor = extension.versionInCore[3]
+							if extension.promotedto is not None and extension.partiallyPromoted is False:
+								# check if extension was promoted to vulkan version or other extension
+								if 'VK_VERSION' in extension.promotedto:
+									versionSplit = extension.promotedto.split('_')
+									structureDetail.api		= 0 if api.apiName == "vulkan" else 1
+									structureDetail.major	= versionSplit[-2]
+									structureDetail.minor	= versionSplit[-1]
+								else:
+									structureDetail.extension = extension.promotedto
 							raise StructureFoundContinueToNextOne
 		except StructureFoundContinueToNextOne:
 			continue
+	structureDetailToRemove = []
 	for structureDetail in testedStructureDetail:
-		for compositeType in api.compositeTypes:
-			if structureDetail.name != compositeType.name:
-				continue
-			structureMembers = compositeType.members[2:]
-			structureDetail.members = [m.name for m in structureMembers]
+		if structureDetail.major is not None:
+			continue
+		# if structure was not added with extension then check if
+		# it was added directly with one of vulkan versions
+		structureName = structureDetail.nameList[0]
+		for feature in api.features:
+			for requirement in feature.requirementsList:
+				if structureName in requirement.typeList:
+					if api.apiName == "vulkansc" and int(feature.number[-1]) > 2:
+						structureDetailToRemove.append(structureDetail)
+					else:
+						versionSplit = feature.name.split('_')
+						structureDetail.api		= 0 if api.apiName == "vulkan" else 1
+						structureDetail.major	= versionSplit[-2]
+						structureDetail.minor	= versionSplit[-1]
+					break
 			if structureDetail.major is not None:
 				break
-			# if structure was not added with extension then check if
-			# it was added directly with one of vulkan versions
-			apiVersion = compositeType.apiVersion
-			if apiVersion is None:
-				continue
-			structureDetail.api   = apiVersion.api
-			structureDetail.major = apiVersion.major
-			structureDetail.minor = apiVersion.minor
-			break
+	# remove structures that should not be tested for given api version
+	for sd in structureDetailToRemove:
+		testedStructureDetail.remove(sd)
 	# generate file content
 	structureDefinitions = []
 	featureEnabledFlags = []
@@ -2130,9 +2588,10 @@ def writeDeviceFeatures2(api, filename):
 	logStructures = []
 	verifyStructures = []
 	for index, structureDetail in enumerate(testedStructureDetail):
+		structureName = structureDetail.nameList[0]
 		# create two instances of each structure
 		nameSpacing = '\t'
-		structureDefinitions.append(structureDetail.name + nameSpacing + structureDetail.instanceName + '[count];')
+		structureDefinitions.append(structureName + nameSpacing + structureDetail.instanceName + '[count];')
 		# create flags that check if proper extension or vulkan version is available
 		condition	= ''
 		extension	= structureDetail.extension
@@ -2140,18 +2599,15 @@ def writeDeviceFeatures2(api, filename):
 		if extension is not None:
 			condition = ' checkExtension(properties, "' + extension + '")'
 		if major is not None:
-			if condition != '':
-				condition += ' || '
-			else:
-				condition += ' '
+			condition = ' ' if condition == '' else condition + ' || '
 			condition += 'context.contextSupports(vk::ApiVersion(' + str(structureDetail.api) + ', ' + str(major) + ', ' + str(structureDetail.minor) + ', 0))'
 		if condition == '':
-			condition = 'true'
+			condition = ' true'
 		condition += ';'
-		nameSpacing = '\t' * int((len(structureDetail.name) - 4) / 4)
+		nameSpacing = '\t' * int((len(structureName) - 4) / 4)
 		featureEnabledFlags.append('const bool' + nameSpacing + structureDetail.flagName + ' =' + condition)
 		# clear memory of each structure
-		clearStructures.append('\tdeMemset(&' + structureDetail.instanceName + '[ndx], 0xFF * ndx, sizeof(' + structureDetail.name + '));')
+		clearStructures.append('\tdeMemset(&' + structureDetail.instanceName + '[ndx], 0xFF * ndx, sizeof(' + structureName + '));')
 		# construct structure chain
 		nextInstanceName = 'DE_NULL';
 		if index < len(testedStructureDetail)-1:
@@ -2173,7 +2629,7 @@ def writeDeviceFeatures2(api, filename):
 			verifyStructure.append(prefix + structureDetail.instanceName + '[0].' + m + ' != ' + structureDetail.instanceName + '[1].' + m + postfix)
 		if len(structureDetail.members) == 0:
 			verifyStructure.append('\t\tfalse)')
-		verifyStructure.append('\t{\n\t\tTCU_FAIL("Mismatch between ' + structureDetail.name + '");\n\t}')
+		verifyStructure.append('\t{\n\t\tTCU_FAIL("Mismatch between ' + structureName + '");\n\t}')
 		verifyStructures.append(verifyStructure)
 
 	# construct file content
@@ -2210,149 +2666,178 @@ def writeDeviceFeatures2(api, filename):
 		stream.append('\treturn tcu::TestStatus::pass("Querying succeeded");')
 		stream.append("}\n")
 
-	# function to create tests
-	stream.append("""
-void addSeparateFeatureTests (tcu::TestCaseGroup* testGroup)
-{
+	allApiVersions = [f.number for f in api.features]
+	promotedTests = []
+	if api.apiName == "vulkan":
+		for feature in api.features:
+			major = feature.number[0]
+			minor = feature.number[-1]
+			promotedFeatures = []
+			if feature.name == 'VK_VERSION_1_0':
+				continue
+			for requirement in feature.requirementsList:
+				for type in requirement.typeList:
+					matchedStructType = re.search(f'VkPhysicalDevice(\w+)Features', type, re.IGNORECASE)
+					matchedCoreStructType = re.search(f'VkPhysicalDeviceVulkan(\d+)Features', type, re.IGNORECASE)
+					if matchedStructType and not matchedCoreStructType:
+						promotedFeatures.append(type)
+			if promotedFeatures:
+				testName = "createDeviceWithPromoted" + feature.number.replace('.', '') + "Structures"
+				promotedTests.append(testName)
+				stream.append("tcu::TestStatus " + testName + " (Context& context)")
+				stream.append("{")
+				stream.append(
+				'	if (!context.contextSupports(vk::ApiVersion(0, ' + major + ', ' + minor + ', 0)))\n'
+				'		TCU_THROW(NotSupportedError, "Vulkan ' + major + '.' + minor + ' is not supported");')
+				stream.append("""
+	const PlatformInterface&		platformInterface	= context.getPlatformInterface();
+	const CustomInstance			instance			(createCustomInstanceFromContext(context));
+	const InstanceDriver&			instanceDriver		(instance.getDriver());
+	const VkPhysicalDevice			physicalDevice		= chooseDevice(instanceDriver, instance, context.getTestContext().getCommandLine());
+	const deUint32					queueFamilyIndex	= 0;
+	const deUint32					queueCount			= 1;
+	const deUint32					queueIndex			= 0;
+	const float						queuePriority		= 1.0f;
+
+	const vector<VkQueueFamilyProperties> queueFamilyProperties = getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
+
+	const VkDeviceQueueCreateInfo	deviceQueueCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+		DE_NULL,
+		(VkDeviceQueueCreateFlags)0u,
+		queueFamilyIndex,						//queueFamilyIndex;
+		queueCount,								//queueCount;
+		&queuePriority,							//pQueuePriorities;
+	};
 """)
+				lastFeature = ''
+				usedFeatures = []
+				for feature in promotedFeatures:
+					for struct in testedStructureDetail:
+						if (struct.instanceName in usedFeatures):
+							continue
+						if feature in struct.nameList:
+							if lastFeature:
+								stream.append("\t" + feature + " " + struct.instanceName + " = initVulkanStructure(&" + lastFeature + ");")
+							else:
+								stream.append("\t" + feature + " " + struct.instanceName + " = initVulkanStructure();")
+							lastFeature = struct.instanceName
+							usedFeatures.append(struct.instanceName)
+							break
+				stream.append("\tVkPhysicalDeviceFeatures2 extFeatures = initVulkanStructure(&" + lastFeature + ");")
+				stream.append("""
+	instanceDriver.getPhysicalDeviceFeatures2 (physicalDevice, &extFeatures);
+
+	const VkDeviceCreateInfo		deviceCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,	//sType;
+		&extFeatures,							//pNext;
+		(VkDeviceCreateFlags)0u,
+		1,										//queueRecordCount;
+		&deviceQueueCreateInfo,					//pRequestedQueues;
+		0,										//layerCount;
+		DE_NULL,								//ppEnabledLayerNames;
+		0,										//extensionCount;
+		DE_NULL,								//ppEnabledExtensionNames;
+		DE_NULL,								//pEnabledFeatures;
+	};
+
+	const Unique<VkDevice>			device			(createCustomDevice(context.getTestContext().getCommandLine().isValidationEnabled(), platformInterface, instance, instanceDriver, physicalDevice, &deviceCreateInfo));
+	const DeviceDriver				deviceDriver	(platformInterface, instance, device.get(), context.getUsedApiVersion(), context.getTestContext().getCommandLine());
+	const VkQueue					queue			= getDeviceQueue(deviceDriver, *device, queueFamilyIndex, queueIndex);
+
+	VK_CHECK(deviceDriver.queueWaitIdle(queue));
+
+	return tcu::TestStatus::pass("Pass");
+}
+""")
+
+	# function to create tests
+	stream.append("void addSeparateFeatureTests (tcu::TestCaseGroup* testGroup)\n{")
 	for x in testedStructureDetail:
-		stream.append('\taddFunctionCase(testGroup, "' + camelToSnake(x.instanceName[len('device'):]) + '", "' + x.name + '", testPhysicalDeviceFeature' + x.instanceName[len('device'):] + ');')
+		stream.append('\taddFunctionCase(testGroup, "' + camelToSnake(x.instanceName[len('device'):]) + '", testPhysicalDeviceFeature' + x.instanceName[len('device'):] + ');')
+	for x in promotedTests:
+		stream.append('\taddFunctionCase(testGroup, "' + camelToSnake(x) + '", ' + x + ');')
 	stream.append('}\n')
 
 	# write out
 	writeInlFile(filename, INL_HEADER, stream)
 
-def generateDeviceFeaturesDefs(apiName, src):
-	# look for definitions
-	ptrnSType	= r'VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_(\w+)_FEATURES(\w*)\s*='
-	matches		= re.findall(ptrnSType, src, re.M)
-	matches		= sorted(matches, key=lambda m: m[0])
-	# hardcoded list of core extensions having features and missing from Vulkan SC
-	missingVulkanSCExt = \
-		'#define VK_KHR_16BIT_STORAGE_EXTENSION_NAME \"VK_KHR_16bit_storage\"\n' \
-		'#define VK_KHR_8BIT_STORAGE_EXTENSION_NAME \"VK_KHR_8bit_storage\"\n' \
-		'#define VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME \"VK_KHR_buffer_device_address\"\n' \
-		'#define VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME \"VK_EXT_descriptor_indexing\"\n' \
-		'#define VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME \"VK_EXT_host_query_reset\"\n' \
-		'#define VK_KHR_IMAGELESS_FRAMEBUFFER_EXTENSION_NAME \"VK_KHR_imageless_framebuffer\"\n' \
-		'#define VK_KHR_MULTIVIEW_EXTENSION_NAME   \"VK_KHR_multiview\"\n' \
-		'#define VK_KHR_SAMPLER_YCBCR_CONVERSION_EXTENSION_NAME \"VK_KHR_sampler_ycbcr_conversion\"\n' \
-		'#define VK_EXT_SCALAR_BLOCK_LAYOUT_EXTENSION_NAME \"VK_EXT_scalar_block_layout\"\n' \
-		'#define VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME \"VK_KHR_separate_depth_stencil_layouts\"\n' \
-		'#define VK_KHR_SHADER_ATOMIC_INT64_EXTENSION_NAME \"VK_KHR_shader_atomic_int64\"\n' \
-		'#define VK_KHR_SHADER_DRAW_PARAMETERS_EXTENSION_NAME \"VK_KHR_shader_draw_parameters\"\n' \
-		'#define VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME \"VK_KHR_shader_float16_int8\"\n' \
-		'#define VK_KHR_SHADER_SUBGROUP_EXTENDED_TYPES_EXTENSION_NAME \"VK_KHR_shader_subgroup_extended_types\"\n' \
-		'#define VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME \"VK_KHR_timeline_semaphore\"\n' \
-		'#define VK_KHR_UNIFORM_BUFFER_STANDARD_LAYOUT_EXTENSION_NAME \"VK_KHR_uniform_buffer_standard_layout\"\n' \
-		'#define VK_KHR_VARIABLE_POINTERS_EXTENSION_NAME \"VK_KHR_variable_pointers\"\n' \
-		'#define VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME \"VK_KHR_vulkan_memory_model\"\n'
-	# construct final list
-	defs = []
-	for sType, sSuffix in matches:
-		structName			= re.sub("[_0-9][a-z]", lambda match: match.group(0).upper(), sType.capitalize()).replace('_', '')
-		ptrnStructName		= r'\s*typedef\s+struct\s+(VkPhysicalDevice' + structName + 'Features' + sSuffix.replace('_', '') + ')'
-		matchStructName		= re.search(ptrnStructName, src, re.IGNORECASE)
-		if matchStructName:
-			# handle special cases
-			if sType == "EXCLUSIVE_SCISSOR":
-				sType = "SCISSOR_EXCLUSIVE"
-			elif sType == "ASTC_DECODE":
-				sType = "ASTC_DECODE_MODE"
-			elif sType == "MAINTENANCE_4":
-				sType = "MAINTENANCE4"
-			elif sType == "YCBCR_2_PLANE_444_FORMATS":
-				sType = "YCBCR_2PLANE_444_FORMATS"
-			elif sType in {'VULKAN_1_1', 'VULKAN_1_2', 'VULKAN_1_3'}:
-				continue
-			elif sType == 'RASTERIZATION_ORDER_ATTACHMENT_ACCESS':
-				# skip case that has const pNext pointer
-				continue
-			# skip cases that have const pNext pointer
-			if sType == 'RASTERIZATION_ORDER_ATTACHMENT_ACCESS':
-				continue
-			# skip cases that have const pNext pointer
-			if sType == 'RASTERIZATION_ORDER_ATTACHMENT_ACCESS':
-				continue
-			# end handling special cases
-			ptrnExtensionName	= r'^\s*#define\s+(\w+' + sSuffix + '_' + sType + '_EXTENSION_NAME).+$'
-			matchExtensionName	= re.search(ptrnExtensionName, src, re.M)
-			if matchExtensionName is None and apiName=='SC':
-				matchExtensionName	= re.search(ptrnExtensionName, missingVulkanSCExt, re.M)
-			ptrnSpecVersion		= r'^\s*#define\s+(\w+' + sSuffix + '_' + sType + '_SPEC_VERSION).+$'
-			matchSpecVersion	= re.search(ptrnSpecVersion, src, re.M)
-			defs.append( (sType, '', sSuffix, matchStructName.group(1), \
-							matchExtensionName.group(0)	if matchExtensionName	else None,
-							matchExtensionName.group(1)	if matchExtensionName	else None,
-							matchSpecVersion.group(1)	if matchSpecVersion		else '0') )
-	return defs
-
-def generateDevicePropertiesDefs(apiName, src):
-	# look for definitions
-	ptrnSType	= r'VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_(\w+)_PROPERTIES(\w*)\s*='
-	matches		= re.findall(ptrnSType, src, re.M)
-	matches		= sorted(matches, key=lambda m: m[0])
-	# hardcoded list of core extensions having properties and missing from Vulkan SC
-	missingVulkanSCExt = \
-		'#define VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME \"VK_KHR_depth_stencil_resolve\"\n' \
-		'#define VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME \"VK_EXT_descriptor_indexing\"\n' \
-		'#define VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME \"VK_KHR_driver_properties\"\n' \
-		'#define VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME \"VK_KHR_shader_float_controls\"\n' \
-		'#define VK_KHR_MAINTENANCE3_EXTENSION_NAME \"VK_KHR_maintenance3\"\n' \
-		'#define VK_KHR_MULTIVIEW_EXTENSION_NAME   \"VK_KHR_multiview\"\n' \
-		'#define VK_EXT_SAMPLER_FILTER_MINMAX_EXTENSION_NAME \"VK_EXT_sampler_filter_minmax\"\n' \
-		'#define VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME \"VK_KHR_timeline_semaphore\"\n'
-	# construct final list
-	defs = []
-	for sType, sSuffix in matches:
-		# handle special cases
-		if sType in {'VULKAN_1_1', 'VULKAN_1_2', 'VULKAN_1_3', 'VULKAN_SC_1_0', 'GROUP', 'MEMORY_BUDGET', 'MEMORY', 'TOOL'}:
+def generateDeviceFeaturesOrPropertiesDefs(api, FeaturesOrProperties):
+	assert(FeaturesOrProperties in ['Features', 'Properties'])
+	defs								= []
+	foundStructureEnums					= []
+	structureEnumPattern				= f'VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_(\w+)_{FeaturesOrProperties.upper()}(\w+)'
+	structureEnumPatternNotExtension	= structureEnumPattern[:-5] + '$'
+	structureTypePattern				= f'VkPhysicalDevice(\w+){FeaturesOrProperties}(\w+)'
+	structureTypePatternNotExtension	= structureTypePattern[:-5] + '$'
+	structureTypeToSkipPattern			= f'VkPhysicalDeviceVulkan\d\d{FeaturesOrProperties}'
+	structureExtendsPattern				= f'VkPhysicalDevice{FeaturesOrProperties}2'
+	# iterate over all extensions to find extension that adds enum value matching pattern;
+	# this will always be in first requirement section
+	for ext in api.extensions:
+		# skip extensions that were promoted to other extensions (not vk version)
+		if ext.promotedto is not None and "VK_VERSION" not in ext.promotedto:
 			continue
-		# there are cases like VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_2_AMD
-		# where 2 is after PROPERTIES - to handle this we need to split suffix to two parts
-		sVerSuffix = ''
-		sExtSuffix = sSuffix
-		suffixStart = sSuffix.rfind('_')
-		if suffixStart > 0:
-			sVerSuffix = sSuffix[:suffixStart]
-			sExtSuffix = sSuffix[suffixStart:]
-		# handle special case
-		if sType == "ID":
-			structName	= sType
-		else:
-			structName	= re.sub("[_0-9][a-z]", lambda match: match.group(0).upper(), sType.capitalize()).replace('_', '')
-		ptrnStructName		= r'\s*typedef\s+struct\s+(VkPhysicalDevice' + structName + 'Properties' + sSuffix.replace('_', '') + ')'
-		matchStructName		= re.search(ptrnStructName, src, re.M)
-		if matchStructName:
-			extType = sType
-			if extType == "DISCARD_RECTANGLE":
-				extType = "DISCARD_RECTANGLES"
-			elif extType == "DRIVER":
-				extType = "DRIVER_PROPERTIES"
-			elif extType == "POINT_CLIPPING":
-				extType = "MAINTENANCE_2"
-			elif extType == "SHADER_CORE":
-				extType = "SHADER_CORE_PROPERTIES"
-			elif extType == "DRM":
-				extType = "PHYSICAL_DEVICE_DRM"
-			if apiName == 'SC':
-				if extType == "MAINTENANCE_3":
-					extType = "MAINTENANCE3"
-				elif extType == "MAINTENANCE_4":
-					extType = "MAINTENANCE4"
-				elif extType == "POINT_CLIPPING":
-					extType = "MAINTENANCE2"
-			# end handling special cases
-			ptrnExtensionName	= r'^\s*#define\s+(\w+' + sExtSuffix + '_' + extType + sVerSuffix +'[_0-9]*_EXTENSION_NAME).+$'
-			matchExtensionName	= re.search(ptrnExtensionName, src, re.M)
-			if matchExtensionName is None and apiName=='SC':
-				matchExtensionName	= re.search(ptrnExtensionName, missingVulkanSCExt, re.M)
-			ptrnSpecVersion		= r'^\s*#define\s+(\w+' + sExtSuffix + '_' + extType + sVerSuffix + '[_0-9]*_SPEC_VERSION).+$'
-			matchSpecVersion	= re.search(ptrnSpecVersion, src, re.M)
-			defs.append( (sType, sVerSuffix, sExtSuffix, matchStructName.group(1), \
-							matchExtensionName.group(0)	if matchExtensionName	else None,
-							matchExtensionName.group(1)	if matchExtensionName	else None,
-							matchSpecVersion.group	(1)	if matchSpecVersion		else '0') )
+		allExtendedEnums = ext.requirementsList[0].extendedEnums
+		for extendedEnum in allExtendedEnums:
+			matchedStructEnum = re.search(structureEnumPattern, extendedEnum.name, re.IGNORECASE)
+			if matchedStructEnum:
+				# find feature/property structure type name
+				structureTypeName = ""
+				for stRequirement in ext.requirementsList[0].newTypes:
+					stName = stRequirement.name
+					matchedStructType = re.search(structureTypePattern, stName, re.IGNORECASE)
+					if matchedStructType:
+						structureTypeName = stName
+						break
+				# iterate over all composite types to check if structureTypeName is not alias
+				# this handles case where extension was promoted and with it feature/property structure
+				structureType = None
+				for ct in api.compositeTypes:
+					if structureTypeName == ct.name:
+						structureType = ct
+						break
+					elif structureTypeName in ct.aliasList:
+						structureType = ct
+						structureTypeName = structureType.name
+						break
+				# use data in structextends to skip structures that should not be passed to vkGetPhysicalDeviceProperties(/Features)2 function
+				if structureType is None or structureType.structextends is None or structureExtendsPattern not in structureType.structextends:
+					continue
+				# meke sure that structure was not added earlier - this handles special
+				# cases like VkPhysicalDeviceIDPropertiesKHR added by 3 extensions
+				if len([d for d in defs if d[3] == structureTypeName]) > 0:
+					continue
+				# there are cases like VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_2_AMD
+				# where 2 is after PROPERTIES - to handle this we need to split suffix to two parts
+				sSuffix		= matchedStructEnum.group(2)
+				sVerSuffix	= ''
+				sExtSuffix	= sSuffix
+				suffixStart = sSuffix.rfind('_')
+				if suffixStart > 0:
+					sVerSuffix = sSuffix[:suffixStart]
+					sExtSuffix = sSuffix[suffixStart:]
+				foundStructureEnums.append(matchedStructEnum.group(1))
+				defs.append( (matchedStructEnum.group(1), sVerSuffix, sExtSuffix, structureTypeName,\
+							  ext.name, allExtendedEnums[1].name, allExtendedEnums[0].name) )
+				# accept single feature/property structure per extension - this also handles cases
+				# like VK_KHR_variable_pointers which specify feature structure and its alias
+				break
+
+	# iterate over all structures to find Feature/Property structures that were not added with extension
+	# but with vulkan version; to do that we need to skip extension part from pattern
+	for ct in api.compositeTypes:
+		matchedStructType = re.search(structureTypePatternNotExtension, ct.name, re.IGNORECASE)
+		if matchedStructType:
+			if ct.members[0].name != "sType":
+				continue
+			if ct.structextends is None or structureExtendsPattern not in ct.structextends:
+				continue
+			matchedStructEnum = re.search(structureEnumPatternNotExtension, ct.members[0].values, re.IGNORECASE)
+			if (matchedStructEnum.group(1) not in foundStructureEnums) and (re.match(structureTypeToSkipPattern, ct.name) == None):
+				defs.append( (matchedStructEnum.group(1), '', '', ct.name, None, None, '0') )
 	return defs
 
 def writeDeviceFeatures(api, dfDefs, filename):
@@ -2379,8 +2864,6 @@ def writeDeviceFeatures(api, dfDefs, filename):
 			continue
 		# skip structures that were previously identified as blobs
 		if blobPattern.match(structureType.name):
-			continue
-		if structureType.isAlias:
 			continue
 		# skip sType and pNext and just grab third and next attributes
 		structureMembers = structureType.members[2:]
@@ -2415,31 +2898,17 @@ def writeDeviceFeatures(api, dfDefs, filename):
 	extensionDefines = []
 	makeFeatureDescDefinitions = []
 	featureStructWrappers = []
-	for idx, (sType, sVerSuffix, sExtSuffix, extStruct, extLine, extName, specVer) in enumerate(dfDefs):
-		extensionNameDefinition = extName
+	for idx, (sType, sVerSuffix, sExtSuffix, extStruct, extName, extNameDef, specVersionDef) in enumerate(dfDefs):
+		extensionNameDefinition = extNameDef
 		if not extensionNameDefinition:
 			extensionNameDefinition = 'DECL{0}_{1}_EXTENSION_NAME'.format((sExtSuffix if sExtSuffix else ''), sType)
-		# construct defines with names
-		if extLine:
-			extensionDefines.append(extLine)
-		else:
-			extensionDefines.append('#define {0} "not_existent_feature"'.format(extensionNameDefinition))
-		# handle special cases
-		if sType == "SCISSOR_EXCLUSIVE":
-			sType = "EXCLUSIVE_SCISSOR"
-		elif sType == "ASTC_DECODE_MODE":
-			sType = "ASTC_DECODE"
-		elif sType == "MAINTENANCE4":
-			sType = "MAINTENANCE_4"
-		elif sType == "YCBCR_2PLANE_444_FORMATS":
-			sType = "YCBCR_2_PLANE_444_FORMATS"
-		# end handling special cases
+			extensionDefines.append(f'#define {extensionNameDefinition} "core_feature"')
 		# construct makeFeatureDesc template function definitions
 		sTypeName = "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_{0}_FEATURES{1}".format(sType, sVerSuffix + sExtSuffix)
 		makeFeatureDescDefinitions.append("template<> FeatureDesc makeFeatureDesc<{0}>(void) " \
-			"{{ return FeatureDesc{{{1}, {2}, {3}, {4}}}; }}".format(extStruct, sTypeName, extensionNameDefinition, specVer, len(dfDefs)-idx))
+			"{{ return FeatureDesc{{{1}, {2}, {3}, {4}}}; }}".format(extStruct, sTypeName, extensionNameDefinition, specVersionDef, len(dfDefs)-idx))
 		# construct CreateFeatureStruct wrapper block
-		featureStructWrappers.append("\t{{ createFeatureStructWrapper<{0}>, {1}, {2} }},".format(extStruct, extensionNameDefinition, specVer))
+		featureStructWrappers.append("\t{{ createFeatureStructWrapper<{0}>, {1}, {2} }},".format(extStruct, extensionNameDefinition, specVersionDef))
 	# construct function that will check for which vk version structure sType is part of blob
 	blobChecker = "deUint32 getBlobFeaturesVersion (VkStructureType sType)\n{\n" \
 				  "\tconst std::map<VkStructureType, deUint32> sTypeBlobMap\n" \
@@ -2452,20 +2921,17 @@ def writeDeviceFeatures(api, dfDefs, filename):
 		structuresList = sorted(structuresList, key=lambda s: s.name)
 		for structType in structuresList:
 			# find definition of this structure in dfDefs
-			structName = structType.name
-			# handle special cases
-			if structName == 'VkPhysicalDeviceShaderDrawParameterFeatures':
-				structName = 'VkPhysicalDeviceShaderDrawParametersFeatures'
-			# end handling special cases
-			structDef = [s for s in dfDefs if s[3] == structName][0]
+			structDef = None
+			allNamesToCheck = [structType.name]
+			if len(structType.aliasList) > 0:
+				allNamesToCheck.extend(structType.aliasList)
+			for structName in allNamesToCheck:
+				structDefList = [s for s in dfDefs if s[3] == structName]
+				if len(structDefList) > 0:
+					structDef = structDefList[0]
+					break
 			sType = structDef[0]
 			sSuffix = structDef[1] + structDef[2]
-			# handle special cases
-			if sType == "SCISSOR_EXCLUSIVE":
-				sType = "EXCLUSIVE_SCISSOR"
-			elif sType == "MAINTENANCE4":
-				sType = "MAINTENANCE_4"
-			# end handling special cases
 			sTypeName = "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_{0}_FEATURES{1}".format(sType, sSuffix)
 			tabs = "\t" * int((88 - len(sTypeName)) / 4)
 			blobChecker += "\t\t{{ {0},{1}VK_API_VERSION_{2}_{3} }},\n".format(sTypeName, tabs, blobName[0], blobName[1])
@@ -2494,7 +2960,7 @@ def writeDeviceFeatures(api, dfDefs, filename):
 	stream.append('} // vk\n')
 	writeInlFile(filename, INL_HEADER, stream)
 
-def writeDeviceFeatureTest(apiName, api, filename):
+def writeDeviceFeatureTest(api, filename):
 
 	coreFeaturesPattern = re.compile("^VkPhysicalDeviceVulkan([1-9][0-9])Features[0-9]*$")
 	featureItems = []
@@ -2504,9 +2970,6 @@ def writeDeviceFeatureTest(apiName, api, filename):
 	for structureType in api.compositeTypes:
 		# skip structures that are not feature structures
 		if not allFeaturesPattern.match(structureType.name):
-			continue
-		# skip alias structures
-		if structureType.isAlias:
 			continue
 		# skip sType and pNext and just grab third and next attributes
 		structureMembers = structureType.members[2:]
@@ -2530,21 +2993,16 @@ tcu::TestStatus createDeviceWithUnsupportedFeaturesTest{4} (Context& context)
 	const DeviceFeatures					deviceFeaturesAll		(context.getInstanceInterface(), context.getUsedApiVersion(), physicalDevice, context.getInstanceExtensions(), context.getDeviceExtensions(), DE_TRUE);
 	const VkPhysicalDeviceFeatures2			deviceFeatures2			= deviceFeaturesAll.getCoreFeatures2();
 	int										numErrors				= 0;
-	bool                                                                    isSubProcess                    = context.getTestContext().getCommandLine().isSubProcess();
+	const tcu::CommandLine&					commandLine				= context.getTestContext().getCommandLine();
+	bool									isSubProcess			= context.getTestContext().getCommandLine().isSubProcess();
 {6}
 
 	VkPhysicalDeviceFeatures emptyDeviceFeatures;
 	deMemset(&emptyDeviceFeatures, 0, sizeof(emptyDeviceFeatures));
 
 	// Only non-core extensions will be used when creating the device.
-	vector<const char*>	coreExtensions;
-	getCoreDeviceExtensions(context.getUsedApiVersion(), coreExtensions);
-	vector<string> nonCoreExtensions(removeExtensions(context.getDeviceExtensions(), coreExtensions));
-
-	vector<const char*> extensionNames;
-	extensionNames.reserve(nonCoreExtensions.size());
-	for (const string& extension : nonCoreExtensions)
-		extensionNames.push_back(extension.c_str());
+	const auto& extensionNames = context.getDeviceCreationExtensions();
+	DE_UNREF(extensionNames); // In some cases this is not used.
 
 	if (const void* featuresStruct = findStructureInChain(const_cast<const void*>(deviceFeatures2.pNext), getStructureType<{0}>()))
 	{{
@@ -2553,7 +3011,7 @@ tcu::TestStatus createDeviceWithUnsupportedFeaturesTest{4} (Context& context)
 {1}
 		}};
 		auto* supportedFeatures = reinterpret_cast<const {0}*>(featuresStruct);
-		checkFeatures(vkp, instance, instanceDriver, physicalDevice, {2}, features, supportedFeatures, queueFamilyIndex, queueCount, queuePriority, numErrors, resultCollector, {3}, emptyDeviceFeatures, {5});
+		checkFeatures(vkp, instance, instanceDriver, physicalDevice, {2}, features, supportedFeatures, queueFamilyIndex, queueCount, queuePriority, numErrors, resultCollector, {3}, emptyDeviceFeatures, {5}, context.getUsedApiVersion(), commandLine);
 	}}
 
 	if (numErrors > 0)
@@ -2562,8 +3020,8 @@ tcu::TestStatus createDeviceWithUnsupportedFeaturesTest{4} (Context& context)
 		return tcu::TestStatus(resultCollector.getResult(), resultCollector.getMessage());
 }}
 """
-		additionalParams = ( 'memReservationStatMax, isSubProcess' if apiName == 'SC' else 'isSubProcess' )
-		additionalDefs = ( '	VkDeviceObjectReservationCreateInfo memReservationStatMax = context.getResourceInterface()->getStatMax();' if apiName == 'SC' else '')
+		additionalParams = ( 'memReservationStatMax, isSubProcess' if api.apiName == 'vulkansc' else 'isSubProcess' )
+		additionalDefs = ( '	VkDeviceObjectReservationCreateInfo memReservationStatMax = context.getResourceInterface()->getStatMax();' if apiName == 'vulkansc' else '')
 		featureItems.append(testBlock.format(structureType.name, "\n".join(items), len(items), ("DE_NULL" if coreFeaturesPattern.match(structureType.name) else "&extensionNames"), structureType.name[len('VkPhysicalDevice'):], additionalParams, additionalDefs))
 
 		testFunctions.append("createDeviceWithUnsupportedFeaturesTest" + structureType.name[len('VkPhysicalDevice'):])
@@ -2575,7 +3033,7 @@ void addSeparateUnsupportedFeatureTests (tcu::TestCaseGroup* testGroup)
 {
 """)
 	for x in testFunctions:
-		stream.append('\taddFunctionCase(testGroup, "' + camelToSnake(x[len('createDeviceWithUnsupportedFeaturesTest'):]) + '", "' + x + '", ' + x + ');')
+		stream.append('\taddFunctionCase(testGroup, "' + camelToSnake(x[len('createDeviceWithUnsupportedFeaturesTest'):]) + '", ' + x + ');')
 	stream.append('}\n')
 
 	writeInlFile(filename, INL_HEADER, stream)
@@ -2605,8 +3063,6 @@ def writeDeviceProperties(api, dpDefs, filename):
 		# skip structures that were previously identified as blobs
 		if blobPattern.match(structureType.name):
 			continue
-		if structureType.isAlias:
-			continue
 		# skip sType and pNext and just grab third and next attributes
 		structureMembers = structureType.members[2:]
 		notPartOfBlob = True
@@ -2622,7 +3078,7 @@ def writeDeviceProperties(api, dpDefs, filename):
 				# add specialization for this property structure
 				memberCopying = ""
 				for member in structureMembers:
-					if not member.arraySize:
+					if len(member.arraySizeList) == 0:
 						# handle special case
 						if structureType.name == "VkPhysicalDeviceSubgroupProperties" and "subgroup" not in member.name :
 							blobMemberName = "subgroup" + member.name[0].capitalize() + member.name[1:]
@@ -2631,7 +3087,7 @@ def writeDeviceProperties(api, dpDefs, filename):
 						else:
 							memberCopying += "\tpropertyType.{0} = allPropertiesBlobs.vk{1}.{0};\n".format(member.name, blobName)
 					else:
-						memberCopying += "\tmemcpy(propertyType.{0}, allPropertiesBlobs.vk{1}.{0}, sizeof({2}) * {3});\n".format(member.name, blobName, member.type[0], member.arraySize[1:-1])
+						memberCopying += "\tmemcpy(propertyType.{0}, allPropertiesBlobs.vk{1}.{0}, sizeof({2}) * {3});\n".format(member.name, blobName, member.type, member.arraySizeList[0])
 				wholeFunction = \
 					"template<> void initPropertyFromBlob<{0}>({0}& propertyType, const AllPropertiesBlobs& allPropertiesBlobs)\n" \
 					"{{\n" \
@@ -2649,21 +3105,17 @@ def writeDeviceProperties(api, dpDefs, filename):
 	extensionDefines = []
 	makePropertyDescDefinitions = []
 	propertyStructWrappers = []
-	for idx, (sType, sVerSuffix, sExtSuffix, extStruct, extLine, extName, specVer) in enumerate(dpDefs):
-		extensionNameDefinition = extName
+	for idx, (sType, sVerSuffix, sExtSuffix, extStruct, extName, extNameDef, specVersionDef) in enumerate(dpDefs):
+		extensionNameDefinition = extNameDef
 		if not extensionNameDefinition:
 			extensionNameDefinition = 'DECL{0}_{1}_EXTENSION_NAME'.format((sExtSuffix if sExtSuffix else ''), sType)
-		# construct defines with names
-		if extLine:
-			extensionDefines.append(extLine)
-		else:
-			extensionDefines.append('#define {0} "core_property"'.format(extensionNameDefinition))
+			extensionDefines.append(f'#define {extensionNameDefinition} "core_property"')
 		# construct makePropertyDesc template function definitions
 		sTypeName = "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_{0}_PROPERTIES{1}".format(sType, sVerSuffix + sExtSuffix)
 		makePropertyDescDefinitions.append("template<> PropertyDesc makePropertyDesc<{0}>(void) " \
-			"{{ return PropertyDesc{{{1}, {2}, {3}, {4}}}; }}".format(extStruct, sTypeName, extensionNameDefinition, specVer, len(dpDefs)-idx))
+			"{{ return PropertyDesc{{{1}, {2}, {3}, {4}}}; }}".format(extStruct, sTypeName, extensionNameDefinition, specVersionDef, len(dpDefs)-idx))
 		# construct CreateProperty struct wrapper block
-		propertyStructWrappers.append("\t{{ createPropertyStructWrapper<{0}>, {1}, {2} }},".format(extStruct, extensionNameDefinition, specVer))
+		propertyStructWrappers.append("\t{{ createPropertyStructWrapper<{0}>, {1}, {2} }},".format(extStruct, extensionNameDefinition, specVersionDef))
 	# construct method that will check if structure sType is part of blob
 	blobChecker = "deUint32 getBlobPropertiesVersion (VkStructureType sType)\n{\n" \
 				  "\tconst std::map<VkStructureType, deUint32> sTypeBlobMap\n" \
@@ -2677,11 +3129,20 @@ def writeDeviceProperties(api, dpDefs, filename):
 		for structType in structuresList:
 			# find definition of this structure in dpDefs
 			structName = structType.name
-			structDef = [s for s in dpDefs if s[3] == structName][0]
+			structDef = None
+			foundDefs = [s for s in dpDefs if s[3] == structName]
+			if len(foundDefs) > 0:
+				structDef = foundDefs[0]
+			else:
+				for alias in structType.aliasList:
+					foundDefs = [s for s in dpDefs if s[3] == alias]
+					if len(foundDefs) > 0:
+						structDef = foundDefs[0]
+						break
 			sType = structDef[0]
 			sSuffix = structDef[1] + structDef[2]
 			sTypeName = "VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_{0}_PROPERTIES{1}".format(sType, sSuffix)
-			tabs = "\t" * int((76 - len(sTypeName)) / 4)
+			tabs = "\t" * int((80 - len(sTypeName)) / 4)
 			blobChecker += "\t\t{{ {0},{1}VK_API_VERSION_{2}_{3} }},\n".format(sTypeName, tabs, blobName[0], blobName[1])
 	blobChecker += "\t};\n\n" \
 				   "\tauto it = sTypeBlobMap.find(sType);\n" \
@@ -2708,10 +3169,54 @@ def writeDeviceProperties(api, dpDefs, filename):
 	stream.append('} // vk\n')
 	writeInlFile(filename, INL_HEADER, stream)
 
+UNSUFFIXED_STRUCTURES = [
+	"CornerSampledImage",
+	"ShaderSMBuiltins",
+	"ShadingRateImage",
+	"RayTracing",
+	"RepresentativeFragmentTest",
+	"ComputeShaderDerivatives",
+	"MeshShader",
+	"ShaderImageFootprint",
+	"ExclusiveScissor",
+	"DedicatedAllocationImageAliasing",
+	"CoverageReductionMode",
+	"DeviceGeneratedCommands",
+	"InheritedViewportScissor",
+	"PresentBarrier",
+	"DiagnosticsConfig",
+	"FragmentShadingRateEnums",
+	"RayTracingMotionBlur",
+	"ExternalMemoryRDMA",
+	"CopyMemoryIndirect",
+	"MemoryDecompression",
+	"LinearColorAttachment",
+	"OpticalFlow",
+	"RayTracingInvocationReorder",
+	"DisplacementMicromap"]
+
+def deviceFeaturesOrPropertiesGetter(name):
+	result = name[16:] # Remove VkPhysicalDevice prefix
+	if result[-3:] == "KHR":
+		result = result[0:-3]
+	elif result[-2:] == "NV":
+		suffix = result[-2:]
+		result = result[0:-2]
+		if result[-8:] == "Features":
+			infix = result[-8:]
+			result = result[0:-8]
+		elif result[-10:] == "Properties":
+			infix = result[-10:]
+			result = result[0:-10]
+		if (result in UNSUFFIXED_STRUCTURES):
+			suffix = ""
+		result = result + infix + suffix
+	return result
+
 def genericDeviceFeaturesWriter(dfDefs, pattern, filename):
 	stream = []
 	for _, _, _, extStruct, _, _, _ in dfDefs:
-		nameSubStr = extStruct.replace("VkPhysicalDevice", "").replace("KHR", "").replace("NV", "")
+		nameSubStr = deviceFeaturesOrPropertiesGetter(extStruct)
 		stream.append(pattern.format(extStruct, nameSubStr))
 	writeInlFile(filename, INL_HEADER, indentLines(stream))
 
@@ -2730,9 +3235,7 @@ def writeDeviceFeaturesContextDefs(dfDefs, filename):
 def genericDevicePropertiesWriter(dfDefs, pattern, filename):
 	stream = []
 	for _, _, _, extStruct, _, _, _ in dfDefs:
-		nameSubStr = extStruct.replace("VkPhysicalDevice", "").replace("KHR", "").replace("NV", "")
-		if extStruct == "VkPhysicalDeviceRayTracingPropertiesNV":
-			nameSubStr += "NV"
+		nameSubStr = deviceFeaturesOrPropertiesGetter(extStruct)
 		stream.append(pattern.format(extStruct, nameSubStr))
 	writeInlFile(filename, INL_HEADER, indentLines(stream))
 
@@ -2754,48 +3257,90 @@ def writeMandatoryFeatures(api, filename):
 		for c in api.compositeTypes:
 			if c.name == name:
 				return True
+			for alias in c.aliasList:
+				if alias == name:
+					return True
 		return False
 	stream = []
 
 	dictStructs = {}
 	dictData = []
+	extData = []
+	usedFeatureStructs = {}
 	for _, data in api.additionalExtensionData:
-		if 'mandatory_features' not in data.keys():
-			continue
-		# sort to have same results for py2 and py3
-		listStructFeatures = sorted(data['mandatory_features'].items(), key=lambda tup: tup[0])
-		for structure, featuresList in listStructFeatures:
-			for featureData in featuresList:
-				# allow for featureless VKSC only extensions
-				if not 'features' in featureData.keys() or 'requirements' not in featureData.keys():
-					continue
-				requirements = featureData['requirements']
+		if 'mandatory_features' in data.keys():
+			# sort to have same results for py2 and py3
+			listStructFeatures = sorted(data['mandatory_features'].items(), key=lambda tup: tup[0])
+			for structure, featuresList in listStructFeatures:
+				for featureData in featuresList:
+					# allow for featureless VKSC only extensions
+					if not 'features' in featureData.keys() or 'requirements' not in featureData.keys():
+						continue
+					requirements = featureData['requirements']
 
-				mandatory_variant = ''
-				try:
-					mandatory_variant = featureData['mandatory_variant']
-				except KeyError:
 					mandatory_variant = ''
+					try:
+						mandatory_variant = featureData['mandatory_variant']
+					except KeyError:
+						mandatory_variant = ''
 
-				dictData.append( [ structure, featureData['features'], requirements, mandatory_variant] )
+					dictData.append( [ structure, featureData['features'], requirements, mandatory_variant] )
 
-				if structure == 'VkPhysicalDeviceFeatures':
+					if structure == 'VkPhysicalDeviceFeatures':
+						continue
+
+					# if structure is not in dict construct name of variable and add is as a first item
+					if (structure not in dictStructs):
+						dictStructs[structure] = ([structure[2:3].lower() + structure[3:]], mandatory_variant)
+					# add first requirement if it is unique
+					if requirements and (requirements[0] not in dictStructs[structure][0]):
+						dictStructs[structure][0].append(requirements[0])
+
+					usedFeatureStructs[structure] = []
+
+					if requirements:
+						for req in requirements:
+							if '.' in req:
+								req = req.split('.')[0]
+								reqStruct = 'Vk' + req[0].upper() + req[1:]
+								usedFeatureStructs[reqStruct] = []
+
+		if 'mandatory_extensions' in data:
+			mandatoryExtensions = []
+			for mandatoryExt in data['mandatory_extensions']:
+				if 'extension' in mandatoryExt:
+					extName = mandatoryExt.pop('extension')
+					mandatoryExtensions.append((extName, mandatoryExt))
+
+			for extension, extensionData in mandatoryExtensions:
+				# requirements are actually mandatory.
+				if 'requirements' not in extensionData:
 					continue
-				# if structure is not in dict construct name of variable and add is as a first item
-				if (structure not in dictStructs):
-					dictStructs[structure] = ([structure[2:3].lower() + structure[3:]], mandatory_variant)
-				# add first requirement if it is unique
-				if requirements and (requirements[0] not in dictStructs[structure][0]):
-					dictStructs[structure][0].append(requirements[0])
 
+				requirements = extensionData['requirements']
+				mandatory_variant = '' if 'mandatory_variant' not in extensionData else extensionData['mandatory_variant']
+				extData.append((extension, requirements, mandatory_variant))
 
-	stream.extend(['bool checkMandatoryFeatures(const vkt::Context& context)\n{',
+				for req in requirements:
+					if '.' in req:
+						req = req.split('.')[0]
+						reqStruct = 'Vk' + req[0].upper() + req[1:]
+						usedFeatureStructs[reqStruct] = []
+
+	stream.extend(['bool canUseFeaturesStruct (const vector<VkExtensionProperties>& deviceExtensions, uint32_t usedApiVersion, const char* extension)',
+				   '{',
+				   '\treturn (isExtensionStructSupported(deviceExtensions, RequiredExtension(extension))',
+				   '\t\t\t|| isCoreDeviceExtension(usedApiVersion, extension));',
+				   '}',
+				   '',
+				   'bool checkMandatoryFeatures(const vkt::Context& context)\n{',
 				   '\tif (!context.isInstanceFunctionalitySupported("VK_KHR_get_physical_device_properties2"))',
 				   '\t\tTCU_THROW(NotSupportedError, "Extension VK_KHR_get_physical_device_properties2 is not present");',
 				   '',
 				   '\tVkPhysicalDevice\t\t\t\t\tphysicalDevice\t\t= context.getPhysicalDevice();',
 				   '\tconst InstanceInterface&\t\t\tvki\t\t\t\t\t= context.getInstanceInterface();',
 				   '\tconst vector<VkExtensionProperties>\tdeviceExtensions\t= enumerateDeviceExtensionProperties(vki, physicalDevice, DE_NULL);',
+				   '\tconst uint32_t\t\t\t\t\t\tusedApiVersion\t\t= context.getUsedApiVersion();',
 				   '',
 				   '\ttcu::TestLog& log = context.getTestContext().getLog();',
 				   '\tvk::VkPhysicalDeviceFeatures2 coreFeatures;',
@@ -2804,53 +3349,86 @@ def writeMandatoryFeatures(api, filename):
 				   '\tvoid** nextPtr = &coreFeatures.pNext;',
 				   ''])
 
-	listStruct = sorted(dictStructs.items(), key=lambda tup: tup[0]) # sort to have same results for py2 and py3
-	apiStruct	= list( filter(lambda x : structInAPI(x[0]), listStruct)) # remove items not defined in current A
+	# Find the extensions that added the required feature structs.
+	class StructFoundContinue(Exception):
+		pass
 
-	for k, v in apiStruct:
+	for usedStruct in usedFeatureStructs:
+		for compType in api.compositeTypes:
+			nameList = [compType.name] + compType.aliasList
+			if usedStruct in nameList:
+				# Found the official name list for the struct.
+				for extension in api.extensions:
+					try:
+						for requirement in extension.requirementsList:
+							for extensionStructure in requirement.newTypes:
+								if extensionStructure.name in nameList:
+									# Found extension for the struct.
+									usedFeatureStructs[usedStruct].append(extension.name)
+									raise StructFoundContinue
+					except StructFoundContinue:
+						pass
+
+	structList = sorted(usedFeatureStructs.items(), key=lambda tup: tup[0]) # sort to have same results for py2 and py3
+	apiStructs = list( filter(lambda x : structInAPI(x[0]), structList)) # remove items not defined in current API
+	varVariants = {} # Some variables are going to be declared only for specific variants.
+
+	for structName, extensions in apiStructs:
+		# The variable name will be the structure name without the Vk prefix and starting in lowercase.
+		newVar = structName[2].lower() + structName[3:]
+
 		metaCondition = ''
-		if v[1] != '':
-			metaCondition = metaCondition + ' || defined(CTS_USES_' + v[1][0].upper() + ')'
-			stream.extend(['#if ' + metaCondition[4:]])
-		if (v[0][1].startswith("ApiVersion")):
-			cond = '\tif (context.contextSupports(vk::' + v[0][1] + '))'
-		else:
-			cond = '\tif (vk::isDeviceExtensionSupported(context.getUsedApiVersion(), context.getDeviceExtensions(), "' + v[0][1] + '"))'
-		stream.extend(['\tvk::' + k + ' ' + v[0][0]+ ';',
-					'\tdeMemset(&' + v[0][0] + ', 0, sizeof(' + v[0][0] + '));',
+		if structName in dictStructs:
+			mandatoryVariantList = dictStructs[structName][1]
+			if len(mandatoryVariantList) > 0:
+				mandatoryVariant = mandatoryVariantList[0]
+				metaCondition = 'defined(CTS_USES_' + mandatoryVariant.upper() + ')'
+				stream.append('#if ' + metaCondition)
+				varVariants[newVar] = mandatoryVariant
+
+		stream.extend(['\tvk::' + structName + ' ' + newVar + ';',
+					'\tdeMemset(&' + newVar + ', 0, sizeof(' + newVar + '));',
 					''])
-		reqs = v[0][1:]
-		if len(reqs) > 0 :
+
+		if len(extensions) > 0:
+			canUseCond = '\tif ('
+			for (i, extName) in enumerate(extensions):
+				canUseCond += ' ' if i == 0 else ' || '
+				canUseCond += 'canUseFeaturesStruct(deviceExtensions, usedApiVersion, "' + extName + '")'
+			canUseCond += ' )'
+			stream.append(canUseCond)
+		elif api.apiName == "vulkan" and structName in dictStructs:
+			#reqs = v[0][1:]
+			reqs = dictStructs[structName][0][1:]
 			cond = 'if ( '
-			for i, req in enumerate(reqs) :
+			for i, req in enumerate(reqs):
+				if i > 0:
+					cond = cond + ' || '
 				if (req.startswith("ApiVersion")):
 					cond = cond + 'context.contextSupports(vk::' + req + ')'
-				else:
-					cond = cond + 'isExtensionSupported(deviceExtensions, RequiredExtension("' + req + '"))'
-				if i+1 < len(reqs) :
-					cond = cond + ' || '
 			cond = cond + ' )'
 			stream.append('\t' + cond)
+
 		stream.extend(['\t{',
-					   '\t\t' + v[0][0] + '.sType = getStructureType<' + k + '>();',
-					   '\t\t*nextPtr = &' + v[0][0] + ';',
-					   '\t\tnextPtr  = &' + v[0][0] + '.pNext;',
+					   '\t\t' + newVar + '.sType = getStructureType<' + structName + '>();',
+					   '\t\t*nextPtr = &' + newVar + ';',
+					   '\t\tnextPtr  = &' + newVar + '.pNext;',
 					   '\t}'])
-		if metaCondition != '':
-			stream.extend(['#endif // ' + metaCondition[4:],
-						  ''])
-		else:
-			stream.extend([''])
+
+		if len(metaCondition) > 0:
+			stream.append('#endif // ' + metaCondition)
+
+		stream.append('')
+
 	stream.extend(['\tcontext.getInstanceInterface().getPhysicalDeviceFeatures2(context.getPhysicalDevice(), &coreFeatures);',
 				   '\tbool result = true;',
 				   ''])
 
-
 	for v in dictData:
 		if not structInAPI(v[0]): # remove items not defined in current API ( important for Vulkan SC )
 			continue
-		structType = v[0];
-		structName = 'coreFeatures.features';
+		structType = v[0]
+		structName = 'coreFeatures.features'
 		metaCondition = ''
 		if len(v) == 4 and v[3] != '':
 			# for x in v[3].split('_'):
@@ -2866,14 +3444,19 @@ def writeMandatoryFeatures(api, filename):
 				elif '.' in req:
 					condition = condition + req
 				else:
-					condition = condition + 'isExtensionSupported(deviceExtensions, RequiredExtension("' + req + '"))'
+					condition = condition + 'isExtensionStructSupported(deviceExtensions, RequiredExtension("' + req + '"))'
 				if i+1 < len(v[2]) :
 					condition = condition + ' && '
 			condition = condition + ' )'
 			stream.append('\t' + condition)
 		stream.append('\t{')
 		# Don't need to support an AND case since that would just be another line in the .txt
+		reqMetaCondition = ''
 		if len(v[1]) == 1:
+			# If the req struct type has a mandatory variant we need to add an #ifdef block, unless we're already inside one.
+			if len(metaCondition) == 0 and structName in varVariants:
+				reqMetaCondition = 'defined(CTS_USES_' + varVariants[structName].upper() + ')'
+				stream.append('#if ' + reqMetaCondition)
 			stream.append('\t\tif ( ' + structName + '.' + v[1][0] + ' == VK_FALSE )')
 		else:
 			condition = 'if ( '
@@ -2887,19 +3470,53 @@ def writeMandatoryFeatures(api, filename):
 		stream.extend(['\t\t{',
 					   '\t\t\tlog << tcu::TestLog::Message << "Mandatory feature ' + featureSet + ' not supported" << tcu::TestLog::EndMessage;',
 					   '\t\t\tresult = false;',
-					   '\t\t}',
-					   '\t}'])
+					   '\t\t}'])
+		if reqMetaCondition != '':
+			stream.append('#endif // ' + reqMetaCondition)
+		stream.append('\t}')
 		if metaCondition != '':
 			stream.extend(['#endif // ' + metaCondition[4:],
 						  ''])
 		else:
 			stream.extend([''])
 
+	for extension, requirements, mandatory_variant in extData:
+		metaCondition = ''
+		if mandatory_variant != '':
+			metaCondition = metaCondition + ' || defined(CTS_USES_' + mandatory_variant[0].upper() + ')'
+			stream.extend(['#if ' + metaCondition[4:]])
+		if len(requirements) > 0 :
+			condition = 'if ( '
+			for i, req in enumerate(requirements) :
+				if (req.startswith("ApiVersion")):
+					condition = condition + 'context.contextSupports(vk::' + req + ')'
+				elif '.' in req:
+					condition = condition + req
+				else:
+					condition = condition + 'isExtensionStructSupported(deviceExtensions, RequiredExtension("' + req + '"))'
+				if i+1 < len(requirements) :
+					condition = condition + ' && '
+			condition = condition + ' )'
+			stream.append('\t' + condition)
+		stream.append('\t{')
+		stream.extend(['\t\tif (!(isExtensionStructSupported(deviceExtensions, RequiredExtension("' + extension + '")) || isCoreDeviceExtension(usedApiVersion, "' + extension + '")))',
+					   '\t\t{',
+					   '\t\t\tlog << tcu::TestLog::Message << "Mandatory extension ' + extension + ' not supported" << tcu::TestLog::EndMessage;',
+					   '\t\t\tresult = false;',
+					   '\t\t}',
+					   '\t}'])
+		if metaCondition != '':
+			stream.extend(['#endif // ' + metaCondition[4:],
+						  ''])
+		else:
+			stream.append('')
+
 	stream.append('\treturn result;')
 	stream.append('}\n')
+
 	writeInlFile(filename, INL_HEADER, stream)
 
-def writeExtensionList(apiName, api, filename, extensionType):
+def writeExtensionList(api, filename, extensionType):
 	extensionList = []
 	for extensionName, data in api.additionalExtensionData:
 		# make sure extension name starts with VK_KHR
@@ -2908,10 +3525,14 @@ def writeExtensionList(apiName, api, filename, extensionType):
 		# make sure that this extension was registered
 		if 'register_extension' not in data.keys():
 			continue
+		# skip extensions that are not supported in Vulkan SC
+		if api.apiName == 'vulkansc':
+			if any(ext.name == extensionName for ext in api.notSupportedExtensions):
+				continue
 		# make sure extension is intended for the vulkan variant
 		is_sc_only = False
 
-		if apiName != 'SC':
+		if api.apiName != 'vulkansc':
 			if 'mandatory_features' in data.keys():
 				for structure, listStruct in data['mandatory_features'].items():
 					for featureData in listStruct:
@@ -2938,6 +3559,368 @@ def writeExtensionList(apiName, api, filename, extensionType):
 	stream.append('};\n')
 	writeInlFile(filename, INL_HEADER, stream)
 
+def transformDependsToCondition(depends, api, checkVersionString, checkExtensionString):
+	depList = re.split(r'(\W+)', depends)
+	for idx, depPart in enumerate(depList):
+		if ',' in depPart:
+			depList[idx] = depList[idx].replace(',', ' || ')
+		elif '+' in depPart:
+			depList[idx] = depList[idx].replace('+', ' && ')
+		elif 'VK_' in depPart:
+			if 'VK_VERSION' in depPart:
+				if idx > 0 and ' || ' in depList[idx-1]:
+					# some vk.xml entries include "promoted to" version preceded by logical OR operator in the extension "depends" attribute
+					# script don't rely on this optional information and will find "promoted to" versions for all dependencies of all extensions in the below code
+					# accordingly the one from vk.xml is ignored to avoid redundant isCompatibile() checks
+					depList[idx-1] = depList[idx-1].replace(' || ', '')
+					depList[idx] = ''
+					continue
+				# when dependency is vulkan version then replace it with proper condition
+				depList[idx] = checkVersionString % (depPart[-3], depPart[-1])
+			else:
+				# when dependency is extension check if it was promoted
+				extNotFound = True
+				for dExt in api.extensions:
+					if depPart == dExt.name:
+						depExtVector = 'vDEP' if dExt.type == 'device' else 'vIEP'
+						isSupportedCheck = checkExtensionString % (depExtVector, depPart)
+						if dExt.promotedto is not None:
+							p = dExt.promotedto
+							# check if dependency was promoted to vulkan version or other extension
+							if 'VK_VERSION' in p:
+								depList[idx] = f'({checkVersionString % (p[-3], p[-1])} || {isSupportedCheck})'
+							else:
+								depList[idx] = f'({checkExtensionString % (depExtVector, depPart)} || {isSupportedCheck})'
+						else:
+							depList[idx] = isSupportedCheck
+						extNotFound = False
+						break
+				# for SC when extension was not found try checking also not supported
+				# extensions and see if this extension is part of core
+				if extNotFound and api.apiName == "vulkansc":
+					for dExt in api.notSupportedExtensions:
+						if depPart == dExt.name:
+							p = dExt.promotedto
+							if p is None:
+								break
+							if int(p[-1]) > 2:
+								break
+							extNotFound = False
+							depList[idx] = "true"
+				if extNotFound:
+					assert False, f"{depPart} from dependencies ({depends}) not found"
+	return ''.join(depList)
+
+def writeApiExtensionDependencyInfo(api, filename):
+
+	def genHelperFunctions():
+		yield 'using namespace tcu;'
+		yield 'using ExtPropVect = std::vector<vk::VkExtensionProperties>;'
+		yield 'using IsSupportedFun = bool (*)(const tcu::UVec2&, const ExtPropVect&, const ExtPropVect&);'
+		yield 'using DependencyCheckVect = std::vector<std::pair<const char*, IsSupportedFun> >;\n'
+		yield 'bool isCompatibile(deUint32 major, deUint32 minor, const tcu::UVec2& testedApiVersion)'
+		yield '{'
+		yield '\t// return true when tested api version is greater'
+		yield '\t// or equal to version represented by two uints'
+		yield '\tif (major == testedApiVersion.x())'
+		yield '\t\treturn minor <= testedApiVersion.y();'
+		yield '\treturn major < testedApiVersion.x();'
+		yield '}\n'
+		yield 'bool isSupported(const ExtPropVect& extensions, const char* ext)'
+		yield '{'
+		yield '\treturn isExtensionStructSupported(extensions, vk::RequiredExtension(ext));'
+		yield '}\n'
+
+	def genExtDepArray(extType):
+		extensionList = []
+		maxExtLength = 0
+		extVector = 'vIEP'
+		othVector = 'vDEP'
+		if extType == 'device':
+			extVector, othVector = othVector, extVector		# swap
+		# iterate over all extension that are of specified type and that have requirements
+		for ext in api.extensions:
+			if ext.type != extType:
+				continue
+			if ext.depends is None:
+				continue
+			# memorize extension name and dependencies for future vector generation
+			extensionList.append(ext.name)
+			# memorize max extension name and dependency length
+			maxExtLength = max(maxExtLength, len(ext.name))
+			# generate check function for this extension
+			yield f'bool check_{ext.name}(const tcu::UVec2& v, const ExtPropVect& vIEP, const ExtPropVect& vDEP)'
+			yield '{'
+			# check if extension was promoted; for SC we need to check vulkan version as sc10 is based on vk12
+			if ext.promotedto is not None and 'VK_VERSION' in ext.promotedto:
+				p = ext.promotedto
+				yield f'\tif (isCompatibile({p[-3]}, {p[-1]}, v))'
+				yield '\t\treturn true;\n'
+			else:
+				yield '\tDE_UNREF(v);'
+			# there is a high chance that other vector won't be used
+			yield f'\tDE_UNREF({othVector});'
+			# check if extension is supported
+			yield f'\n\tif (!isSupported({extVector}, "{ext.name}"))'
+			yield '\t\treturn true;\n'
+			# replace dependent extensions/versions with proper conditions
+			finalCondition = transformDependsToCondition(ext.depends, api, 'isCompatibile(%s, %s, v)', 'isSupported(%s, "%s")')
+			yield f'\t// depends attribute in xml: {ext.depends}'
+			yield f'\treturn {finalCondition};'
+			yield '}\n'
+		# save list of all device/instance extensions
+		yield 'static const DependencyCheckVect {}ExtensionDependencies'.format(extType)
+		yield '{'
+		for ext in extensionList:
+			extTabCount = (maxExtLength - len(ext)) / 4
+			eTabs = '\t'*int(round(extTabCount+1.49))
+			yield f'\tstd::make_pair("{ext}",{eTabs}&check_{ext}),'
+		yield '};\n'
+
+	def genApiVersions():
+		yield 'static const std::tuple<deUint32, deUint32, deUint32, deUint32>\treleasedApiVersions[]\t='
+		yield '{'
+		for f in reversed(api.features):
+			apiVariant = '0' if f.api == 'vulkan' else '1'
+			major, minor = f.number.split('.')
+			version = (int(apiVariant) << 29) | (int(major) << 22) | (int(minor) << 12)
+			yield '\tstd::make_tuple({}, {}, {}, {}),'.format(version, apiVariant, major, minor)
+		yield '};'
+
+	def parseExtensionDependencies(extDeps, ext):
+		major, minor = 1, 0
+		requiredVerFound = False;
+		# return in case nothing more left to be processed
+		if extDeps is None or extDeps == "":
+			return major, minor, requiredVerFound
+		ungrpPartLen = 0
+		versionPattern = "[A-Z]+_VERSION_([0-9]+)_([0-9]+)"
+		ungroupedPattern = r"^.*?\(+|^.*?$"
+		# look for non-grouped part, it may include the required vulkan version
+		ungroupPart = re.search(ungroupedPattern, extDeps)
+		if ungroupPart is not None and ungroupPart[0].replace(r"(", "") != "":
+			ungrpPartLen = len(ungroupPart[0].replace(r"(", ""))
+			# is specific version explicitly requested?
+			match = re.search(versionPattern, ungroupPart[0])
+			if match is not None:
+				if len(match[0]) != len(extDeps):
+					# there is more than just a version; check if it's accompanied by AND operator(s)
+					ext_pattern = ".*\+*"+versionPattern+"\++.*|.*\++"+versionPattern+"\+*.*"
+					match = re.search(ext_pattern, ungroupPart[0])
+				if match is not None:
+					# specific version is explicitly requested
+					major, minor = int(match[1]), int(match[2])
+					return major, minor, True
+			# no explicit version is requested, continue parsing the remaining part
+			extDeps = extDeps[ungrpPartLen:]
+		groupedPattern = r"(.*)\+|(.*)$"
+		match = re.search(groupedPattern, extDeps)
+		if match is not None and match[0] != "":
+			# groups may include the dependency "promoted to" versions accompanied by OR operator
+			# but they don't include the extension explicit required version; continue parsing the remaining part
+			groupLength = len(match[0])
+			major, minor, requiredVerFound = parseExtensionDependencies(extDeps[groupLength:], ext)
+		return major, minor, requiredVerFound
+
+	def genRequiredCoreVersions():
+		yield 'static const std::tuple<deUint32, deUint32, const char*>\textensionRequiredCoreVersion[]\t ='
+		yield '{'
+		versionPattern = "[A-Z]+_VERSION_([0-9]+)_([0-9]+)"
+		for ext in api.extensions:
+			# skip video extensions
+			if 'vulkan_video_' in ext.name:
+				continue
+			major, minor = 1, 0
+			if ext.depends is not None:
+				major, minor, requiredVerFound = parseExtensionDependencies(ext.depends, ext)
+				if not requiredVerFound:
+					# find all extensions that are dependencies of this one
+					matches = re.findall("VK_\w+", ext.depends, re.M)
+					for m in matches:
+						for de in api.extensions:
+							if de.name == m:
+								if de.depends is not None:
+									# check if the dependency states explicitly the required vulkan version and pick the higher one
+									newMajor, newMinor, requiredVerFound = parseExtensionDependencies(de.depends, de)
+									if requiredVerFound:
+										if newMajor > major:
+											major, minor = newMajor, newMinor
+										elif newMajor == major and newMinor > minor:
+											minor = newMinor
+								break
+			yield '\tstd::make_tuple({}, {}, "{}"),'.format(major, minor, ext.name)
+		yield '};'
+
+	stream = []
+	stream.extend(genHelperFunctions())
+	stream.extend(genExtDepArray('instance'))
+	stream.extend(genExtDepArray('device'))
+	stream.extend(genApiVersions())
+	stream.extend(genRequiredCoreVersions())
+
+	writeInlFile(filename, INL_HEADER, stream)
+
+def writeEntryPointValidation(api, filename):
+	# keys are instance extension names and value is list of device-level functions
+	instExtDeviceFunDict = {}
+	# iterate over all extensions and find instance extensions
+	for ext in api.extensions:
+		if ext.type == "instance":
+			# iterate over all functions instance extension adds
+			for requirement in ext.requirementsList:
+				for extCommand in requirement.newCommands:
+					# to get a type of command we need to find this command definition in list of all functions
+					for command in api.functions:
+						if extCommand.name == command.name or extCommand.name in command.aliasList:
+							# check if this is device-level entry-point
+							if command.getType() == Function.TYPE_DEVICE:
+								if ext.name not in instExtDeviceFunDict:
+									instExtDeviceFunDict[ext.name] = []
+								instExtDeviceFunDict[ext.name].append(extCommand.name)
+	stream = ['std::map<std::string, std::vector<std::string> > instExtDeviceFun', '{']
+	for extName in instExtDeviceFunDict:
+		stream.append(f'\t{{ "{extName}",\n\t\t{{')
+		for fun in instExtDeviceFunDict[extName]:
+			stream.append(f'\t\t\t"{fun}",')
+		stream.append('\t\t}\n\t},')
+	stream.append('};')
+	writeInlFile(filename, INL_HEADER, stream)
+
+def writeGetDeviceProcAddr(api, filename):
+	testBlockStart = '''tcu::TestStatus		testGetDeviceProcAddr		(Context& context)
+{
+	tcu::TestLog&								log						(context.getTestContext().getLog());
+	const PlatformInterface&					platformInterface		= context.getPlatformInterface();
+	const auto									validationEnabled		= context.getTestContext().getCommandLine().isValidationEnabled();
+	const CustomInstance						instance				(createCustomInstanceFromContext(context));
+	const InstanceDriver&						instanceDriver			= instance.getDriver();
+	const VkPhysicalDevice						physicalDevice			= chooseDevice(instanceDriver, instance, context.getTestContext().getCommandLine());
+	const deUint32								queueFamilyIndex		= 0;
+	const deUint32								queueCount				= 1;
+	const float									queuePriority			= 1.0f;
+	const std::vector<VkQueueFamilyProperties>	queueFamilyProperties	= getPhysicalDeviceQueueFamilyProperties(instanceDriver, physicalDevice);
+
+	const VkDeviceQueueCreateInfo			deviceQueueCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,	//  VkStructureType				sType;
+		DE_NULL,									//  const void*					pNext;
+		(VkDeviceQueueCreateFlags)0u,				//  VkDeviceQueueCreateFlags	flags;
+		queueFamilyIndex,							//  deUint32					queueFamilyIndex;
+		queueCount,									//  deUint32					queueCount;
+		&queuePriority,								//  const float*				pQueuePriorities;
+	};
+
+	const VkDeviceCreateInfo				deviceCreateInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,		//  VkStructureType					sType;
+		DE_NULL,									//  const void*						pNext;
+		(VkDeviceCreateFlags)0u,					//  VkDeviceCreateFlags				flags;
+		1u,											//  deUint32						queueCreateInfoCount;
+		&deviceQueueCreateInfo,						//  const VkDeviceQueueCreateInfo*	pQueueCreateInfos;
+		0u,											//  deUint32						enabledLayerCount;
+		DE_NULL,									//  const char* const*				ppEnabledLayerNames;
+		0u,											//  deUint32						enabledExtensionCount;
+		DE_NULL,									//  const char* const*				ppEnabledExtensionNames;
+		DE_NULL,									//  const VkPhysicalDeviceFeatures*	pEnabledFeatures;
+	};
+	const Unique<VkDevice>					device			(createCustomDevice(validationEnabled, platformInterface, instance, instanceDriver, physicalDevice, &deviceCreateInfo));
+	const DeviceDriver						deviceDriver	(platformInterface, instance, device.get(), context.getUsedApiVersion(), context.getTestContext().getCommandLine());
+
+	const std::vector<std::string> functions{'''
+	testBlockEnd = '''	};
+
+	bool fail = false;
+	for (const auto& function : functions)
+	{
+		if (deviceDriver.getDeviceProcAddr(device.get(), function.c_str()) != DE_NULL)
+		{
+			fail = true;
+			log << tcu::TestLog::Message << "Function " << function << " is not NULL" << tcu::TestLog::EndMessage;
+		}
+	}
+	if (fail)
+		return tcu::TestStatus::fail("Fail");
+	return tcu::TestStatus::pass("All functions are NULL");
+}
+'''
+
+	def functions(functionType):
+		for ext in api.extensions:
+			for requirement in ext.requirementsList:
+				for requiredCommand in requirement.newCommands:
+					yield '\t\t"' + requiredCommand.name + '",'
+	stream = []
+	stream.append('#include "tcuCommandLine.hpp"')
+	stream.append('#include "vktTestCase.hpp"')
+	stream.append('#include "vkPlatform.hpp"')
+	stream.append('#include "vkDeviceUtil.hpp"')
+	stream.append('#include "vkQueryUtil.hpp"')
+	stream.append('#include "vktCustomInstancesDevices.hpp"')
+	stream.append('#include "vktTestCase.hpp"')
+	stream.append('#include "vktTestCaseUtil.hpp"')
+	stream.append('\nnamespace vkt\n{\n')
+	stream.append('using namespace vk;\n')
+	stream.append(testBlockStart)
+	stream.extend(functions(api))
+	stream.append(testBlockEnd)
+
+	# function to create tests
+	stream.append("void addGetDeviceProcAddrTests (tcu::TestCaseGroup* testGroup)\n{")
+	stream.append('\taddFunctionCase(testGroup, "non_enabled", testGetDeviceProcAddr);')
+	stream.append('}\n')
+	stream.append('}\n')
+
+	writeInlFile(filename, INL_HEADER, stream)
+
+def writeConformanceVersions(filename):
+	# get list of all vulkan/vulkansc tags from git
+	listOfTags = os.popen("git ls-remote -t").read()
+	vkMatches = re.findall("vulkan-cts-(\d).(\d).(\d).(\d)", listOfTags, re.M)
+	scMatches = re.findall("vulkansc-cts-(\d).(\d).(\d).(\d)", listOfTags, re.M)
+	if len(vkMatches) == 0 or len(scMatches) == 0:
+		return
+	# read all text files in doc folder and find withdrawn cts versions (branches)
+	withdrawnVkBranches = set()
+	withdrawnScBranches = set()
+	today = datetime.date.today()
+	for fileName in glob.glob(os.path.join(os.path.dirname(__file__), "..", "doc", "*.txt")):
+		if "withdrawal" not in fileName:
+			continue
+		fileContent	= readFile(fileName)
+		# get date when releases are withdrawn
+		match = re.search(r"(20\d\d)-(\d\d)-(\d\d).+ withdrawn", fileContent, re.IGNORECASE)
+		if match is not None:
+			# check if announcement refers to date in the past
+			if today > datetime.date(int(match[1]), int(match[2]), int(match[3])):
+				# get names of withdrawn branches
+				vkBranchMatches = re.findall("vulkan(\w\w)?-cts-(\d).(\d).(\d).(\d)", fileContent, re.M)
+				for v in vkBranchMatches:
+					selectedSet = withdrawnScBranches if v[0] == "sc" else withdrawnVkBranches
+					selectedSet.add((v[1], v[2], v[3], v[4]))
+	if len(withdrawnVkBranches) == 0:
+		print(f"Warning: unable to read content of doc folder, skipping generation of {os.path.basename(filename)}")
+		return
+	# define helper function that will be used to add entries for both vk and sc
+	def appendToStream(stream, versionsToAdd, maxWithdrawnVersion):
+		addedVersions = set()
+		for v in reversed(versionsToAdd):
+			# add only unique versions; ignore duplicates (e.g. with "-rc1", "-rc2" postfix);
+			# also add versions that are greater then maximal withdrawn version
+			if v in addedVersions or v <= maxWithdrawnVersion:
+				continue
+			addedVersions.add(v)
+			stream.append(f'\tmakeConformanceVersion({v[0]}, {v[1]}, {v[2]}, {v[3]}),')
+	# save array with versions
+	stream = ['static const VkConformanceVersion knownConformanceVersions[]',\
+			  '{',\
+			  '#ifndef CTS_USES_VULKANSC']
+	appendToStream(stream, vkMatches, max(withdrawnVkBranches))
+	stream.append('#else')
+	appendToStream(stream, scMatches, tuple('0'*4) if len(withdrawnScBranches) == 0 else max(withdrawnScBranches))
+	stream.append('#endif // CTS_USES_VULKANSC')
+	stream.append('};')
+	writeInlFile(filename, INL_HEADER, stream)
+
 def parseCmdLineArgs():
 	parser = argparse.ArgumentParser(description = "Generate Vulkan INL files",
 									 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
@@ -2953,110 +3936,44 @@ def parseCmdLineArgs():
 						help="Choose output directory")
 	return parser.parse_args()
 
-def preprocessTopInclude(src, dir):
-	pattern = r'#include\s+"([^\n]+)"'
-	while True:
-		inc = re.search(pattern, src)
-		if inc is None:
-			return src
-		incFileName = inc.string[inc.start(1):inc.end(1)]
-		patternIncNamed = r'#include\s+"' + incFileName + '"'
-		incBody = readFile(os.path.join(dir, incFileName)) if incFileName != 'vk_platform.h' else ''
-		incBodySanitized = re.sub(pattern, '', incBody)
-		bodyEndSanitized = re.sub(patternIncNamed, '', src[inc.end(0):])
-		src = src[0:inc.start(0)] + incBodySanitized + bodyEndSanitized
-	return src
-
 if __name__ == "__main__":
 	args = parseCmdLineArgs()
 
-	outputPath = DEFAULT_OUTPUT_DIR[args.api]
 	# if argument was specified it is interpreted as a path to which .inl files will be written
-	if args.outdir != '':
-		outputPath = args.outdir
+	outputPath = DEFAULT_OUTPUT_DIR[args.api] if args.outdir == '' else args.outdir
 
-	files = []
-	src = ""
-	if args.api == '':
+	vkTree = etree.parse(os.path.join(VULKAN_XML_DIR, "vk.xml"))
+	apiName = "vulkansc" if args.api == 'SC' else "vulkan"
+	stripNonmatchingAPIs(vkTree.getroot(), apiName, actuallyDelete = True)
 
-		# Generate vulkan headers from vk.xml
-		currentDir			= os.getcwd()
-		pythonExecutable	= sys.executable or "python"
-		os.chdir(os.path.join(VULKAN_HEADERS_INCLUDE_DIR, "..", "xml"))
-		vkTargets = [
-			"vulkan_android.h",
-			"vulkan_beta.h",
-			"vulkan_core.h",
-			"vulkan_fuchsia.h",
-			"vulkan_ggp.h",
-			"vulkan_ios.h",
-			"vulkan_macos.h",
-			"vulkan_metal.h",
-			"vulkan_vi.h",
-			"vulkan_wayland.h",
-			"vulkan_win32.h",
-			"vulkan_xcb.h",
-			"vulkan_xlib.h",
-			"vulkan_xlib_xrandr.h",
-		]
-		for target in vkTargets:
-			execute([pythonExecutable, "../scripts/genvk.py", "-o", "../include/vulkan", target])
+	# Read vk.xml and generate vulkan headers from it
+	api = API(apiName)
+	api.build(vkTree)
+	api.postProcess()
 
-		videoDir = "../include/vk_video"
-		if (not os.path.isdir(videoDir)):
-			os.mkdir(videoDir)
-
-		videoTargets = [
-			'vulkan_video_codecs_common.h',
-			'vulkan_video_codec_h264std.h',
-			'vulkan_video_codec_h264std_decode.h',
-			'vulkan_video_codec_h264std_encode.h',
-			'vulkan_video_codec_h265std.h',
-			'vulkan_video_codec_h265std_decode.h',
-			'vulkan_video_codec_h265std_encode.h',
-		]
-		for target in videoTargets:
-			execute([pythonExecutable, "../scripts/genvk.py", "-registry", "video.xml", "-o", videoDir, target])
-
-		os.chdir(currentDir)
-
-		# Read all .h files and make sure vulkan_core.h is first out of vulkan files
-		vkTargets.remove("vulkan_core.h")
-		vkTargets.sort()
-		vkTargets.insert(0, "vulkan_core.h")
-		vkFilesWithCatalog = [os.path.join("vulkan", f) for f in vkTargets]
-
-		for file in vkFilesWithCatalog:
-			src += preprocessTopInclude(readFile(os.path.join(VULKAN_HEADERS_INCLUDE_DIR,file)), VULKAN_HEADERS_INCLUDE_DIR)
-	elif args.api=='SC':
-		# At the moment vulkan-docs does not have vulkan_sc_core.h. We will use a file from external/vulkancts/scripts/src
-		src = preprocessTopInclude(readFile(os.path.join(os.path.dirname(__file__), "src", "vulkan_sc_core.h" )), VULKAN_HEADERS_INCLUDE_DIR)
-
-	src = re.sub('\s*//[^\n]*', '', src)
-	src = re.sub('\n\n', '\n', src)
-
-	api				= parseAPI(src)
+	# Read video.xml
+	if args.api != 'SC':
+		api.build( etree.parse(os.path.join(VULKAN_XML_DIR, "video.xml")) )
 
 	platformFuncs	= [Function.TYPE_PLATFORM]
 	instanceFuncs	= [Function.TYPE_INSTANCE]
 	deviceFuncs		= [Function.TYPE_DEVICE]
 
-	dfd										= generateDeviceFeaturesDefs(args.api, src)
+	dfd										= generateDeviceFeaturesOrPropertiesDefs(api, 'Features')
 	writeDeviceFeatures						(api, dfd, os.path.join(outputPath, "vkDeviceFeatures.inl"))
 	writeDeviceFeaturesDefaultDeviceDefs	(dfd, os.path.join(outputPath, "vkDeviceFeaturesForDefaultDeviceDefs.inl"))
 	writeDeviceFeaturesContextDecl			(dfd, os.path.join(outputPath, "vkDeviceFeaturesForContextDecl.inl"))
 	writeDeviceFeaturesContextDefs			(dfd, os.path.join(outputPath, "vkDeviceFeaturesForContextDefs.inl"))
-	writeDeviceFeatureTest					(args.api, api, os.path.join(outputPath, "vkDeviceFeatureTest.inl"))
+	writeDeviceFeatureTest					(api, os.path.join(outputPath, "vkDeviceFeatureTest.inl"))
 
-	dpd										= generateDevicePropertiesDefs(args.api, src)
+	dpd										= generateDeviceFeaturesOrPropertiesDefs(api, 'Properties')
 	writeDeviceProperties					(api, dpd, os.path.join(outputPath, "vkDeviceProperties.inl"))
-
 	writeDevicePropertiesDefaultDeviceDefs	(dpd, os.path.join(outputPath, "vkDevicePropertiesForDefaultDeviceDefs.inl"))
 	writeDevicePropertiesContextDecl		(dpd, os.path.join(outputPath, "vkDevicePropertiesForContextDecl.inl"))
 	writeDevicePropertiesContextDefs		(dpd, os.path.join(outputPath, "vkDevicePropertiesForContextDefs.inl"))
 
 	writeHandleType							(api, os.path.join(outputPath, "vkHandleType.inl"))
-	writeBasicTypes							(args.api, api, os.path.join(outputPath, "vkBasicTypes.inl"))
+	writeBasicTypes							(api, os.path.join(outputPath, "vkBasicTypes.inl"))
 	writeCompositeTypes						(api, os.path.join(outputPath, "vkStructTypes.inl"))
 	writeInterfaceDecl						(api, os.path.join(outputPath, "vkVirtualPlatformInterface.inl"),		platformFuncs,	False)
 	writeInterfaceDecl						(api, os.path.join(outputPath, "vkVirtualInstanceInterface.inl"),		instanceFuncs,	False)
@@ -3083,14 +4000,19 @@ if __name__ == "__main__":
 	writeStructTraitsImpl					(api, os.path.join(outputPath, "vkGetStructureTypeImpl.inl"))
 	writeNullDriverImpl						(api, os.path.join(outputPath, "vkNullDriverImpl.inl"))
 	writeTypeUtil							(api, os.path.join(outputPath, "vkTypeUtil.inl"))
-	writeSupportedExtensions				(args.api, api, os.path.join(outputPath, "vkSupportedExtensions.inl"))
+	writeSupportedExtensions				(api, os.path.join(outputPath, "vkSupportedExtensions.inl"))
 	writeCoreFunctionalities				(api, os.path.join(outputPath, "vkCoreFunctionalities.inl"))
 	writeExtensionFunctions					(api, os.path.join(outputPath, "vkExtensionFunctions.inl"))
 	writeDeviceFeatures2					(api, os.path.join(outputPath, "vkDeviceFeatures2.inl"))
 	writeMandatoryFeatures					(api, os.path.join(outputPath, "vkMandatoryFeatures.inl"))
-	writeExtensionList						(args.api, api, os.path.join(outputPath, "vkInstanceExtensions.inl"),				'instance')
-	writeExtensionList						(args.api, api, os.path.join(outputPath, "vkDeviceExtensions.inl"),				'device')
-	writeDriverIds							(args.api, os.path.join(outputPath, "vkKnownDriverIds.inl"))
+	writeExtensionList						(api, os.path.join(outputPath, "vkInstanceExtensions.inl"),	'instance')
+	writeExtensionList						(api, os.path.join(outputPath, "vkDeviceExtensions.inl"),	'device')
+	writeDriverIds							(api, os.path.join(outputPath, "vkKnownDriverIds.inl"))
 	writeObjTypeImpl						(api, os.path.join(outputPath, "vkObjTypeImpl.inl"))
+	writeApiExtensionDependencyInfo			(api, os.path.join(outputPath, "vkApiExtensionDependencyInfo.inl"))
+	writeEntryPointValidation				(api, os.path.join(outputPath, "vkEntryPointValidation.inl"))
+	writeGetDeviceProcAddr					(api, os.path.join(outputPath, "vkGetDeviceProcAddr.inl"))
+	writeConformanceVersions				(     os.path.join(outputPath, "vkKnownConformanceVersions.inl"))
+
 	# NOTE: when new files are generated then they should also be added to the
 	# vk-gl-cts\external\vulkancts\framework\vulkan\CMakeLists.txt outputs list

@@ -32,6 +32,7 @@
 #include "vktFaultHandlingTests.hpp"
 #include "vktCommandPoolMemoryReservationTests.hpp"
 #include "vktObjectRefreshTests.hpp"
+#include "vktApplicationParametersTests.hpp"
 
 namespace vkt
 {
@@ -52,13 +53,15 @@ void createChildren (tcu::TestCaseGroup* scTests)
 	scTests->addChild(createFaultHandlingTests					(testCtx));
 	scTests->addChild(createCommandPoolMemoryReservationTests	(testCtx));
 	scTests->addChild(createObjectRefreshTests					(testCtx));
+	scTests->addChild(createApplicationParametersTests			(testCtx));
 }
 
 } // anonymous
 
 tcu::TestCaseGroup* createTests (tcu::TestContext& testCtx)
 {
-	return createTestGroup(testCtx, "sc", "SC Device Creation Tests", createChildren);
+	// SC Device Creation Tests
+	return createTestGroup(testCtx, "sc", createChildren);
 }
 
 } // sc

@@ -24,17 +24,23 @@ import os
 import sys
 import shutil
 import tarfile
+import zipfile
 import hashlib
 import argparse
 import subprocess
 import ssl
 import stat
+import platform
+import logging
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "scripts"))
+scriptPath = os.path.join(os.path.dirname(__file__), "..", "scripts")
+sys.path.insert(0, scriptPath)
 
-from build.common import *
+from ctsbuild.common import *
 
 EXTERNAL_DIR	= os.path.realpath(os.path.normpath(os.path.dirname(__file__)))
+
+SYSTEM_NAME		= platform.system()
 
 def computeChecksum (data):
 	return hashlib.sha256(data).hexdigest()
@@ -51,17 +57,19 @@ class Source:
 	def clean (self):
 		fullDstPath = os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir)
 		# Remove read-only first
-		readonlydir = os.path.join(fullDstPath, ".git", "objects", "pack")
+		readonlydir = os.path.join(fullDstPath, ".git")
 		if os.path.exists(readonlydir):
-			shutil.rmtree(readonlydir, onerror = onReadonlyRemoveError )
+			logging.debug("Deleting " + readonlydir)
+			shutil.rmtree(readonlydir, onerror = onReadonlyRemoveError)
 		if os.path.exists(fullDstPath):
+			logging.debug("Deleting " + fullDstPath)
 			shutil.rmtree(fullDstPath, ignore_errors=False)
 
 class SourcePackage (Source):
-	def __init__(self, url, filename, checksum, baseDir, extractDir = "src", postExtract=None):
+	def __init__(self, url, checksum, baseDir, extractDir = "src", postExtract=None):
 		Source.__init__(self, baseDir, extractDir)
 		self.url			= url
-		self.filename		= filename
+		self.filename		= os.path.basename(self.url)
 		self.checksum		= checksum
 		self.archiveDir		= "packages"
 		self.postExtract	= postExtract
@@ -82,6 +90,7 @@ class SourcePackage (Source):
 	def removeArchives (self):
 		archiveDir = os.path.join(EXTERNAL_DIR, pkg.baseDir, pkg.archiveDir)
 		if os.path.exists(archiveDir):
+			logging.debug("Deleting " + archiveDir)
 			shutil.rmtree(archiveDir, ignore_errors=False)
 
 	def isArchiveUpToDate (self):
@@ -135,7 +144,7 @@ class SourcePackage (Source):
 			raise Exception("Checksum mismatch for %s, expected %s, got %s" % (self.filename, self.checksum, checksum))
 
 		if not os.path.exists(os.path.dirname(dstPath)):
-			os.mkdir(os.path.dirname(dstPath))
+			os.makedirs(os.path.dirname(dstPath))
 
 		writeBinaryFile(dstPath, data)
 
@@ -145,7 +154,11 @@ class SourcePackage (Source):
 		srcPath	= os.path.join(EXTERNAL_DIR, self.baseDir, self.archiveDir, self.filename)
 		tmpPath	= os.path.join(EXTERNAL_DIR, ".extract-tmp-%s" % self.baseDir)
 		dstPath	= os.path.join(EXTERNAL_DIR, self.baseDir, self.extractDir)
-		archive	= tarfile.open(srcPath)
+
+		if self.filename.endswith(".zip"):
+			archive	= zipfile.ZipFile(srcPath)
+		else:
+			archive	= tarfile.open(srcPath)
 
 		if os.path.exists(tmpPath):
 			shutil.rmtree(tmpPath, ignore_errors=False)
@@ -242,6 +255,7 @@ class GitRepo (Source):
 			execute(["git", "clone", "--no-checkout", url, fullDstPath])
 
 		pushWorkingDir(fullDstPath)
+		print("Directory: " + fullDstPath)
 		try:
 			for tag in self.removeTags:
 				proc = subprocess.Popen(['git', 'tag', '-l', tag], stdout=subprocess.PIPE)
@@ -280,52 +294,92 @@ def postExtractLibpng (path):
 				os.path.join(path, "pnglibconf.h"))
 
 PACKAGES = [
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/zlib",
 		None,
 		"master",
+=======
+	SourcePackage(
+		"https://github.com/madler/zlib/releases/download/v1.2.13/zlib-1.2.13.tar.gz",
+		"b3a24de97a8fdbc835b9833169501030b8977031bcb54b3b3ac13740f846ab30",
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 		"zlib"),
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 	GitRepo(
 		"https://fuchsia.googlesource.com/third_party/libpng",
 		None,
 		"4941bcdcbbaf3c49a269f5788b440a723b2fa800",
 		"libpng"),
+=======
+	SourcePackage(
+		"http://prdownloads.sourceforge.net/libpng/libpng-1.6.27.tar.gz",
+		"c9d164ec247f426a525a7b89936694aefbc91fb7a50182b198898b8fc91174b4",
+		"libpng",
+		postExtract = postExtractLibpng),
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 	SourceFile(
 		"https://raw.githubusercontent.com/baldurk/renderdoc/v1.1/renderdoc/api/app/renderdoc_app.h",
 		"renderdoc_app.h",
 		"e7b5f0aa5b1b0eadc63a1c624c0ca7f5af133aa857d6a4271b0ef3d0bdb6868e",
 		"renderdoc"),
 	GitRepo(
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 		"https://fuchsia.googlesource.com/third_party/spirv-tools",
 		None,
 		"b930e734ea198b7aabbbf04ee1562cf6f57962f0",
+=======
+		"https://github.com/KhronosGroup/SPIRV-Tools.git",
+		"git@github.com:KhronosGroup/SPIRV-Tools.git",
+		"f9184c6501f7e349e0664d281ac93b1db9c1e5ad",
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 		"spirv-tools"),
 	GitRepo(
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 		"https://fuchsia.googlesource.com/third_party/glslang",
 		None,
 		"7dda6a6347b0bd550e202942adee475956ef462a",
+=======
+		"https://github.com/KhronosGroup/glslang.git",
+		"git@github.com:KhronosGroup/glslang.git",
+		"bada5c87ec6db4441db129d8506742c4a72bd610",
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 		"glslang",
-		removeTags = ["master-tot"]),
+		removeTags = ["main-tot"]),
 	GitRepo(
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 		"https://fuchsia.googlesource.com/third_party/spirv-headers",
 		None,
 		"b765c355f488837ca4c77980ba69484f3ff277f5",
+=======
+		"https://github.com/KhronosGroup/SPIRV-Headers.git",
+		"git@github.com:KhronosGroup/SPIRV-Headers.git",
+		"d3c2a6fa95ad463ca8044d7fc45557db381a6a64",
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 		"spirv-headers"),
 	GitRepo(
 		"https://github.com/KhronosGroup/Vulkan-Docs.git",
 		"git@github.com:KhronosGroup/Vulkan-Docs.git",
-		"9b5562187a8ad72c171410b036ceedbc450153ba",
+		"d99193d3fcc4b2a0dacc0a9d7e4951ea611a3e96",
 		"vulkan-docs"),
 	GitRepo(
 		"https://github.com/google/amber.git",
 		"git@github.com:google/amber.git",
-		"8b145a6c89dcdb4ec28173339dd176fb7b6f43ed",
+		"8e90b2d2f532bcd4a80069e3f37a9698209a21bc",
 		"amber"),
 	GitRepo(
 		"https://github.com/open-source-parsers/jsoncpp.git",
 		"git@github.com:open-source-parsers/jsoncpp.git",
 		"9059f5cad030ba11d37818847443a53918c327b1",
 		"jsoncpp"),
+	# NOTE: The samples application is not well suited to external
+	# integration, this fork contains the small fixes needed for use
+	# by the CTS.
+	GitRepo(
+		"https://github.com/Igalia/vk_video_samples.git",
+		"git@github.com:Igalia/vk_video_samples.git",
+		"ce80453dadeea7b1a6409434f3358ef1e46e4ae7",
+		"nvidia-video-samples"),
 ]
 
 def parseArgs ():
@@ -342,7 +396,10 @@ def parseArgs ():
 						help="Select protocol to checkout git repositories.")
 	parser.add_argument('--force', dest='force', action='store_true', default=False,
 						help="Pass --force to git fetch and checkout commands")
-
+	parser.add_argument("-v", "--verbose",
+						dest="verbose",
+						action="store_true",
+						help="Enable verbose logging")
 	args = parser.parse_args()
 
 	if args.insecure:
@@ -355,8 +412,26 @@ def parseArgs ():
 
 	return args
 
+def run(*popenargs, **kwargs):
+	process = subprocess.Popen(*popenargs, **kwargs)
+
+	try:
+		stdout, stderr = process.communicate(None)
+	except:
+		process.kill()
+		process.wait()
+		raise
+
+	retcode = process.poll()
+
+	if retcode:
+		raise subprocess.CalledProcessError(retcode, process.args, output=stdout, stderr=stderr)
+
+	return retcode, stdout, stderr
+
 if __name__ == "__main__":
 	args = parseArgs()
+	initializeLogger(args.verbose)
 
 	for pkg in PACKAGES:
 		if args.clean:

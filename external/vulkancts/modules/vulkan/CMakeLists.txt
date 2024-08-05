@@ -49,7 +49,8 @@ add_subdirectory(reconvergence)
 add_subdirectory(mesh_shader)
 add_subdirectory(fragment_shading_barycentric)
 add_subdirectory(sc)
-
+add_subdirectory(video)
+add_subdirectory(shader_object)
 
 include_directories(
 	api
@@ -98,8 +99,11 @@ include_directories(
 	reconvergence
 	mesh_shader
 	fragment_shading_barycentric
+	video
 	${DEQP_INL_DIR}
 	sc
+	video
+	shader_object
 	)
 
 set(DEQP_VK_SRCS
@@ -169,8 +173,9 @@ set(DEQP_VK_LIBS
 	deqp-vk-reconvergence
 	deqp-vk-mesh-shader
 	deqp-vk-fragment-shading-barycentric
+	deqp-vk-video
+	deqp-vk-shader-object
 	)
-
 
 set(DEQP_VKSC_LIBS
 	tcutil
@@ -231,30 +236,34 @@ PCH(DEQP_VK_SRCS pch.cpp)
 add_deqp_module(deqp-vk "${DEQP_VK_SRCS}" "${DEQP_VK_LIBS}" "tcutil-platform" vktTestPackageEntry.cpp )
 
 add_deqp_module_skip_android(deqp-vksc "${DEQP_VK_SRCS}" "${DEQP_VKSC_LIBS}" "tcutil-sc-platform" vktTestPackageEntrySC.cpp)
-target_include_directories(deqp-vksc-package BEFORE PUBLIC ${CMAKE_SOURCE_DIR}/external/vulkancts/framework/vulkan/generated/vulkansc)
-if (NOT DE_OS_IS_ANDROID AND NOT DE_OS_IS_IOS)
-	target_include_directories(deqp-vksc BEFORE PUBLIC ${CMAKE_SOURCE_DIR}/external/vulkancts/framework/vulkan/generated/vulkansc)
-endif ()
 
 add_data_dir(deqp-vk ../../data/vulkan vulkan)
 add_data_dir(deqp-vk ../../mustpass/main/vk-default vk-default)
 
 # add all directories containing android mustpass
-file(GLOB PATHS_MATCHING_PATTERN ${CMAKE_SOURCE_DIR}/android/cts/master/vk-*/)
+file(GLOB PATHS_MATCHING_PATTERN ${CMAKE_SOURCE_DIR}/android/cts/main/vk-*/)
 FOREACH(FOUND_PATH ${PATHS_MATCHING_PATTERN})
 	IF(IS_DIRECTORY ${FOUND_PATH})
 		SET(LAST_DIRECTORY "")
-		file(RELATIVE_PATH LAST_DIRECTORY ${CMAKE_SOURCE_DIR}/android/cts/master ${FOUND_PATH})
-		add_data_dir(deqp-vk ../../../../android/cts/master/${LAST_DIRECTORY} ${LAST_DIRECTORY})
+		file(RELATIVE_PATH LAST_DIRECTORY ${CMAKE_SOURCE_DIR}/android/cts/main ${FOUND_PATH})
+		add_data_dir(deqp-vk ../../../../android/cts/main/${LAST_DIRECTORY} ${LAST_DIRECTORY})
 	ENDIF()
 ENDFOREACH()
+
+set(BINARY_COPY_DIR "./")
 
 if (DE_OS_IS_WIN32 OR DE_OS_IS_UNIX OR DE_OS_IS_OSX)
 	add_executable(vk-build-programs vktBuildPrograms.cpp)
 	target_link_libraries(vk-build-programs deqp-vk${MODULE_LIB_TARGET_POSTFIX})
 endif ()
 
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 # Fuchsia builds using rules_foreign_cc, which relies on cmake install to grab the output.
 if (DE_OS_IS_FUCHSIA)
 	install(TARGETS deqp-vk)
 endif ()
+=======
+if(DE_OS_IS_ANDROID)
+	add_definitions(-DDEQP_EXCLUDE_VK_VIDEO_TESTS)
+endif()
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)

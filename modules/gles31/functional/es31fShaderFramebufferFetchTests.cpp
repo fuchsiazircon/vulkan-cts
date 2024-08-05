@@ -156,7 +156,10 @@ tcu::Vec4 getFixedPointFormatThreshold (const tcu::TextureFormat& sourceFormat, 
 	const tcu::IVec4	srcBits		= tcu::getTextureFormatBitDepth(sourceFormat);
 	const tcu::IVec4	readBits	= tcu::getTextureFormatBitDepth(readPixelsFormat);
 
-	return tcu::Vec4(3.0f) / ((tcu::Vector<deUint64, 4>(1) << (tcu::min(srcBits, readBits).cast<deUint64>())) - tcu::Vector<deUint64, 4>(1)).cast<float>();
+	tcu::IVec4			bits;
+	for (deUint32 i = 0; i < 4; ++i)
+		bits[i] = srcBits[i] == 0 ? readBits[i] : de::min(srcBits[i], readBits[i]);
+	return tcu::Vec4(3.0f) / ((tcu::Vector<deUint64, 4>(1) << (bits.cast<deUint64>())) - tcu::Vector<deUint64, 4>(1)).cast<float>();
 }
 
 tcu::UVec4 getFloatULPThreshold (const tcu::TextureFormat& sourceFormat, const tcu::TextureFormat& readPixelsFormat)
@@ -613,7 +616,13 @@ tcu::TextureLevel TextureFormatTestCase::genReferenceTexture (const tcu::Vec4& f
 	}
 	else if (textureChannelClass == tcu::TEXTURECHANNELCLASS_SIGNED_INTEGER)
 	{
-		tcu::clear(reference.getAccess(), tcu::clamp(fbColor.asInt() + uniformColor.asInt(), formatMinValue.asInt(), formatMaxValue.asInt()));
+		tcu::IVec4 clearColor;
+
+		// Calculate using 64 bits to avoid signed integer overflow.
+		for (int i = 0; i < 4; i++)
+			clearColor[i] = static_cast<int>((static_cast<deInt64>(fbColor.asInt()[i]) + static_cast<deInt64>(uniformColor.asInt()[i])) & 0xffffffff);
+
+		tcu::clear(reference.getAccess(), clearColor);
 	}
 	else
 	{

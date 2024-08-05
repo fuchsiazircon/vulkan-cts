@@ -20,6 +20,7 @@ set(DEUTIL_SRCS
 set(DEUTIL_LIBS debase dethread depool)
 
 if (DE_OS_IS_FUCHSIA)
+<<<<<<< HEAD   (bf5923 [oot] Fix target names.)
 	if (DEFINED FUCHSIA_LIBFDIO)
 		set(DEUTIL_SRCS ${DEUTIL_SRCS} deFuchsiaProcess.cc)
 		include_directories("${FUCHSIA_ROOT}/sdk/lib/fdio/include")
@@ -28,6 +29,10 @@ if (DE_OS_IS_FUCHSIA)
 		find_library(LIBFDIO_LIBRARY libfdio.so REQUIRED)
 		set(DEUTIL_LIBS ${LIBFDIO_LIBRARY})
 	endif()
+=======
+ # Process launching isn't currently supported on Fuchsia in this library.
+ # Building executor and execserver will fail.
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 else ()
 	set(DEUTIL_SRCS ${DEUTIL_SRCS} deProcess.c)
 endif ()

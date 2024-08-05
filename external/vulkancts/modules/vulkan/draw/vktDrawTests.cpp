@@ -24,6 +24,7 @@
 
 #include "vktDrawTests.hpp"
 
+#include "vktDrawGroupParams.hpp"
 #include "vktDrawSimpleTest.hpp"
 #include "vktDrawConcurrentTests.hpp"
 #include "vktDrawIndexedTest.hpp"
@@ -43,18 +44,18 @@
 #include "vktDrawMultisampleLinearInterpolationTests.hpp"
 #include "vktDrawDiscardRectanglesTests.hpp"
 #include "vktDrawExplicitVertexParameterTests.hpp"
+#include "vktDrawDepthClampTests.hpp"
+#include "vktDrawMultipleClearsWithinRenderPass.hpp"
+#include "vktDrawSampleAttributeTests.hpp"
+#include "vktDrawVertexAttribDivisorTests.hpp"
 #ifndef CTS_USES_VULKANSC
 #include "vktDrawOutputLocationTests.hpp"
 #include "vktDrawDepthBiasTests.hpp"
-#endif // CTS_USES_VULKANSC
-#include "vktDrawDepthClampTests.hpp"
-#ifndef CTS_USES_VULKANSC
 #include "vktDrawAhbTests.hpp"
-#endif // CTS_USES_VULKANSC
-#include "vktDrawMultipleClearsWithinRenderPass.hpp"
-#ifndef CTS_USES_VULKANSC
+#include "vktDrawAhbExternalFormatResolveTests.hpp"
 #include "vktDrawMultiExtTests.hpp"
 #endif // CTS_USES_VULKANSC
+#include "vktDrawPointClampTests.hpp"
 
 namespace vkt
 {
@@ -64,61 +65,131 @@ namespace Draw
 namespace
 {
 
-void createChildren (tcu::TestContext& testCtx, tcu::TestCaseGroup* group, bool useDynamicRendering)
+void createChildren (tcu::TestContext& testCtx, tcu::TestCaseGroup* group, const SharedGroupParams groupParams)
 {
-	group->addChild(new ConcurrentDrawTests						(testCtx, useDynamicRendering));
-	group->addChild(new SimpleDrawTests							(testCtx, useDynamicRendering));
-	group->addChild(new DrawIndexedTests						(testCtx, useDynamicRendering));
-	group->addChild(new IndirectDrawTests						(testCtx, useDynamicRendering));
-	group->addChild(createBasicDrawTests						(testCtx, useDynamicRendering));
-	group->addChild(new InstancedTests							(testCtx, useDynamicRendering));
-	group->addChild(new ShaderDrawParametersTests				(testCtx, useDynamicRendering));
-	group->addChild(createNegativeViewportHeightTests			(testCtx, useDynamicRendering));
-	group->addChild(createZeroViewportHeightTests				(testCtx, useDynamicRendering));
-	group->addChild(createInvertedDepthRangesTests				(testCtx, useDynamicRendering));
-	group->addChild(createDifferingInterpolationTests			(testCtx, useDynamicRendering));
-	group->addChild(createShaderLayerTests						(testCtx, useDynamicRendering));
-	group->addChild(createShaderViewportIndexTests				(testCtx, useDynamicRendering));
-	group->addChild(createScissorTests							(testCtx, useDynamicRendering));
-	group->addChild(createMultipleInterpolationTests			(testCtx, useDynamicRendering));
-	group->addChild(createMultisampleLinearInterpolationTests	(testCtx, useDynamicRendering));
-	group->addChild(createDiscardRectanglesTests				(testCtx, useDynamicRendering));
-	group->addChild(createExplicitVertexParameterTests			(testCtx, useDynamicRendering));
-	group->addChild(createDepthClampTests						(testCtx, useDynamicRendering));
-	group->addChild(new MultipleClearsWithinRenderPassTests		(testCtx, useDynamicRendering));
-#ifndef CTS_USES_VULKANSC
-	group->addChild(createDrawMultiExtTests						(testCtx, useDynamicRendering));
-
-	if (!useDynamicRendering)
-	{
-		// amber tests - no support for dynamic rendering
-		group->addChild(createDepthBiasTests				(testCtx));
-		group->addChild(createOutputLocationTests			(testCtx));
-		group->addChild(createShaderInvocationTests			(testCtx));
-
-		// subpasses can't be translated to dynamic rendering
-		group->addChild(createAhbTests						(testCtx));
+	if (!groupParams->nestedSecondaryCmdBuffer) {
+		group->addChild(new ConcurrentDrawTests						(testCtx, groupParams));
+		group->addChild(new SimpleDrawTests							(testCtx, groupParams));
+		group->addChild(new DrawIndexedTests						(testCtx, groupParams));
+		group->addChild(new IndirectDrawTests						(testCtx, groupParams));
 	}
+	group->addChild(createBasicDrawTests						(testCtx, groupParams));
+	if (!groupParams->nestedSecondaryCmdBuffer) {
+		group->addChild(new InstancedTests							(testCtx, groupParams));
+		group->addChild(new ShaderDrawParametersTests				(testCtx, groupParams));
+		group->addChild(createNegativeViewportHeightTests			(testCtx, groupParams));
+		group->addChild(createZeroViewportHeightTests				(testCtx, groupParams));
+		group->addChild(createOffScreenViewportTests				(testCtx, groupParams));
+		group->addChild(createInvertedDepthRangesTests				(testCtx, groupParams));
+		group->addChild(createDifferingInterpolationTests			(testCtx, groupParams));
+		group->addChild(createShaderLayerTests						(testCtx, groupParams));
+		group->addChild(createShaderViewportIndexTests				(testCtx, groupParams));
+		group->addChild(createScissorTests							(testCtx, groupParams));
+		group->addChild(createMultipleInterpolationTests			(testCtx, groupParams));
+		group->addChild(createMultisampleLinearInterpolationTests	(testCtx, groupParams));
+		group->addChild(createDiscardRectanglesTests				(testCtx, groupParams));
+		group->addChild(createExplicitVertexParameterTests			(testCtx, groupParams));
+		group->addChild(createDepthClampTests						(testCtx, groupParams));
+		group->addChild(new MultipleClearsWithinRenderPassTests		(testCtx, groupParams));
+		group->addChild(createSampleAttributeTests					(testCtx, groupParams));
+		group->addChild(createVertexAttributeDivisorTests(testCtx, groupParams));
+		// NOTE: all new draw tests should handle SharedGroupParams
+
+#ifndef CTS_USES_VULKANSC
+		group->addChild(createDrawMultiExtTests						(testCtx, groupParams));
+
+		if (!groupParams->useDynamicRendering)
+		{
+			// amber tests - no support for dynamic rendering
+			group->addChild(createDepthBiasTests				(testCtx));
+			group->addChild(createOutputLocationTests			(testCtx));
+			group->addChild(createShaderInvocationTests			(testCtx));
+
+			// subpasses can't be translated to dynamic rendering
+			group->addChild(createAhbTests						(testCtx));
+		}
+
+		group->addChild(createAhbExternalFormatResolveTests	(testCtx, groupParams));
 #endif // CTS_USES_VULKANSC
+	}
 }
 
 } // anonymous
 
-tcu::TestCaseGroup* createTests (tcu::TestContext& testCtx)
+tcu::TestCaseGroup* createTests (tcu::TestContext& testCtx, const std::string& name)
 {
-	de::MovePtr<tcu::TestCaseGroup> mainGroup				(new tcu::TestCaseGroup(testCtx, "draw", "Simple Draw tests"));
-	de::MovePtr<tcu::TestCaseGroup> renderpassGroup			(new tcu::TestCaseGroup(testCtx, "renderpass", "Draw using render pass object"));
-#ifndef CTS_USES_VULKANSC
-	de::MovePtr<tcu::TestCaseGroup> dynamicRenderingGroup	(new tcu::TestCaseGroup(testCtx, "dynamic_rendering", "Draw using VK_KHR_dynamic_rendering"));
-#endif // CTS_USES_VULKANSC
+	de::MovePtr<tcu::TestCaseGroup> mainGroup						(new tcu::TestCaseGroup(testCtx, name.c_str()));
+	// Draw using renderpass object
+	de::MovePtr<tcu::TestCaseGroup> renderpassGroup					(new tcu::TestCaseGroup(testCtx, "renderpass"));
 
-	createChildren(testCtx, renderpassGroup.get(), false);
-#ifndef CTS_USES_VULKANSC
-	createChildren(testCtx, dynamicRenderingGroup.get(), true);
-#endif // CTS_USES_VULKANSC
+	createChildren(testCtx, renderpassGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			false,			// bool useDynamicRendering;
+			false,			// bool useSecondaryCmdBuffer;
+			false,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			false,			// bool nestedSecondaryCmdBuffer;
+		}));
+
+	renderpassGroup->addChild(createDrawPointClampTests(testCtx));
 
 	mainGroup->addChild(renderpassGroup.release());
+
 #ifndef CTS_USES_VULKANSC
+	// Draw using VK_KHR_dynamic_rendering
+	de::MovePtr<tcu::TestCaseGroup> dynamicRenderingGroup			(new tcu::TestCaseGroup(testCtx, "dynamic_rendering"));
+	de::MovePtr<tcu::TestCaseGroup> drPrimaryCmdBuffGroup			(new tcu::TestCaseGroup(testCtx, "primary_cmd_buff"));
+	de::MovePtr<tcu::TestCaseGroup> drPartialSecondaryCmdBuffGroup	(new tcu::TestCaseGroup(testCtx, "partial_secondary_cmd_buff"));
+	de::MovePtr<tcu::TestCaseGroup> drCompleteSecondaryCmdBuffGroup	(new tcu::TestCaseGroup(testCtx, "complete_secondary_cmd_buff"));
+	de::MovePtr<tcu::TestCaseGroup> drNestedPartialSecondaryCmdBuffGroup	(new tcu::TestCaseGroup(testCtx, "nested_partial_secondary_cmd_buff"));
+	de::MovePtr<tcu::TestCaseGroup> drNestedCompleteSecondaryCmdBuffGroup	(new tcu::TestCaseGroup(testCtx, "nested_complete_secondary_cmd_buff"));
+
+	createChildren(testCtx, drPrimaryCmdBuffGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			true,			// bool useDynamicRendering;
+			false,			// bool useSecondaryCmdBuffer;
+			false,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			false,			// bool nestedSecondaryCmdBuffer;
+		}));
+	createChildren(testCtx, drPartialSecondaryCmdBuffGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			true,			// bool useDynamicRendering;
+			true,			// bool useSecondaryCmdBuffer;
+			false,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			false,			// bool nestedSecondaryCmdBuffer;
+		}));
+	createChildren(testCtx, drCompleteSecondaryCmdBuffGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			true,			// bool useDynamicRendering;
+			true,			// bool useSecondaryCmdBuffer;
+			true,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			false,			// bool nestedSecondaryCmdBuffer;
+		}));
+	createChildren(testCtx, drNestedPartialSecondaryCmdBuffGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			true,			// bool useDynamicRendering;
+			true,			// bool useSecondaryCmdBuffer;
+			false,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			true,			// bool nestedSecondaryCmdBuffer;
+		}));
+	createChildren(testCtx, drNestedCompleteSecondaryCmdBuffGroup.get(), SharedGroupParams(
+		new GroupParams
+		{
+			true,			// bool useDynamicRendering;
+			true,			// bool useSecondaryCmdBuffer;
+			true,			// bool secondaryCmdBufferCompletelyContainsDynamicRenderpass;
+			true,			// bool nestedSecondaryCmdBuffer;
+		}));
+
+	dynamicRenderingGroup->addChild(drPrimaryCmdBuffGroup.release());
+	dynamicRenderingGroup->addChild(drPartialSecondaryCmdBuffGroup.release());
+	dynamicRenderingGroup->addChild(drCompleteSecondaryCmdBuffGroup.release());
+	dynamicRenderingGroup->addChild(drNestedPartialSecondaryCmdBuffGroup.release());
+	dynamicRenderingGroup->addChild(drNestedCompleteSecondaryCmdBuffGroup.release());
 	mainGroup->addChild(dynamicRenderingGroup.release());
 #endif // CTS_USES_VULKANSC
 
