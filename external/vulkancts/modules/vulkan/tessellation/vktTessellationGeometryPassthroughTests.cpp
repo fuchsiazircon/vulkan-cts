@@ -37,6 +37,8 @@
 #include "vkImageUtil.hpp"
 #include "vkCmdUtil.hpp"
 #include "vkObjUtil.hpp"
+#include "vkBufferWithMemory.hpp"
+#include "vkImageWithMemory.hpp"
 
 #include "deUniquePtr.hpp"
 
@@ -130,8 +132,8 @@ public:
 	void			checkSupport	(Context& context) const;
 	TestInstance*	createInstance	(Context& context) const;
 
-	IdentityGeometryShaderTestCase (tcu::TestContext& testCtx, const std::string& name, const std::string& description, const TessPrimitiveType primitiveType)
-		: TestCase			(testCtx, name, description)
+	IdentityGeometryShaderTestCase (tcu::TestContext& testCtx, const std::string& name, const TessPrimitiveType primitiveType)
+		: TestCase			(testCtx, name)
 		, m_primitiveType	(primitiveType)
 	{
 	}
@@ -229,8 +231,8 @@ public:
 	void			checkSupport	(Context& context) const;
 	TestInstance*	createInstance	(Context& context) const;
 
-	IdentityTessellationShaderTestCase (tcu::TestContext& testCtx, const std::string& name, const std::string& description, const TessPrimitiveType primitiveType)
-		: TestCase			(testCtx, name, description)
+	IdentityTessellationShaderTestCase (tcu::TestContext& testCtx, const std::string& name, const TessPrimitiveType primitiveType)
+		: TestCase			(testCtx, name)
 		, m_primitiveType	(primitiveType)
 	{
 	}
@@ -368,11 +370,11 @@ void IdentityTessellationShaderTestCase::initPrograms (vk::SourceCollections& pr
 	}
 }
 
-inline tcu::ConstPixelBufferAccess getPixelBufferAccess (const DeviceInterface& vk,
-														 const VkDevice			device,
-														 const Buffer&			colorBuffer,
-														 const VkFormat			colorFormat,
-														 const tcu::IVec2&		renderSize)
+inline tcu::ConstPixelBufferAccess getPixelBufferAccess (const DeviceInterface&		vk,
+														 const VkDevice				device,
+														 const BufferWithMemory&	colorBuffer,
+														 const VkFormat				colorFormat,
+														 const tcu::IVec2&			renderSize)
 {
 	const Allocation& alloc = colorBuffer.getAllocation();
 
@@ -451,7 +453,7 @@ tcu::TestStatus PassthroughTestInstance::iterate (void)
 	Allocator&				allocator			= m_context.getDefaultAllocator();
 
 	// Tessellation levels
-	const Buffer tessLevelsBuffer (vk, device, allocator, makeBufferCreateInfo(sizeof(TessLevels), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT), MemoryRequirement::HostVisible);
+	const BufferWithMemory tessLevelsBuffer (vk, device, allocator, makeBufferCreateInfo(sizeof(TessLevels), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT), MemoryRequirement::HostVisible);
 
 	if (m_params.useTessLevels)
 	{
@@ -464,9 +466,9 @@ tcu::TestStatus PassthroughTestInstance::iterate (void)
 
 	// Vertex attributes
 
-	const VkDeviceSize	vertexDataSizeBytes	= sizeInBytes(m_params.vertices);
-	const VkFormat		vertexFormat		= VK_FORMAT_R32G32B32A32_SFLOAT;
-	const Buffer		vertexBuffer		(vk, device, allocator, makeBufferCreateInfo(vertexDataSizeBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryRequirement::HostVisible);
+	const VkDeviceSize		vertexDataSizeBytes	= sizeInBytes(m_params.vertices);
+	const VkFormat			vertexFormat		= VK_FORMAT_R32G32B32A32_SFLOAT;
+	const BufferWithMemory	vertexBuffer		(vk, device, allocator, makeBufferCreateInfo(vertexDataSizeBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryRequirement::HostVisible);
 
 	{
 		const Allocation& alloc = vertexBuffer.getAllocation();
@@ -497,17 +499,17 @@ tcu::TestStatus PassthroughTestInstance::iterate (void)
 	const tcu::IVec2			  renderSize				 = tcu::IVec2(RENDER_SIZE, RENDER_SIZE);
 	const VkFormat				  colorFormat				 = VK_FORMAT_R8G8B8A8_UNORM;
 	const VkImageSubresourceRange colorImageSubresourceRange = makeImageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT, 0u, 1u, 0u, 1u);
-	const Image					  colorAttachmentImage		 (vk, device, allocator,
+	const ImageWithMemory		  colorAttachmentImage		 (vk, device, allocator,
 															 makeImageCreateInfo(renderSize, colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 1u),
 															 MemoryRequirement::Any);
 
 	// Color output buffer: image will be copied here for verification.
 	//                      We use two buffers, one for each case.
 
-	const VkDeviceSize	colorBufferSizeBytes		= renderSize.x()*renderSize.y() * tcu::getPixelSize(mapVkFormat(colorFormat));
-	const Buffer		colorBuffer1				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
-	const Buffer		colorBuffer2				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
-	const Buffer* const colorBuffer[PIPELINE_CASES] = { &colorBuffer1, &colorBuffer2 };
+	const VkDeviceSize			colorBufferSizeBytes		= renderSize.x()*renderSize.y() * tcu::getPixelSize(mapVkFormat(colorFormat));
+	const BufferWithMemory		colorBuffer1				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
+	const BufferWithMemory		colorBuffer2				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
+	const BufferWithMemory* const colorBuffer[PIPELINE_CASES] = { &colorBuffer1, &colorBuffer2 };
 
 	// Pipeline
 
@@ -694,19 +696,19 @@ TestInstance* IdentityTessellationShaderTestCase::createInstance (Context& conte
 
 inline TestCase* makeIdentityGeometryShaderCase (tcu::TestContext& testCtx, const TessPrimitiveType primitiveType)
 {
+	// Passthrough geometry shader has no effect
 	return new IdentityGeometryShaderTestCase(
 		testCtx,
 		"tessellate_" + de::toString(getTessPrimitiveTypeShaderName(primitiveType)) + "_passthrough_geometry_no_change",
-		"Passthrough geometry shader has no effect",
 		primitiveType);
 }
 
 inline TestCase* makeIdentityTessellationShaderCase (tcu::TestContext& testCtx, const TessPrimitiveType primitiveType)
 {
+	// Passthrough tessellation shader has no effect
 	return new IdentityTessellationShaderTestCase(
 		testCtx,
 		"passthrough_tessellation_geometry_shade_" + de::toString(getTessPrimitiveTypeShaderName(primitiveType)) + "_no_change",
-		"Passthrough tessellation shader has no effect",
 		primitiveType);
 }
 
@@ -716,7 +718,8 @@ inline TestCase* makeIdentityTessellationShaderCase (tcu::TestContext& testCtx, 
 //! Ported from dEQP-GLES31.functional.tessellation_geometry_interaction.render.passthrough.*
 tcu::TestCaseGroup* createGeometryPassthroughTests (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "passthrough", "Render various types with either passthrough geometry or tessellation shader"));
+	// Render various types with either passthrough geometry or tessellation shader
+	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "passthrough"));
 
 	// Passthrough geometry shader
 	group->addChild(makeIdentityGeometryShaderCase(testCtx, TESSPRIMITIVETYPE_TRIANGLES));

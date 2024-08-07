@@ -57,6 +57,7 @@
 
 #include <limits>
 #include <algorithm>
+#include <unordered_map>
 
 #define VK_DESCRIPTOR_TYPE_LAST (VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT + 1)
 
@@ -256,8 +257,9 @@ struct Environment
 	const VkAllocationCallbacks*		allocationCallbacks;
 	deUint32							maxResourceConsumers;		// Maximum number of objects using same Object::Resources concurrently
 #ifdef CTS_USES_VULKANSC
-	de::SharedPtr<ResourceInterface>	resourceInterface;
+	de::SharedPtr<ResourceInterface>		resourceInterface;
 	VkPhysicalDeviceVulkanSC10Properties	vulkanSC10Properties;
+	VkPhysicalDeviceProperties				properties;
 #endif // CTS_USES_VULKANSC
 	const tcu::CommandLine&			commandLine;
 
@@ -275,6 +277,7 @@ struct Environment
 #ifdef CTS_USES_VULKANSC
 		, resourceInterface		(context.getResourceInterface())
 		, vulkanSC10Properties	(context.getDeviceVulkanSC10Properties())
+		, properties			(context.getDeviceProperties())
 #endif // CTS_USES_VULKANSC
 		, commandLine			(context.getTestContext().getCommandLine())
 	{
@@ -484,6 +487,7 @@ enum
 	MAX_CONCURRENT_DEVICES			= 32,
 	MAX_CONCURRENT_SYNC_PRIMITIVES	= 100,
 	MAX_CONCURRENT_PIPELINE_CACHES	= 128,
+	MAX_CONCURRENT_QUERY_POOLS		= 8192,
 	DEFAULT_MAX_CONCURRENT_OBJECTS	= 16*1024,
 };
 
@@ -497,7 +501,7 @@ struct Instance
 
 		Parameters (void) {}
 
-		Parameters (vector<string>& extensions)
+		Parameters (vector<string> extensions)
 			: instanceExtensions	(extensions)
 		{}
 	};
@@ -514,17 +518,27 @@ struct Instance
 
 	static Move<VkInstance> create (const Environment& env, const Resources&, const Parameters& params)
 	{
+		VkInstanceCreateFlags				instanceFlags		= 0u;
+		const vector<VkExtensionProperties>	instanceExts		= enumerateInstanceExtensionProperties(env.vkp, DE_NULL);
 		vector<const char*>					extensionNamePtrs;
-		const vector<VkExtensionProperties>	instanceExts = enumerateInstanceExtensionProperties(env.vkp, DE_NULL);
 		for (const auto& extName : params.instanceExtensions)
 		{
 			bool extNotInCore = !isCoreInstanceExtension(env.apiVersion, extName);
-			if (extNotInCore && !isExtensionSupported(instanceExts.begin(), instanceExts.end(), RequiredExtension(extName)))
+			if (extNotInCore && !isExtensionStructSupported(instanceExts.begin(), instanceExts.end(), RequiredExtension(extName)))
 				TCU_THROW(NotSupportedError, (extName + " is not supported").c_str());
 
 			if (extNotInCore)
 				extensionNamePtrs.push_back(extName.c_str());
 		}
+
+#ifndef CTS_USES_VULKANSC
+		// Enable portability if available. Needed for portability drivers, otherwise loader will complain and make tests fail
+		if (vk::isExtensionStructSupported(instanceExts, vk::RequiredExtension("VK_KHR_portability_enumeration")))
+		{
+			extensionNamePtrs.emplace_back("VK_KHR_portability_enumeration");
+			instanceFlags |= vk::VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+		}
+#endif // CTS_USES_VULKANSC
 
 		const VkApplicationInfo		appInfo			=
 		{
@@ -541,7 +555,7 @@ struct Instance
 		{
 			VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
 			DE_NULL,
-			(VkInstanceCreateFlags)0,
+			instanceFlags,
 			&appInfo,
 			0u,																// enabledLayerNameCount
 			DE_NULL,														// ppEnabledLayerNames
@@ -581,7 +595,7 @@ struct Device
 		deUint32				queueFamilyIndex;
 
 		Resources (const Environment& env, const Parameters& params)
-			: instance			(env, Instance::Parameters())
+			: instance			(env, Instance::Parameters(vector<string>{ string{"VK_KHR_get_physical_device_properties2"} }))
 #ifndef CTS_USES_VULKANSC
 			, vki(env.vkp, *instance.object)
 #else
@@ -640,6 +654,7 @@ struct Device
 		};
 
 		void* pNext									= DE_NULL;
+		std::vector<const char*> extensions;
 #ifdef CTS_USES_VULKANSC
 		VkDeviceObjectReservationCreateInfo memReservationInfo	= env.commandLine.isSubProcess() ? env.resourceInterface->getStatMax() : resetDeviceObjectReservationCreateInfo();
 		memReservationInfo.pNext								= pNext;
@@ -675,7 +690,26 @@ struct Device
 				memReservationInfo.pPipelinePoolSizes				= poolSizes.data();
 			}
 		}
+#else
+		VkPhysicalDevicePipelineCreationCacheControlFeatures pipelineCreationCacheControlFeatures = vk::initVulkanStructure();
+		VkPhysicalDeviceVulkan13Features vulkan13Features = vk::initVulkanStructure();
+		if (env.apiVersion < VK_API_VERSION_1_3) {
+			VkPhysicalDeviceFeatures2 features2 = vk::initVulkanStructure(&pipelineCreationCacheControlFeatures);
+			res.vki.getPhysicalDeviceFeatures2(res.physicalDevice, &features2);
+			pipelineCreationCacheControlFeatures.pNext = pNext;
+			pNext = &pipelineCreationCacheControlFeatures;
+			extensions.push_back("VK_EXT_pipeline_creation_cache_control");
+		} else {
+			VkPhysicalDeviceFeatures2 features2 = vk::initVulkanStructure(&vulkan13Features);
+			res.vki.getPhysicalDeviceFeatures2(res.physicalDevice, &features2);
+			vulkan13Features.pNext = pNext;
+			pNext = &vulkan13Features;
+		}
 #endif // CTS_USES_VULKANSC
+
+		VkPhysicalDeviceFeatures2	enabledFeatures = getPhysicalDeviceFeatures2(res.vki, res.physicalDevice);
+		enabledFeatures.pNext = pNext;
+		pNext = &enabledFeatures;
 
 		const VkDeviceCreateInfo		deviceInfo	=
 		{
@@ -771,7 +805,8 @@ struct DeviceGroup
 
 	static deUint32 getMaxConcurrent (Context& context, const Parameters& params)
 	{
-		return getSafeObjectCount<DeviceGroup>(context, params, MAX_CONCURRENT_DEVICES);
+		const vector<VkPhysicalDeviceGroupProperties> devGroupProperties = enumeratePhysicalDeviceGroups(context.getInstanceInterface(), context.getInstance());
+		return getSafeObjectCount<DeviceGroup>(context, params, MAX_CONCURRENT_DEVICES / devGroupProperties[params.deviceGroupIndex].physicalDeviceCount);
 	}
 
 	static Move<VkDevice> create (const Environment& env, const Resources& res, const Parameters& params)
@@ -836,6 +871,8 @@ struct DeviceGroup
 		}
 #endif // CTS_USES_VULKANSC
 
+		VkPhysicalDeviceFeatures enabledFeatures = getPhysicalDeviceFeatures(res.vki, res.physicalDevices[params.deviceIndex]);
+
 		const VkDeviceCreateInfo			deviceGroupCreateInfo =
 		{
 			VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
@@ -847,7 +884,7 @@ struct DeviceGroup
 			DE_NULL,											// ppEnabledLayerNames
 			0u,													// enabledExtensionNameCount
 			DE_NULL,											// ppEnabledExtensionNames
-			DE_NULL,											// pEnabledFeatures
+			&enabledFeatures,									// pEnabledFeatures
 		};
 
 		return createCustomDevice(env.commandLine.isValidationEnabled(), env.vkp, env.instance, res.vki, res.physicalDevices[params.deviceIndex], &deviceGroupCreateInfo, env.allocationCallbacks);
@@ -1303,7 +1340,7 @@ struct QueryPool
 
 	static deUint32 getMaxConcurrent (Context& context, const Parameters& params)
 	{
-		return getSafeObjectCount<QueryPool>(context, params, DEFAULT_MAX_CONCURRENT_OBJECTS);
+		return getSafeObjectCount<QueryPool>(context, params, MAX_CONCURRENT_QUERY_POOLS);
 	}
 
 	static Move<VkQueryPool> create (const Environment& env, const Resources&, const Parameters& params)
@@ -1412,7 +1449,11 @@ struct PipelineCache
 
 	struct Parameters
 	{
+		bool externSync = false;
 		Parameters (void) {}
+		Parameters (bool externSync_)
+			: externSync	(externSync_)
+		{}
 	};
 
 	struct Resources
@@ -1430,8 +1471,9 @@ struct PipelineCache
 		ShaderModule::initPrograms(dst, ShaderModule::Parameters(VK_SHADER_STAGE_COMPUTE_BIT, "comp"));
 	}
 
-	static Move<VkPipelineCache> create (const Environment& env, const Resources&, const Parameters&)
+	static Move<VkPipelineCache> create (const Environment& env, const Resources&, const Parameters& params)
 	{
+		(void)params;
 #ifdef CTS_USES_VULKANSC
 		// creating dummy compute pipeline to ensure pipeline cache is not empty
 		if (!env.commandLine.isSubProcess())
@@ -1469,13 +1511,16 @@ struct PipelineCache
 
 			Move<VkPipeline>						pipeline					= createComputePipeline(env.vkd, env.device, DE_NULL, &pipelineInfo);
 		}
+#else
+		VkPipelineCacheCreateFlags					pipelineCacheCreateFlags = params.externSync ? (VkPipelineCacheCreateFlags)VK_PIPELINE_CACHE_CREATE_EXTERNALLY_SYNCHRONIZED_BIT : 0u;
 #endif // CTS_USES_VULKANSC
+
 		const VkPipelineCacheCreateInfo	pipelineCacheInfo	=
 		{
 			VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,				// VkStructureType				sType;
 			DE_NULL,													// const void*					pNext;
 #ifndef CTS_USES_VULKANSC
-			(VkPipelineCacheCreateFlags)0u,								// VkPipelineCacheCreateFlags	flags;
+			pipelineCacheCreateFlags,									// VkPipelineCacheCreateFlags	flags;
 			0u,															// size_t						initialDataSize;
 			DE_NULL,													// const void*					pInitialData;
 #else
@@ -1487,6 +1532,106 @@ struct PipelineCache
 		};
 
 		return createPipelineCache(env.vkd, env.device, &pipelineCacheInfo, env.allocationCallbacks);
+	}
+};
+
+struct MergedPipelineCache
+{
+	typedef VkPipelineCache Type;
+
+	struct Parameters
+	{
+		bool srcExternSync;
+		bool dstExternSync;
+		Parameters(bool srcExternSync_, bool dstExternSync_)
+			: srcExternSync	(srcExternSync_)
+			, dstExternSync	(dstExternSync_)
+		{}
+	};
+
+	struct Resources
+	{
+		inline static std::unordered_map<VkDevice, SharedPtr<Dependency<PipelineCache>>>			srcPipelineCaches;
+		Resources(const Environment& env, const Parameters& params)
+		{
+			if (srcPipelineCaches.find(env.device) == srcPipelineCaches.end()) {
+				srcPipelineCaches[env.device] = SharedPtr<Dependency<PipelineCache>>(new Dependency<PipelineCache>(env, {params.srcExternSync}));
+			}
+		}
+		~Resources() {
+			if (!srcPipelineCaches.empty()) {
+				srcPipelineCaches.clear();
+			}
+		}
+	};
+
+	static deUint32 getMaxConcurrent (Context& context, const Parameters& params)
+	{
+		return getSafeObjectCount<MergedPipelineCache>(context, params, MAX_CONCURRENT_PIPELINE_CACHES);
+	}
+
+	static void initPrograms(SourceCollections& dst, Parameters)
+	{
+		ShaderModule::initPrograms(dst, ShaderModule::Parameters(VK_SHADER_STAGE_COMPUTE_BIT, "comp"));
+	}
+
+	static Move<VkPipelineCache> create(const Environment& env, const Resources& resources, const Parameters& params)
+	{
+		(void)resources;
+		// creating dummy compute pipeline to ensure pipeline cache is not empty
+		if (!env.commandLine.isSubProcess())
+		{
+			const Unique<VkShaderModule>			shaderModule				(createShaderModule(env.vkd, env.device, env.programBinaries.get("comp"), 0u));
+
+			const Move<VkDescriptorSetLayout>		descriptorSetLayout			(DescriptorSetLayoutBuilder()
+																					.addSingleBinding(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT)
+																					.addSingleBinding(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT)
+																					.build(env.vkd, env.device));
+
+			const Move<VkPipelineLayout>			pipelineLayout				(makePipelineLayout(env.vkd, env.device, *descriptorSetLayout));
+
+			const VkPipelineShaderStageCreateInfo	stageCreateInfo				=
+			{
+				VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,			// VkStructureType                     sType;
+				DE_NULL,														// const void*                         pNext;
+				0u,																// VkPipelineShaderStageCreateFlags    flags;
+				VK_SHADER_STAGE_COMPUTE_BIT,									// VkShaderStageFlagBits               stage;
+				*shaderModule,													// VkShaderModule                      module;
+				"main",															// const char*                         pName;
+				DE_NULL,														// const VkSpecializationInfo*         pSpecializationInfo;
+			};
+
+			const VkComputePipelineCreateInfo		pipelineInfo				=
+			{
+				VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,					// VkStructureType					sType
+				DE_NULL,														// const void*						pNext
+				(VkPipelineCreateFlags)0,										// VkPipelineCreateFlags			flags
+				stageCreateInfo,												// VkPipelineShaderStageCreateInfo	stage
+				*pipelineLayout,												// VkPipelineLayout					layout
+				DE_NULL,														// VkPipeline						basePipelineHandle
+				0u																// deInt32							basePipelineIndex
+			};
+
+			Move<VkPipeline>						pipeline					= createComputePipeline(env.vkd, env.device, DE_NULL, &pipelineInfo);
+		}
+
+		VkPipelineCacheCreateFlags					pipelineCacheCreateFlags	= params.dstExternSync ? (VkPipelineCacheCreateFlags)VK_PIPELINE_CACHE_CREATE_EXTERNALLY_SYNCHRONIZED_BIT : 0u;
+
+		const VkPipelineCacheCreateInfo	pipelineCacheInfo	=
+		{
+			VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,				// VkStructureType				sType;
+			DE_NULL,													// const void*					pNext;
+			pipelineCacheCreateFlags,									// VkPipelineCacheCreateFlags	flags;
+			0u,															// size_t						initialDataSize;
+			DE_NULL,													// const void*					pInitialData;
+		};
+
+		auto pipelineCache = createPipelineCache(env.vkd, env.device, &pipelineCacheInfo, env.allocationCallbacks);
+#ifndef CTS_USES_VULKANSC
+		VkPipelineCache srcCache = resources.srcPipelineCaches[env.device]->object.get();
+		env.vkd.mergePipelineCaches(env.device, pipelineCache.get(), 1u, &srcCache);
+#endif
+		return pipelineCache;
 	}
 };
 
@@ -2601,6 +2746,8 @@ class SingletonDevice
 
 		const char *extName = "VK_EXT_private_data";
 
+		VkPhysicalDeviceFeatures enabledFeatures = getPhysicalDeviceFeatures(context.getInstanceInterface(), context.getPhysicalDevice());
+
 		const VkDeviceCreateInfo		deviceInfo	=
 		{
 			VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
@@ -2612,7 +2759,7 @@ class SingletonDevice
 			DE_NULL,								// ppEnabledLayerNames
 			1u,										// enabledExtensionNameCount
 			&extName,								// ppEnabledExtensionNames
-			DE_NULL,								// pEnabledFeatures
+			&enabledFeatures,						// pEnabledFeatures
 		};
 
 		Move<VkDevice> device = createCustomDevice(context.getTestContext().getCommandLine().isValidationEnabled(),
@@ -2958,10 +3105,10 @@ struct EnvClone
 		: deviceRes	(parent, deviceParams)
 		, device	(Device::create(parent, deviceRes, deviceParams))
 #ifndef CTS_USES_VULKANSC
-		, vkd(de::MovePtr<DeviceDriver>(new DeviceDriver(parent.vkp, parent.instance, *device)))
+		, vkd(de::MovePtr<DeviceDriver>(new DeviceDriver(parent.vkp, parent.instance, *device, parent.apiVersion, parent.commandLine)))
 		, env(parent.vkp, parent.apiVersion, parent.instanceInterface, parent.instance, *vkd, *device, deviceRes.queueFamilyIndex, parent.programBinaries, parent.allocationCallbacks, maxResourceConsumers, parent.commandLine)
 #else
-		, vkd(de::MovePtr<DeviceDriverSC, DeinitDeviceDeleter>(new DeviceDriverSC(parent.vkp, parent.instance, *device, parent.commandLine, parent.resourceInterface, parent.vulkanSC10Properties), vk::DeinitDeviceDeleter(parent.resourceInterface.get(), *device)))
+		, vkd(de::MovePtr<DeviceDriverSC, DeinitDeviceDeleter>(new DeviceDriverSC(parent.vkp, parent.instance, *device, parent.commandLine, parent.resourceInterface, parent.vulkanSC10Properties, parent.properties, parent.apiVersion), vk::DeinitDeviceDeleter(parent.resourceInterface.get(), *device)))
 		, env(parent.vkp, parent.apiVersion, parent.instanceInterface, parent.instance, *vkd, *device, deviceRes.queueFamilyIndex, parent.programBinaries, parent.allocationCallbacks, maxResourceConsumers, parent.resourceInterface, parent.vulkanSC10Properties, parent.commandLine)
 #endif // CTS_USES_VULKANSC
 	{
@@ -3344,6 +3491,7 @@ struct CaseDescriptions
 	CaseDescription<QueryPool>				queryPool;
 	CaseDescription<ShaderModule>			shaderModule;
 	CaseDescription<PipelineCache>			pipelineCache;
+	CaseDescription<MergedPipelineCache>	mergedPipelineCache;
 	CaseDescription<PipelineLayout>			pipelineLayout;
 	CaseDescription<RenderPass>				renderPass;
 	CaseDescription<GraphicsPipeline>		graphicsPipeline;
@@ -3363,10 +3511,21 @@ void addCases (tcu::TestCaseGroup *group, const CaseDescription<Object>& cases)
 	for (const NamedParameters<Object>* cur = cases.paramsBegin; cur != cases.paramsEnd; ++cur)
 	{
 		if(cases.supportFunction == DE_NULL)
-			addFunctionCase(group, cur->name, "", cases.function, cur->parameters);
+			addFunctionCase(group, cur->name, cases.function, cur->parameters);
 		else
-			addFunctionCase(group, cur->name, "", cases.supportFunction, cases.function, cur->parameters);
+			addFunctionCase(group, cur->name, cases.supportFunction, cases.function, cur->parameters);
 	}
+}
+
+void checkImageCubeArraySupport (Context& context, const ImageView::Parameters params)
+{
+	if (params.viewType == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY && !context.getDeviceFeatures().imageCubeArray)
+		TCU_THROW(NotSupportedError, "imageCubeArray feature is not supported by this implementation");
+}
+
+void checkGetPhysicalDevicePropertiesExtension (Context& context, const Device::Parameters)
+{
+	context.requireInstanceFunctionality("VK_KHR_get_physical_device_properties2");
 }
 
 void checkEventSupport (Context& context, const Event::Parameters)
@@ -3376,6 +3535,15 @@ void checkEventSupport (Context& context, const Event::Parameters)
 		TCU_THROW(NotSupportedError, "VK_KHR_portability_subset: Events are not supported by this implementation");
 #else
 	DE_UNREF(context);
+#endif // CTS_USES_VULKANSC
+}
+
+void checkPipelineCacheControlSupport (Context& context, const MergedPipelineCache::Parameters)
+{
+	(void)context;
+#ifndef CTS_USES_VULKANSC
+	if (!context.isDeviceFunctionalitySupported("VK_EXT_pipeline_creation_cache_control") || !context.getPipelineCreationCacheControlFeatures().pipelineCreationCacheControl)
+		TCU_THROW(NotSupportedError, "pipelineCreationCacheControl not supported by this implementation");
 #endif // CTS_USES_VULKANSC
 }
 
@@ -3395,9 +3563,9 @@ void addCasesWithProgs (tcu::TestCaseGroup *group, const CaseDescription<Object>
 	for (const NamedParameters<Object>* cur = cases.paramsBegin; cur != cases.paramsEnd; ++cur)
 	{
 		if (cases.supportFunction == DE_NULL)
-			addFunctionCaseWithPrograms(group, cur->name, "", Object::initPrograms, cases.function, cur->parameters);
+			addFunctionCaseWithPrograms(group, cur->name, Object::initPrograms, cases.function, cur->parameters);
 		else
-			addFunctionCaseWithPrograms(group, cur->name, "", cases.supportFunction, Object::initPrograms, cases.function, cur->parameters);
+			addFunctionCaseWithPrograms(group, cur->name, cases.supportFunction, Object::initPrograms, cases.function, cur->parameters);
 	}
 }
 
@@ -3419,6 +3587,7 @@ static void createTests (tcu::TestCaseGroup* group, CaseDescriptions cases)
 	addCasesWithProgs	(group, cases.shaderModule);
 #ifndef CTS_USES_VULKANSC
 	addCases			(group, cases.pipelineCache);
+	addCasesWithProgs	(group, cases.mergedPipelineCache);
 #else
 	addCasesWithProgs	(group, cases.pipelineCache);
 #endif // CTS_USES_VULKANSC
@@ -3445,9 +3614,9 @@ static void cleanupGroup (tcu::TestCaseGroup* group, CaseDescriptions cases)
 }
 #endif // CTS_USES_VULKANSC
 
-tcu::TestCaseGroup* createGroup (tcu::TestContext& testCtx, const char* name, const char* desc, const CaseDescriptions& cases)
+tcu::TestCaseGroup* createGroup (tcu::TestContext& testCtx, const char* name, const CaseDescriptions& cases)
 {
-	MovePtr<tcu::TestCaseGroup>	group	(new tcu::TestCaseGroup(testCtx, name, desc));
+	MovePtr<tcu::TestCaseGroup>	group	(new tcu::TestCaseGroup(testCtx, name));
 	createTests(group.get(), cases);
 	return group.release();
 }
@@ -3456,7 +3625,7 @@ tcu::TestCaseGroup* createGroup (tcu::TestContext& testCtx, const char* name, co
 
 tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 {
-	MovePtr<tcu::TestCaseGroup>	objectMgmtTests	(new tcu::TestCaseGroup(testCtx, "object_management", "Object management tests"));
+	MovePtr<tcu::TestCaseGroup>	objectMgmtTests	(new tcu::TestCaseGroup(testCtx, "object_management"));
 
 	const Image::Parameters		img1D			(0u, VK_IMAGE_TYPE_1D, VK_FORMAT_R8G8B8A8_UNORM, makeExtent3D(256,   1, 1), 1u,  4u, VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_LAYOUT_UNDEFINED);
 	const Image::Parameters		img2D			(0u, VK_IMAGE_TYPE_2D, VK_FORMAT_R8G8B8A8_UNORM, makeExtent3D( 64,  64, 1), 1u, 12u, VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, VK_IMAGE_LAYOUT_UNDEFINED);
@@ -3543,6 +3712,13 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 	{
 		{ "pipeline_cache",				PipelineCache::Parameters()		}
 	};
+	static const NamedParameters<MergedPipelineCache>	s_mergedPipelineCacheCases[]	=
+	{
+		{ "merged_pipeline_cache",					MergedPipelineCache::Parameters(false, false)	},
+		{ "merged_pipeline_cache_src_sync",			MergedPipelineCache::Parameters(true, false)	},
+		{ "merged_pipeline_cache_dst_sync",			MergedPipelineCache::Parameters(false, true)	},
+		{ "merged_pipeline_cache_src_dst_sync",		MergedPipelineCache::Parameters(true, true)		}
+	};
 	static const NamedParameters<PipelineLayout>		s_pipelineLayoutCases[]			=
 	{
 		{ "pipeline_layout_empty",		PipelineLayout::Parameters::empty()										},
@@ -3596,19 +3772,20 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 	const CaseDescriptions	s_createSingleGroup	=
 	{
 		CASE_DESC(createSingleTest	<Instance>,					s_instanceCases,			DE_NULL),
-		CASE_DESC(createSingleTest	<Device>,					s_deviceCases,				DE_NULL),
+		CASE_DESC(createSingleTest	<Device>,					s_deviceCases,				checkGetPhysicalDevicePropertiesExtension),
 		CASE_DESC(createSingleTest	<DeviceGroup>,				s_deviceGroupCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<DeviceMemory>,				s_deviceMemCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createSingleTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createSingleTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createSingleTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createSingleTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createSingleTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createSingleTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createSingleTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(createSingleTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(createSingleTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createSingleTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3621,7 +3798,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createSingleTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createSingleTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "single", "Create single object", s_createSingleGroup));
+	// Create single object
+	objectMgmtTests->addChild(createGroup(testCtx, "single", s_createSingleGroup));
 
 	const CaseDescriptions	s_createMultipleUniqueResourcesGroup	=
 	{
@@ -3637,13 +3815,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMultipleUniqueResourcesTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createMultipleUniqueResourcesTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createMultipleUniqueResourcesTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createMultipleUniqueResourcesTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createMultipleUniqueResourcesTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(createMultipleUniqueResourcesTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(createMultipleUniqueResourcesTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3656,7 +3835,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMultipleUniqueResourcesTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createMultipleUniqueResourcesTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "multiple_unique_resources", "Multiple objects with per-object unique resources", s_createMultipleUniqueResourcesGroup));
+	// Multiple objects with per-object unique resources
+	objectMgmtTests->addChild(createGroup(testCtx, "multiple_unique_resources", s_createMultipleUniqueResourcesGroup));
 
 	const CaseDescriptions	s_createMultipleSharedResourcesGroup	=
 	{
@@ -3672,13 +3852,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMultipleSharedResourcesTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createMultipleSharedResourcesTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createMultipleSharedResourcesTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createMultipleSharedResourcesTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createMultipleSharedResourcesTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(createMultipleSharedResourcesTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(createMultipleSharedResourcesTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3691,7 +3872,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMultipleSharedResourcesTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createMultipleSharedResourcesTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "multiple_shared_resources", "Multiple objects with shared resources", s_createMultipleSharedResourcesGroup));
+	// Multiple objects with shared resources
+	objectMgmtTests->addChild(createGroup(testCtx, "multiple_shared_resources", s_createMultipleSharedResourcesGroup));
 
 #ifndef CTS_USES_VULKANSC
 // Removed from Vulkan SC test set: VkAllocationCallbacks is not supported and pointers to this type must be NULL
@@ -3704,13 +3886,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMaxConcurrentTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createMaxConcurrentTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createMaxConcurrentTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createMaxConcurrentTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createMaxConcurrentTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(createMaxConcurrentTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(createMaxConcurrentTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3723,7 +3906,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createMaxConcurrentTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createMaxConcurrentTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "max_concurrent", "Maximum number of concurrently live objects", s_createMaxConcurrentGroup));
+	// Maximum number of concurrently live objects
+	objectMgmtTests->addChild(createGroup(testCtx, "max_concurrent", s_createMaxConcurrentGroup));
 #endif // CTS_USES_VULKANSC
 
 	const CaseDescriptions	s_multithreadedCreatePerThreadDeviceGroup	=
@@ -3735,13 +3919,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3754,7 +3939,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadDeviceTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_per_thread_device", "Multithreaded object construction with per-thread device ", s_multithreadedCreatePerThreadDeviceGroup));
+	// Multithreaded object construction with per-thread device
+	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_per_thread_device", s_multithreadedCreatePerThreadDeviceGroup));
 
 	const CaseDescriptions	s_multithreadedCreatePerThreadResourcesGroup	=
 	{
@@ -3765,13 +3951,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3784,7 +3971,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(multithreadedCreatePerThreadResourcesTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_per_thread_resources", "Multithreaded object construction with per-thread resources", s_multithreadedCreatePerThreadResourcesGroup));
+	// Multithreaded object construction with per-thread resources
+	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_per_thread_resources", s_multithreadedCreatePerThreadResourcesGroup));
 
 	const CaseDescriptions	s_multithreadedCreateSharedResourcesGroup	=
 	{
@@ -3800,13 +3988,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(multithreadedCreateSharedResourcesTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(multithreadedCreateSharedResourcesTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(multithreadedCreateSharedResourcesTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3819,7 +4008,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(multithreadedCreateSharedResourcesTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		EMPTY_CASE_DESC(CommandBuffer),			// \note Needs per-thread CommandPool
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_shared_resources", "Multithreaded object construction with shared resources", s_multithreadedCreateSharedResourcesGroup));
+	// Multithreaded object construction with shared resources
+	objectMgmtTests->addChild(createGroup(testCtx, "multithreaded_shared_resources", s_multithreadedCreateSharedResourcesGroup));
 
 #ifndef CTS_USES_VULKANSC
 
@@ -3833,13 +4023,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createSingleAllocCallbacksTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createSingleAllocCallbacksTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createSingleAllocCallbacksTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createSingleAllocCallbacksTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createSingleAllocCallbacksTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(createSingleAllocCallbacksTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(createSingleAllocCallbacksTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3852,7 +4043,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createSingleAllocCallbacksTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createSingleAllocCallbacksTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "single_alloc_callbacks", "Create single object", s_createSingleAllocCallbacksGroup));
+	// Create single object
+	objectMgmtTests->addChild(createGroup(testCtx, "single_alloc_callbacks", s_createSingleAllocCallbacksGroup));
 #endif // CTS_USES_VULKANSC
 
 
@@ -3868,13 +4060,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(allocCallbackFailTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(allocCallbackFailTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(allocCallbackFailTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(allocCallbackFailTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(allocCallbackFailTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		CASE_DESC(allocCallbackFailTest	<MergedPipelineCache>,		s_mergedPipelineCacheCases,	checkPipelineCacheControlSupport),
 		CASE_DESC(allocCallbackFailTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(allocCallbackFailTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3887,7 +4080,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(allocCallbackFailTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		EMPTY_CASE_DESC(CommandBuffer),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "alloc_callback_fail", "Allocation callback failure", s_allocCallbackFailGroup));
+	// Allocation callback failure
+	objectMgmtTests->addChild(createGroup(testCtx, "alloc_callback_fail", s_allocCallbackFailGroup));
 #endif // CTS_USES_VULKANSC
 
 #ifndef CTS_USES_VULKANSC
@@ -3909,6 +4103,7 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		EMPTY_CASE_DESC(QueryPool),
 		EMPTY_CASE_DESC(ShaderModule),
 		EMPTY_CASE_DESC(PipelineCache),
+		EMPTY_CASE_DESC(MergedPipelineCache),
 		EMPTY_CASE_DESC(PipelineLayout),
 		EMPTY_CASE_DESC(RenderPass),
 		CASE_DESC(allocCallbackFailMultipleObjectsTest <GraphicsPipeline>,		s_graphicsPipelineCases,	DE_NULL),
@@ -3921,7 +4116,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		EMPTY_CASE_DESC(CommandPool),
 		CASE_DESC(allocCallbackFailMultipleObjectsTest <CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createGroup(testCtx, "alloc_callback_fail_multiple", "Allocation callback failure creating multiple objects with one call", s_allocCallbackFailMultipleObjectsGroup));
+	// Allocation callback failure creating multiple objects with one call
+	objectMgmtTests->addChild(createGroup(testCtx, "alloc_callback_fail_multiple", s_allocCallbackFailMultipleObjectsGroup));
 #endif // CTS_USES_VULKANSC
 
 #ifndef CTS_USES_VULKANSC
@@ -3935,13 +4131,14 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createPrivateDataTest	<Buffer>,					s_bufferCases,				DE_NULL),
 		CASE_DESC(createPrivateDataTest	<BufferView>,				s_bufferViewCases,			DE_NULL),
 		CASE_DESC(createPrivateDataTest	<Image>,					s_imageCases,				DE_NULL),
-		CASE_DESC(createPrivateDataTest	<ImageView>,				s_imageViewCases,			DE_NULL),
+		CASE_DESC(createPrivateDataTest	<ImageView>,				s_imageViewCases,			checkImageCubeArraySupport),
 		CASE_DESC(createPrivateDataTest	<Semaphore>,				s_semaphoreCases,			DE_NULL),
 		CASE_DESC(createPrivateDataTest	<Event>,					s_eventCases,				checkEventSupport),
 		CASE_DESC(createPrivateDataTest	<Fence>,					s_fenceCases,				DE_NULL),
 		CASE_DESC(createPrivateDataTest	<QueryPool>,				s_queryPoolCases,			DE_NULL),
 		CASE_DESC(createPrivateDataTest	<ShaderModule>,				s_shaderModuleCases,		DE_NULL),
 		CASE_DESC(createPrivateDataTest	<PipelineCache>,			s_pipelineCacheCases,		DE_NULL),
+		EMPTY_CASE_DESC(MergedPipelineCache),
 		CASE_DESC(createPrivateDataTest	<PipelineLayout>,			s_pipelineLayoutCases,		DE_NULL),
 		CASE_DESC(createPrivateDataTest	<RenderPass>,				s_renderPassCases,			DE_NULL),
 		CASE_DESC(createPrivateDataTest	<GraphicsPipeline>,			s_graphicsPipelineCases,	DE_NULL),
@@ -3954,7 +4151,8 @@ tcu::TestCaseGroup* createObjectManagementTests (tcu::TestContext& testCtx)
 		CASE_DESC(createPrivateDataTest	<CommandPool>,				s_commandPoolCases,			DE_NULL),
 		CASE_DESC(createPrivateDataTest	<CommandBuffer>,			s_commandBufferCases,		DE_NULL),
 	};
-	objectMgmtTests->addChild(createTestGroup(testCtx, "private_data", "Multiple objects with private data", createTests, s_privateDataResourcesGroup, cleanupGroup));
+	// Multiple objects with private data
+	objectMgmtTests->addChild(createTestGroup(testCtx, "private_data", createTests, s_privateDataResourcesGroup, cleanupGroup));
 #endif // CTS_USES_VULKANSC
 
 	return objectMgmtTests.release();

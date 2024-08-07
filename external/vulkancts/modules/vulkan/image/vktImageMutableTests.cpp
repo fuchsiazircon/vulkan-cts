@@ -837,14 +837,14 @@ VkImageUsageFlags getImageUsageForTestCase (const CaseDef& caseDef)
 class UploadDownloadExecutor
 {
 public:
-	UploadDownloadExecutor(Context& context, VkDevice device, VkQueue queue, deUint32 queueFamilyIndex, const CaseDef& caseSpec) :
+	UploadDownloadExecutor(Context& context, bool haveMaintenance2, const DeviceInterface& deviceInterface, VkDevice device, VkQueue queue, deUint32 queueFamilyIndex, const CaseDef& caseSpec) :
 	m_caseDef(caseSpec),
-	m_haveMaintenance2(context.isDeviceFunctionalitySupported("VK_KHR_maintenance2")),
-	m_vk(context.getDeviceInterface()),
+	m_haveMaintenance2(haveMaintenance2),
+	m_vk(deviceInterface),
 	m_device(device),
 	m_queue(queue),
 	m_queueFamilyIndex(queueFamilyIndex),
-	m_allocator(context.getDeviceInterface(), device,
+	m_allocator(m_vk, device,
 		    getPhysicalDeviceMemoryProperties(context.getInstanceInterface(),
 						      context.getPhysicalDevice()))
 	{
@@ -1603,7 +1603,7 @@ tcu::TestStatus testMutable (Context& context, const CaseDef caseDef)
 	flushAlloc(vk, device, *colorBufferAlloc);
 
 	// Execute the test
-	UploadDownloadExecutor executor(context, device, context.getUniversalQueue(), context.getUniversalQueueFamilyIndex(), caseDef);
+	UploadDownloadExecutor executor(context, context.isDeviceFunctionalitySupported("VK_KHR_maintenance2"), context.getDeviceInterface(), device, context.getUniversalQueue(), context.getUniversalQueueFamilyIndex(), caseDef);
 	executor.run(context, *colorBuffer);
 
 	// Verify results
@@ -1706,11 +1706,11 @@ void checkSupport (Context& context, const CaseDef caseDef)
 
 tcu::TestCaseGroup* createImageMutableTests (TestContext& testCtx)
 {
-	de::MovePtr<TestCaseGroup> testGroup	(new TestCaseGroup(testCtx, "mutable", "Cases with mutable images"));
+	de::MovePtr<TestCaseGroup> testGroup	(new TestCaseGroup(testCtx, "mutable"));
 	for (int textureNdx = 0; textureNdx < DE_LENGTH_OF_ARRAY(s_textures); ++textureNdx)
 	{
 		const Texture&					texture					= s_textures[textureNdx];
-		de::MovePtr<tcu::TestCaseGroup> groupByImageViewType	(new tcu::TestCaseGroup(testCtx, getImageTypeName(texture.type()).c_str(), ""));
+		de::MovePtr<tcu::TestCaseGroup> groupByImageViewType	(new tcu::TestCaseGroup(testCtx, getImageTypeName(texture.type()).c_str()));
 
 		for (int imageFormatNdx = 0; imageFormatNdx < DE_LENGTH_OF_ARRAY(s_formats); ++imageFormatNdx)
 		for (int viewFormatNdx = 0; viewFormatNdx < DE_LENGTH_OF_ARRAY(s_formats); ++viewFormatNdx)
@@ -1744,11 +1744,11 @@ tcu::TestCaseGroup* createImageMutableTests (TestContext& testCtx)
 
 						std::string caseName = getFormatShortString(s_formats[imageFormatNdx]) + "_" + getFormatShortString(s_formats[viewFormatNdx]) +
 							"_" + getUploadString(upload) + "_" + getDownloadString(download);
-						addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, "", checkSupport, initPrograms, testMutable, caseDef);
+						addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, checkSupport, initPrograms, testMutable, caseDef);
 
 						caseDef.isFormatListTest = true;
 						caseName += "_format_list";
-						addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, "", checkSupport, initPrograms, testMutable, caseDef);
+						addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, checkSupport, initPrograms, testMutable, caseDef);
 					}
 				}
 			}
@@ -1768,7 +1768,7 @@ void checkAllSupported(const Extensions& supportedExtensions, const vector<strin
 		requiredExtName != requiredExtensions.end();
 		++requiredExtName)
 	{
-		if (!isExtensionSupported(supportedExtensions, RequiredExtension(*requiredExtName)))
+		if (!isExtensionStructSupported(supportedExtensions, RequiredExtension(*requiredExtName)))
 			TCU_THROW(NotSupportedError, (*requiredExtName + " is not supported").c_str());
 	}
 }
@@ -1782,6 +1782,8 @@ CustomInstance createInstanceWithWsi(Context&						context,
 
 	extensions.push_back("VK_KHR_surface");
 	extensions.push_back(getExtensionName(wsiType));
+	if (isDisplaySurface(wsiType))
+		extensions.push_back("VK_KHR_display");
 
 	// VK_EXT_swapchain_colorspace adds new surface formats. Driver can enumerate
 	// the formats regardless of whether VK_EXT_swapchain_colorspace was enabled,
@@ -1793,7 +1795,7 @@ CustomInstance createInstanceWithWsi(Context&						context,
 	// 2) Enable VK_EXT_swapchain colorspace if advertised by the driver.
 	//
 	// We opt for (2) as it provides basic coverage for the extension as a bonus.
-	if (isExtensionSupported(supportedExtensions, RequiredExtension("VK_EXT_swapchain_colorspace")))
+	if (isExtensionStructSupported(supportedExtensions, RequiredExtension("VK_EXT_swapchain_colorspace")))
 		extensions.push_back("VK_EXT_swapchain_colorspace");
 
 	checkAllSupported(supportedExtensions, extensions);
@@ -1885,7 +1887,7 @@ Move<VkDevice> createDeviceWithWsi(const PlatformInterface&		vkp,
 
 	for (int ndx = 0; ndx < DE_LENGTH_OF_ARRAY(extensions); ++ndx)
 	{
-		if (!isExtensionSupported(supportedExtensions, RequiredExtension(extensions[ndx])))
+		if (!isExtensionStructSupported(supportedExtensions, RequiredExtension(extensions[ndx])))
 			TCU_THROW(NotSupportedError, (string(extensions[ndx]) + " is not supported").c_str());
 	}
 
@@ -1936,7 +1938,7 @@ struct DeviceHelper
 			context.getResourceInterface(),
 #endif // CTS_USES_VULKANSC
 			context.getTestContext().getCommandLine()))
-		, vkd(context.getPlatformInterface(), context.getInstance(), *device)
+		, vkd(context.getPlatformInterface(), context.getInstance(), *device, context.getUsedApiVersion(), context.getTestContext().getCommandLine())
 		, queue(getDeviceQueue(vkd, *device, queueFamilyIndex, 0))
 	{
 	}
@@ -1952,7 +1954,7 @@ MovePtr<Display> createDisplay(const vk::Platform&	platform,
 	}
 	catch (const tcu::NotSupportedError& e)
 	{
-		if (isExtensionSupported(supportedExtensions, RequiredExtension(getExtensionName(wsiType))) &&
+		if (isExtensionStructSupported(supportedExtensions, RequiredExtension(getExtensionName(wsiType))) &&
 		    platform.hasDisplay(wsiType))
 		{
 			// If VK_KHR_{platform}_surface was supported, vk::Platform implementation
@@ -2054,7 +2056,7 @@ tcu::TestStatus testSwapchainMutable(Context& context, CaseDef caseDef)
 	const tcu::UVec2				desiredSize(256, 256);
 	const InstanceHelper			instHelper(context, wsiType);
 	const NativeObjects				native(context, instHelper.supportedExtensions, wsiType, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>		surface(createSurface(instHelper.vki, instHelper.instance, wsiType, *native.display, *native.window));
+	const Unique<VkSurfaceKHR>		surface(createSurface(instHelper.vki, instHelper.instance, wsiType, *native.display, *native.window, context.getTestContext().getCommandLine()));
 	const DeviceHelper				devHelper(context, instHelper.vki, instHelper.instance, *surface);
 	const DeviceInterface&			vk = devHelper.vkd;
 	const InstanceDriver&			vki = instHelper.vki;
@@ -2142,9 +2144,8 @@ tcu::TestStatus testSwapchainMutable(Context& context, CaseDef caseDef)
 	deMemset(colorBufferAlloc->getHostPtr(), 0, static_cast<std::size_t>(colorBufferSize));
 	flushAlloc(vk, device, *colorBufferAlloc);
 
-
 	// Execute the test
-	UploadDownloadExecutor executor(context, device, devHelper.queue, devHelper.queueFamilyIndex, caseDef);
+	UploadDownloadExecutor executor(context, false, vk, device, devHelper.queue, devHelper.queueFamilyIndex, caseDef);
 
 	executor.runSwapchain(context, *colorBuffer, swapchainImages[0]);
 
@@ -2172,18 +2173,18 @@ tcu::TestStatus testSwapchainMutable(Context& context, CaseDef caseDef)
 
 tcu::TestCaseGroup* createSwapchainImageMutableTests(TestContext& testCtx)
 {
-	de::MovePtr<TestCaseGroup> testGroup(new TestCaseGroup(testCtx, "swapchain_mutable", "Cases with swapchain mutable images"));
+	de::MovePtr<TestCaseGroup> testGroup(new TestCaseGroup(testCtx, "swapchain_mutable"));
 
 	for (int typeNdx = 0; typeNdx < vk::wsi::TYPE_LAST; ++typeNdx)
 	{
 		const vk::wsi::Type	wsiType = (vk::wsi::Type)typeNdx;
 
-		de::MovePtr<TestCaseGroup> testGroupWsi(new TestCaseGroup(testCtx, getName(wsiType), ""));
+		de::MovePtr<TestCaseGroup> testGroupWsi(new TestCaseGroup(testCtx, getName(wsiType)));
 
 		for (int textureNdx = 0; textureNdx < DE_LENGTH_OF_ARRAY(s_textures); ++textureNdx)
 		{
 			const Texture&					texture = s_textures[textureNdx];
-			de::MovePtr<tcu::TestCaseGroup> groupByImageViewType(new tcu::TestCaseGroup(testCtx, getImageTypeName(texture.type()).c_str(), ""));
+			de::MovePtr<tcu::TestCaseGroup> groupByImageViewType(new tcu::TestCaseGroup(testCtx, getImageTypeName(texture.type()).c_str()));
 
 			for (int imageFormatNdx = 0; imageFormatNdx < DE_LENGTH_OF_ARRAY(s_swapchainFormats); ++imageFormatNdx)
 				for (int viewFormatNdx = 0; viewFormatNdx < DE_LENGTH_OF_ARRAY(s_swapchainFormats); ++viewFormatNdx)
@@ -2218,7 +2219,7 @@ tcu::TestCaseGroup* createSwapchainImageMutableTests(TestContext& testCtx)
 								std::string caseName = getFormatShortString(s_swapchainFormats[imageFormatNdx]) + "_" + getFormatShortString(s_swapchainFormats[viewFormatNdx]) +
 									"_" + getUploadString(upload) + "_" + getDownloadString(download) + "_format_list";
 
-								addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, "", checkSupport, initPrograms, testSwapchainMutable, caseDef);
+								addFunctionCaseWithPrograms(groupByImageViewType.get(), caseName, checkSupport, initPrograms, testSwapchainMutable, caseDef);
 							}
 						}
 					}

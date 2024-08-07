@@ -24,6 +24,7 @@
 
 #include "vktApiBufferMemoryRequirementsTests.hpp"
 #include "vktApiBufferMemoryRequirementsTestsUtils.hpp"
+#include "vktCustomInstancesDevices.hpp"
 
 #include "vkMemUtil.hpp"
 #include "vkQueryUtil.hpp"
@@ -32,6 +33,7 @@
 #include "vkObjUtil.hpp"
 #include "deFilePath.hpp"
 #include "tcuTestLog.hpp"
+#include "tcuCommandLine.hpp"
 
 #include <algorithm>
 #include <array>
@@ -285,7 +287,7 @@ public:
 							MemoryRequirementsTest	(TestContext&			testCtx,
 													 const std::string&		name,
 													 const TestConfig		testConfig)
-								: TestCase		(testCtx, name, std::string())
+								: TestCase		(testCtx, name)
 								, m_testConfig	(testConfig)
 								, m_instConfig	(testConfig) {}
 
@@ -329,18 +331,6 @@ struct Info
 #define INFOCREATE(msg_) Info(Info::Create, (msg_), __FILE__, __LINE__)
 #define INFOUSAGE(msg_) Info(Info::Usage, (msg_), __FILE__, __LINE__)
 
-#ifndef VK_KHR_VIDEO_QUEUE_EXTENSION_NAME
-#define VK_KHR_VIDEO_QUEUE_EXTENSION_NAME "VK_KHR_video_queue"
-#endif
-
-#ifndef VK_EXT_VIDEO_ENCODE_H264_EXTENSION_NAME
-#define VK_EXT_VIDEO_ENCODE_H264_EXTENSION_NAME "VK_EXT_video_encode_h264"
-#endif
-
-#ifndef VK_EXT_VIDEO_DECODE_H264_EXTENSION_NAME
-#define VK_EXT_VIDEO_DECODE_H264_EXTENSION_NAME "VK_EXT_video_decode_h264"
-#endif
-
 #ifndef CTS_USES_VULKANSC
 VkVideoCodecOperationFlagsKHR readVideoCodecOperationFlagsKHR (const InstanceInterface& vki, const VkPhysicalDevice& device)
 {
@@ -348,10 +338,10 @@ VkVideoCodecOperationFlagsKHR readVideoCodecOperationFlagsKHR (const InstanceInt
 	vki.getPhysicalDeviceQueueFamilyProperties2(device, &queueFamilyPropertyCount, nullptr);
 	DE_ASSERT(queueFamilyPropertyCount);
 
-	std::vector<VkVideoQueueFamilyProperties2KHR>	videoQueueFamilyProperties(
+	std::vector<VkQueueFamilyVideoPropertiesKHR>	videoQueueFamilyProperties(
 														queueFamilyPropertyCount,
 														{
-														   VK_STRUCTURE_TYPE_VIDEO_QUEUE_FAMILY_PROPERTIES_2_KHR,	// VkStructureType					sType
+														   VK_STRUCTURE_TYPE_QUEUE_FAMILY_VIDEO_PROPERTIES_KHR,		// VkStructureType					sType
 														   nullptr,													// void*							pNext
 														   0														// VkVideoCodecOperationFlagsKHR	videoCodecOperations
 														});
@@ -369,8 +359,8 @@ VkVideoCodecOperationFlagsKHR readVideoCodecOperationFlagsKHR (const InstanceInt
 
 	vki.getPhysicalDeviceQueueFamilyProperties2(device, &queueFamilyPropertyCount, queueFamilyProperties.data());
 
-	VkVideoCodecOperationFlagsKHR	codecOperationFlags = VK_VIDEO_CODEC_OPERATION_INVALID_BIT_KHR;
-	for (const VkVideoQueueFamilyProperties2KHR& props : videoQueueFamilyProperties)
+	VkVideoCodecOperationFlagsKHR	codecOperationFlags = VK_VIDEO_CODEC_OPERATION_NONE_KHR;
+	for (const VkQueueFamilyVideoPropertiesKHR& props : videoQueueFamilyProperties)
 	{
 		codecOperationFlags |= props.videoCodecOperations;
 	}
@@ -384,6 +374,8 @@ void MemoryRequirementsTest::checkSupport (Context& context) const
 	const InstanceInterface&						intf				= context.getInstanceInterface();
 	const VkPhysicalDevice							physDevice			= context.getPhysicalDevice();
 	auto&											log					= context.getTestContext().getLog();
+
+	context.requireInstanceFunctionality("VK_KHR_get_physical_device_properties2");
 
 	if (m_testConfig.useMethod2)
 		context.requireDeviceFunctionality("VK_KHR_get_memory_requirements2");
@@ -510,7 +502,7 @@ void MemoryRequirementsTest::checkSupport (Context& context) const
 
 					if (i->any({VK_BUFFER_USAGE_VIDEO_ENCODE_SRC_BIT_KHR, VK_BUFFER_USAGE_VIDEO_ENCODE_DST_BIT_KHR}))
 					{
-						if (!context.isDeviceFunctionalitySupported(VK_EXT_VIDEO_ENCODE_H264_EXTENSION_NAME))
+						if (!context.isDeviceFunctionalitySupported(VK_KHR_VIDEO_ENCODE_H264_EXTENSION_NAME))
 						{
 							if (!msgs[3])
 							{
@@ -520,7 +512,7 @@ void MemoryRequirementsTest::checkSupport (Context& context) const
 							}
 							notSupported = true;
 						}
-						if (!(videoFlags & VK_VIDEO_CODEC_OPERATION_ENCODE_H264_BIT_EXT))
+						if (!(videoFlags & VK_VIDEO_CODEC_OPERATION_ENCODE_H264_BIT_KHR))
 						{
 							if (!msgs[4])
 							{
@@ -533,22 +525,22 @@ void MemoryRequirementsTest::checkSupport (Context& context) const
 					}
 					if (i->any({VK_BUFFER_USAGE_VIDEO_DECODE_SRC_BIT_KHR, VK_BUFFER_USAGE_VIDEO_DECODE_DST_BIT_KHR}))
 					{
-						if (!context.isDeviceFunctionalitySupported(VK_EXT_VIDEO_DECODE_H264_EXTENSION_NAME))
+						if (!context.isDeviceFunctionalitySupported(VK_KHR_VIDEO_DECODE_H264_EXTENSION_NAME))
 						{
 							if (!msgs[5])
 							{
 								if (entryCount++) str << std::endl;
-								str << INFOUSAGE("VK_EXT_video_decode_h264 not supported by device");
+								str << INFOUSAGE("VK_KHR_video_decode_h264 not supported by device");
 								msgs[5] = true;
 							}
 							notSupported = true;
 						}
-						if (!(videoFlags & VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_EXT))
+						if (!(videoFlags & VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR))
 						{
 							if (!msgs[6])
 							{
 								if (entryCount++) str << std::endl;
-								str << INFOUSAGE("Could not find a queue that supports VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_EXT on device");
+								str << INFOUSAGE("Could not find a queue that supports VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR on device");
 								msgs[6] = true;
 							}
 							notSupported = true;
@@ -721,49 +713,49 @@ BufferMemoryRequirementsInstance::chainVkStructure<VkExternalMemoryBufferCreateI
 }
 
 #ifndef CTS_USES_VULKANSC
-template<> void* BufferMemoryRequirementsInstance::chainVkStructure<VkVideoProfilesKHR> (void* pNext, const VkBufferUsageFlags& videoCodecUsage) const
+template<> void* BufferMemoryRequirementsInstance::chainVkStructure<VkVideoProfileListInfoKHR> (void* pNext, const VkBufferUsageFlags& videoCodecUsage) const
 {
 	const bool encode = (videoCodecUsage & VK_BUFFER_USAGE_VIDEO_ENCODE_SRC_BIT_KHR) || (videoCodecUsage & VK_BUFFER_USAGE_VIDEO_ENCODE_DST_BIT_KHR);
 	const bool decode = (videoCodecUsage & VK_BUFFER_USAGE_VIDEO_DECODE_SRC_BIT_KHR) || (videoCodecUsage & VK_BUFFER_USAGE_VIDEO_DECODE_DST_BIT_KHR);
 
-	static VkVideoEncodeH264ProfileEXT	encodeProfile
+	static VkVideoEncodeH264ProfileInfoKHR	encodeProfile
 	{
-		VK_STRUCTURE_TYPE_VIDEO_ENCODE_H264_PROFILE_EXT,		// VkStructureType						sType;
+		VK_STRUCTURE_TYPE_VIDEO_ENCODE_H264_PROFILE_INFO_KHR,	// VkStructureType						sType;
 		nullptr,												// const void*							pNext;
 		STD_VIDEO_H264_PROFILE_IDC_BASELINE						// StdVideoH264ProfileIdc				stdProfileIdc;
 	};
 
-	static VkVideoDecodeH264ProfileEXT	decodeProfile
+	static VkVideoDecodeH264ProfileInfoKHR	decodeProfile
 	{
-		VK_STRUCTURE_TYPE_VIDEO_DECODE_H264_PROFILE_EXT,		// VkStructureType						sType;
+		VK_STRUCTURE_TYPE_VIDEO_DECODE_H264_PROFILE_INFO_KHR,	// VkStructureType						sType;
 		nullptr,												// const void*							pNext;
 		STD_VIDEO_H264_PROFILE_IDC_BASELINE,					// StdVideoH264ProfileIdc				stdProfileIdc;
-		VK_VIDEO_DECODE_H264_PICTURE_LAYOUT_PROGRESSIVE_EXT		// VkVideoDecodeH264FieldLayoutFlagsEXT	fieldLayout;
+		VK_VIDEO_DECODE_H264_PICTURE_LAYOUT_PROGRESSIVE_KHR		// VkVideoDecodeH264FieldLayoutFlagsEXT	fieldLayout;
 	};
 
-	static const VkVideoProfileKHR	videoProfiles[]
+	static const VkVideoProfileInfoKHR	videoProfiles[]
 	{
 		// encode profile
 		{
-			VK_STRUCTURE_TYPE_VIDEO_PROFILE_KHR,				// VkStructureType						sType;
+			VK_STRUCTURE_TYPE_VIDEO_PROFILE_INFO_KHR,			// VkStructureType						sType;
 			&encodeProfile,										// void*								pNext;
-			VK_VIDEO_CODEC_OPERATION_ENCODE_H264_BIT_EXT,		// VkVideoCodecOperationFlagBitsKHR		videoCodecOperation;
+			VK_VIDEO_CODEC_OPERATION_ENCODE_H264_BIT_KHR,		// VkVideoCodecOperationFlagBitsKHR		videoCodecOperation;
 			VK_VIDEO_CHROMA_SUBSAMPLING_MONOCHROME_BIT_KHR,		// VkVideoChromaSubsamplingFlagsKHR		chromaSubsampling;
 			VK_VIDEO_COMPONENT_BIT_DEPTH_8_BIT_KHR,				// VkVideoComponentBitDepthFlagsKHR		lumaBitDepth;
 			VK_VIDEO_COMPONENT_BIT_DEPTH_8_BIT_KHR				// VkVideoComponentBitDepthFlagsKHR		chromaBitDepth;
 		},
 		// decode profile
 		{
-			VK_STRUCTURE_TYPE_VIDEO_PROFILE_KHR,				// VkStructureType						sType;
+			VK_STRUCTURE_TYPE_VIDEO_PROFILE_INFO_KHR,			// VkStructureType						sType;
 			&decodeProfile,										// void*								pNext;
-			VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_EXT,		// VkVideoCodecOperationFlagBitsKHR		videoCodecOperation;
+			VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR,		// VkVideoCodecOperationFlagBitsKHR		videoCodecOperation;
 			VK_VIDEO_CHROMA_SUBSAMPLING_MONOCHROME_BIT_KHR,		// VkVideoChromaSubsamplingFlagsKHR		chromaSubsampling;
 			VK_VIDEO_COMPONENT_BIT_DEPTH_8_BIT_KHR,				// VkVideoComponentBitDepthFlagsKHR		lumaBitDepth;
 			VK_VIDEO_COMPONENT_BIT_DEPTH_8_BIT_KHR				// VkVideoComponentBitDepthFlagsKHR		chromaBitDepth;
 		}
 	};
-	static VkVideoProfilesKHR	profiles;
-	profiles.sType			= VK_STRUCTURE_TYPE_VIDEO_PROFILES_KHR;
+	static VkVideoProfileListInfoKHR	profiles;
+	profiles.sType			= VK_STRUCTURE_TYPE_VIDEO_PROFILE_LIST_INFO_KHR;
 	profiles.pNext			= pNext;
 	if (encode && decode)
 	{
@@ -784,10 +776,44 @@ template<> void* BufferMemoryRequirementsInstance::chainVkStructure<VkVideoProfi
 }
 #endif // CTS_USES_VULKANSC
 
+static Move<VkDevice> createProtectedDevice(const Context &context)
+{
+	auto &cmdLine = context.getTestContext().getCommandLine();
+	const float queuePriority = 1.0f;
+
+	VkPhysicalDeviceProtectedMemoryFeatures protectedMemoryFeatures;
+	protectedMemoryFeatures.sType = vk::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROTECTED_MEMORY_FEATURES;
+	protectedMemoryFeatures.pNext = DE_NULL;
+	protectedMemoryFeatures.protectedMemory = VK_TRUE;
+
+	VkDeviceQueueCreateInfo queueInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,	// VkStructureType			sType;
+		DE_NULL,									// const void*				pNext;
+		vk::VK_DEVICE_QUEUE_CREATE_PROTECTED_BIT,	// VkDeviceQueueCreateFlags	flags;
+		context.getUniversalQueueFamilyIndex(),		// deUint32					queueFamilyIndex;
+		1u,											// deUint32					queueCount;
+		&queuePriority								// const float*				pQueuePriorities;
+	};
+	const VkDeviceCreateInfo deviceInfo =
+	{
+		VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,	// VkStructureType					sType;
+		&protectedMemoryFeatures,				// const void*						pNext;
+		(VkDeviceCreateFlags)0,					// VkDeviceCreateFlags				flags;
+		1u,										// uint32_t							queueCreateInfoCount;
+		&queueInfo,								// const VkDeviceQueueCreateInfo*	pQueueCreateInfos;
+		0u,										// uint32_t							enabledLayerCount;
+		DE_NULL,								// const char* const*				ppEnabledLayerNames;
+		0u,										// uint32_t							enabledExtensionCount;
+		DE_NULL,								// const char* const*				ppEnabledExtensionNames;
+		DE_NULL									// const VkPhysicalDeviceFeatures*	pEnabledFeatures;
+	};
+	return createCustomDevice(cmdLine.isValidationEnabled(), context.getPlatformInterface(), context.getInstance(), context.getInstanceInterface(), context.getPhysicalDevice(), &deviceInfo);
+}
+
 TestStatus	BufferMemoryRequirementsInstance::iterate (void)
 {
 	const DeviceInterface&							vkd					= m_context.getDeviceInterface();
-	const VkDevice									device				= m_context.getDevice();
 	const deUint32									queueFamilyIndex	= m_context.getUniversalQueueFamilyIndex();
 	const Method									method				= m_config.useMethod2
 																			? &BufferMemoryRequirementsInstance::getBufferMemoryRequirements2
@@ -798,6 +824,18 @@ TestStatus	BufferMemoryRequirementsInstance::iterate (void)
 	std::vector<BufferCreateBitsPtr>				failCreateBits;
 	std::vector<BufferUsageBitsPtr>					failUsageBits;
 	std::vector<ExternalMemoryHandleBitsPtr>		failExtMemHandleBits;
+
+	Move<VkDevice> protectedDevice;
+	VkDevice device;
+	if (m_config.createBits->contains(VK_BUFFER_CREATE_PROTECTED_BIT))
+	{
+		protectedDevice = createProtectedDevice(m_context);
+		device = *protectedDevice;
+	}
+	else
+	{
+		device = m_context.getDevice();
+	}
 
 	DE_ASSERT(!m_config.createBits->empty());
 	const VkBufferCreateFlags infoCreateFlags = *m_config.createBits;
@@ -817,7 +855,7 @@ TestStatus	BufferMemoryRequirementsInstance::iterate (void)
 #ifndef CTS_USES_VULKANSC
 				if (m_config.fateBits->contains(BufferFateFlagBits::Video))
 				{
-					pNext = chainVkStructure<VkVideoProfilesKHR>(pNext, infoUsageFlags);
+					pNext = chainVkStructure<VkVideoProfileListInfoKHR>(pNext, infoUsageFlags);
 				}
 #endif // CTS_USES_VULKANSC
 				if (m_config.incExtMemTypeFlags)
@@ -888,6 +926,9 @@ TestStatus	BufferMemoryRequirementsInstance::iterate (void)
 							break;
 						}
 					}
+
+					if (m_context.getTestContext().getWatchDog())
+						qpWatchDog_reset(m_context.getTestContext().getWatchDog());
 				}
 				else
 #endif // CTS_USES_VULKANSC
@@ -923,8 +964,6 @@ TestStatus	BufferMemoryRequirementsInstance::iterate (void)
 
 tcu::TestCaseGroup* createBufferMemoryRequirementsTests (tcu::TestContext& testCtx)
 {
-	cstr nilstr = "";
-
 	struct
 	{
 		bool		include;
@@ -970,16 +1009,16 @@ tcu::TestCaseGroup* createBufferMemoryRequirementsTests (tcu::TestContext& testC
 #endif
 	}
 
-	auto groupRoot = new TestCaseGroup(testCtx, "buffer_memory_requirements", "vkGetBufferMemoryRequirements*(...) routines tests.");
+	auto groupRoot = new TestCaseGroup(testCtx, "buffer_memory_requirements");
 	for (const auto& createBits : createBitPtrs)
 	{
-		auto groupCreate = new TestCaseGroup(testCtx, bitsToString(*createBits, "create_").c_str(), nilstr);
+		auto groupCreate = new TestCaseGroup(testCtx, bitsToString(*createBits, "create_").c_str());
 		for (const auto& extMemTypeFlag : extMemTypeFlags)
 		{
-			auto groupExtMemTypeFlags = new TestCaseGroup(testCtx, extMemTypeFlag.name, nilstr);
+			auto groupExtMemTypeFlags = new TestCaseGroup(testCtx, extMemTypeFlag.name);
 			for (const auto& method : methods)
 			{
-				auto groupMethod = new TestCaseGroup(testCtx, method.name, nilstr);
+				auto groupMethod = new TestCaseGroup(testCtx, method.name);
 				for (const auto& fateBits : fateBitPtrs)
 				{
 #ifndef CTS_USES_VULKANSC

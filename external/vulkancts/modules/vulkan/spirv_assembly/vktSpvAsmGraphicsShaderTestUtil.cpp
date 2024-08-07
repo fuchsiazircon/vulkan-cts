@@ -1852,7 +1852,8 @@ void createUnusedVariableModules (vk::SourceCollections& dst, UnusedVariableCont
 		}
 		shader	<< "OpExecutionMode %geom1_main Triangles\n"
 				<< "OpExecutionMode %geom1_main OutputTriangleStrip\n"
-				<< "OpExecutionMode %geom1_main OutputVertices 3\n";
+				<< "OpExecutionMode %geom1_main OutputVertices 3\n"
+				<< "OpExecutionMode %geom1_main Invocations 1\n";
 
 		// Decorations.
 		shader	<< "OpDecorate %out_gl_position BuiltIn Position\n"
@@ -2280,6 +2281,8 @@ void createMultipleEntries (vk::SourceCollections& dst, InstanceContext)
 		"OpExecutionMode %geom2_main OutputTriangleStrip\n"
 		"OpExecutionMode %geom1_main OutputVertices 3\n"
 		"OpExecutionMode %geom2_main OutputVertices 3\n"
+		"OpExecutionMode %geom1_main Invocations 1\n"
+		"OpExecutionMode %geom2_main Invocations 1\n"
 		"OpDecorate %out_gl_position BuiltIn Position\n"
 		"OpMemberDecorate %per_vertex_in 0 BuiltIn Position\n"
 		"OpMemberDecorate %per_vertex_in 1 BuiltIn PointSize\n"
@@ -2943,7 +2946,7 @@ Move<VkImage> createImageForResource (const DeviceInterface& vk, const VkDevice 
 	return createImage(vk, vkDevice, &resourceImageParams);
 }
 
-void copyBufferToImage (const DeviceInterface& vk, const VkDevice& device, const VkQueue& queue, VkCommandBuffer cmdBuffer, VkBuffer buffer, VkImage image, VkImageAspectFlags aspect)
+void copyBufferToImage (Context& context, const DeviceInterface& vk, const VkDevice& device, const VkQueue& queue, VkCommandPool cmdPool, VkCommandBuffer cmdBuffer, VkBuffer buffer, VkImage image, VkImageAspectFlags aspect)
 {
 	const VkBufferImageCopy			copyRegion			=
 	{
@@ -2968,6 +2971,7 @@ void copyBufferToImage (const DeviceInterface& vk, const VkDevice& device, const
 	endCommandBuffer(vk, cmdBuffer);
 
 	submitCommandsAndWait(vk, device, queue, cmdBuffer);
+	context.resetCommandPoolForVKSC(device, cmdPool);
 }
 
 VkImageAspectFlags getImageAspectFlags (VkFormat format)
@@ -3500,7 +3504,7 @@ TestStatus runAndVerifyDefaultPipeline (Context& context, InstanceContext instan
 
 				VK_CHECK(vk.bindImageMemory(device, *resourceImage, resourceImageMemory->getMemory(), resourceImageMemory->getOffset()));
 
-				copyBufferToImage(vk, device, queue, *cmdBuf, resourceBuffer.get(), resourceImage.get(), inputImageAspect);
+				copyBufferToImage(context, vk, device, queue, *cmdPool, *cmdBuf, resourceBuffer.get(), resourceImage.get(), inputImageAspect);
 
 				inResourceMemories.push_back(AllocationSp(resourceImageMemory.release()));
 				inResourceImages.push_back(ImageHandleSp(new ImageHandleUp(resourceImage)));
@@ -4419,6 +4423,7 @@ TestStatus runAndVerifyDefaultPipeline (Context& context, InstanceContext instan
 
 			// Submit & wait for completion
 			submitCommandsAndWait(vk, device, queue, cmdBuf.get());
+			context.resetCommandPoolForVKSC(device, *cmdPool);
 		}
 	}
 
@@ -4621,8 +4626,9 @@ TestStatus runAndVerifyDefaultPipeline (Context& context, InstanceContext instan
 								return tcu::TestStatus::fail("Value returned is invalid");
 
 							diff = outputFloats[expectedNdx] - expectedFloats[expectedNdx];
+							deUint32 intDiff = static_cast<deUint32>(diff);
 
-							if ((diff < 0.0f) || (deFloatFloor(diff) != diff))
+							if ((diff < 0.0f) || (expectedFloats[expectedNdx] + static_cast<float>(intDiff)) != outputFloats[expectedNdx])
 								return tcu::TestStatus::fail("Value returned should be equal to expected value plus non-negative integer");
 						}
 						else
@@ -4753,7 +4759,7 @@ void createTestForStage (vk::VkShaderStageFlagBits	stage,
 
 	ctx.renderFullSquare = renderFullSquare;
 	ctx.splitRenderArea	= splitRenderArea;
-	addFunctionCaseWithPrograms<InstanceContext>(tests, name, "", stageData.initProgramsFn, runAndVerifyDefaultPipeline, ctx);
+	addFunctionCaseWithPrograms<InstanceContext>(tests, name, stageData.initProgramsFn, runAndVerifyDefaultPipeline, ctx);
 }
 
 void createTestsForAllStages (const std::string&			name,
