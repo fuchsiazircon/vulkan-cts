@@ -68,6 +68,10 @@ if (DE_OS_IS_FUCHSIA)
     add_definitions(-DZ_HAVE_UNISTD_H)
 endif()
 
+if (NOT DE_COMPILER_IS_MSC)
+	add_definitions(-DZ_HAVE_UNISTD_H)
+endif ()
+
 set(CMAKE_C_FLAGS ${DE_3RD_PARTY_C_FLAGS})
 
 add_library(z STATIC ${ZLIB_SRCS})

@@ -215,7 +215,7 @@ bool DeviceGroupTestInstance::isPeerFetchAllowed (deUint32 memoryTypeIndex, deUi
 {
 	VkPeerMemoryFeatureFlags				peerMemFeatures1;
 	VkPeerMemoryFeatureFlags				peerMemFeatures2;
-	const DeviceDriver						vk						(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup);
+	const DeviceDriver						vk						(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup, m_context.getUsedApiVersion(), m_context.getTestContext().getCommandLine());
 	const VkPhysicalDeviceMemoryProperties	deviceMemProps1			= getPhysicalDeviceMemoryProperties(m_instanceWrapper->instance.getDriver(), m_physicalDevices[firstdeviceID]);
 	const VkPhysicalDeviceMemoryProperties	deviceMemProps2			= getPhysicalDeviceMemoryProperties(m_instanceWrapper->instance.getDriver(), m_physicalDevices[seconddeviceID]);
 	vk.getDeviceGroupPeerMemoryFeatures(*m_deviceGroup, deviceMemProps2.memoryTypes[memoryTypeIndex].heapIndex, firstdeviceID, seconddeviceID, &peerMemFeatures1);
@@ -375,9 +375,9 @@ void DeviceGroupTestInstance::init (void)
 		};
 		m_deviceGroup = createCustomDevice(m_context.getTestContext().getCommandLine().isValidationEnabled(), m_context.getPlatformInterface(), m_instanceWrapper->instance, instanceDriver, physicalDevice, &deviceCreateInfo);
 #ifndef CTS_USES_VULKANSC
-		m_deviceDriver = de::MovePtr<DeviceDriver>(new DeviceDriver(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup));
+		m_deviceDriver = de::MovePtr<DeviceDriver>(new DeviceDriver(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup, m_context.getUsedApiVersion(), m_context.getTestContext().getCommandLine()));
 #else
-		m_deviceDriver = de::MovePtr<DeviceDriverSC, DeinitDeviceDeleter>(new DeviceDriverSC(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup, m_context.getTestContext().getCommandLine(), m_context.getResourceInterface(), m_context.getDeviceVulkanSC10Properties()), vk::DeinitDeviceDeleter(m_context.getResourceInterface().get(), *m_deviceGroup));
+		m_deviceDriver = de::MovePtr<DeviceDriverSC, DeinitDeviceDeleter>(new DeviceDriverSC(m_context.getPlatformInterface(), m_instanceWrapper->instance, *m_deviceGroup, m_context.getTestContext().getCommandLine(), m_context.getResourceInterface(), m_context.getDeviceVulkanSC10Properties(), m_context.getDeviceProperties(), m_context.getUsedApiVersion()), vk::DeinitDeviceDeleter(m_context.getResourceInterface().get(), *m_deviceGroup));
 #endif // CTS_USES_VULKANSC
 	}
 
@@ -456,7 +456,8 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 		vk::Move<vk::VkDeviceMemory>	indexBufferMemory;
 		vk::Move<vk::VkDeviceMemory>	uniformBufferMemory;
 		vk::Move<vk::VkDeviceMemory>	sboBufferMemory;
-		vk::Move<vk::VkDeviceMemory>	imageMemory;
+		vk::Move<vk::VkDeviceMemory>	renderImageMemory;
+		vk::Move<vk::VkDeviceMemory>	readImageMemory;
 
 		Move<VkRenderPass>				renderPass;
 		Move<VkImage>					renderImage;
@@ -845,11 +846,19 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 			memoryTypeNdx = getMemoryIndex(memReqs.memoryTypeBits, m_useHostMemory ? 0 : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 			allocInfo.allocationSize = memReqs.size;
 			allocInfo.memoryTypeIndex = memoryTypeNdx;
-			imageMemory = allocateMemory(vk, *m_deviceGroup, &allocInfo);
+			renderImageMemory = allocateMemory(vk, *m_deviceGroup, &allocInfo);
+
+			dedicatedAllocInfo.image = *readImage;
+			dedicatedAllocInfo.buffer = DE_NULL;
+			memReqs = getImageMemoryRequirements(vk, *m_deviceGroup, readImage.get());
+			memoryTypeNdx = getMemoryIndex(memReqs.memoryTypeBits, m_useHostMemory ? 0 : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+			allocInfo.allocationSize = memReqs.size;
+			allocInfo.memoryTypeIndex = memoryTypeNdx;
+			readImageMemory = allocateMemory(vk, *m_deviceGroup, &allocInfo);
 		}
 
-		VK_CHECK(vk.bindImageMemory(*m_deviceGroup, *renderImage, imageMemory.get(), 0));
-		VK_CHECK(vk.bindImageMemory(*m_deviceGroup, *readImage, imageMemory.get(), 0));
+		VK_CHECK(vk.bindImageMemory(*m_deviceGroup, *renderImage, renderImageMemory.get(), 0));
+		VK_CHECK(vk.bindImageMemory(*m_deviceGroup, *readImage, readImageMemory.get(), 0));
 
 		// Create renderpass
 		{
@@ -1181,6 +1190,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 			endCommandBuffer(vk, *cmdBuffer);
 			const deUint32 deviceMask = (1 << firstDeviceID) | (1 << secondDeviceID);
 			submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+			m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 		}
 
 		// Bind renderImage across devices for SFR
@@ -1240,7 +1250,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 				VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO,					// sType
 				&devGroupBindInfo,											// pNext
 				*renderImage,												// image
-				imageMemory.get(),											// memory
+				renderImageMemory.get(),									// memory
 				0u,															// memoryOffset
 			};
 			VK_CHECK(vk.bindImageMemory2(*m_deviceGroup, 1, &bindInfo));
@@ -1485,6 +1495,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 		{
 			const deUint32 deviceMask = (1 << firstDeviceID) | (1 << secondDeviceID);
 			submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+			m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 		}
 
 		// Copy image from secondDeviceID in case of AFR and SFR(only if Peer memory as copy source is not allowed)
@@ -1529,7 +1540,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 					VK_STRUCTURE_TYPE_BIND_IMAGE_MEMORY_INFO,					// sType
 					&devGroupBindInfo,											// pNext
 					peerImage.get(),											// image
-					imageMemory.get(),											// memory
+					renderImageMemory.get(),									// memory
 					0u,															// memoryOffset
 				};
 				VK_CHECK(vk.bindImageMemory2(*m_deviceGroup, 1, &bindInfo));
@@ -1566,6 +1577,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 
 					const deUint32 deviceMask = 1 << firstDeviceID;
 					submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+					m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 				}
 
 				// Copy Image from secondDeviceID to firstDeviceID
@@ -1606,6 +1618,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 
 					const deUint32 deviceMask = 1 << secondDeviceID;
 					submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+					m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 				}
 
 				// Change layout back on firstDeviceID
@@ -1637,6 +1650,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 
 					const deUint32 deviceMask = 1 << firstDeviceID;
 					submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+					m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 				}
 			}
 		}
@@ -1705,6 +1719,7 @@ tcu::TestStatus DeviceGroupTestInstance::iterate (void)
 			{
 				const deUint32 deviceMask = 1 << firstDeviceID;
 				submitBufferAndWaitForIdle(vk, cmdBuffer.get(), deviceMask);
+				m_context.resetCommandPoolForVKSC(*m_deviceGroup, *cmdPool);
 			}
 
 			// Read results and check against reference image
@@ -1761,9 +1776,8 @@ class DeviceGroupTestCase : public TestCase
 public:
 	DeviceGroupTestCase (tcu::TestContext& context,
 						const char*	name,
-						const char*	description,
 						deUint32 mode)
-	: TestCase(context, name, description)
+	: TestCase(context, name)
 	, m_testMode		(mode)
 	{}
 
@@ -1842,7 +1856,7 @@ private:
 class DeviceGroupTestRendering : public tcu::TestCaseGroup
 {
 public:
-								DeviceGroupTestRendering	(tcu::TestContext& testCtx);
+								DeviceGroupTestRendering	(tcu::TestContext& testCtx, const std::string& name);
 								~DeviceGroupTestRendering	(void) {}
 	void						init(void);
 
@@ -1851,8 +1865,8 @@ private:
 	DeviceGroupTestRendering&	operator=					(const DeviceGroupTestRendering& other);
 };
 
-DeviceGroupTestRendering::DeviceGroupTestRendering (tcu::TestContext& testCtx)
-	: TestCaseGroup (testCtx, "device_group", "Testing device group test cases")
+DeviceGroupTestRendering::DeviceGroupTestRendering (tcu::TestContext& testCtx, const std::string& name)
+	: TestCaseGroup (testCtx, name.c_str())
 {
 	// Left blank on purpose
 }
@@ -1860,28 +1874,40 @@ DeviceGroupTestRendering::DeviceGroupTestRendering (tcu::TestContext& testCtx)
 void DeviceGroupTestRendering::init (void)
 {
 #ifndef CTS_USES_VULKANSC
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr",							"Test split frame rendering",														TEST_MODE_SFR));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_sys",						"Test split frame rendering with render target in host memory",						TEST_MODE_SFR | TEST_MODE_HOSTMEMORY));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_dedicated",				"Test split frame rendering with dedicated memory allocations",						TEST_MODE_SFR | TEST_MODE_DEDICATED));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_dedicated_peer",			"Test split frame rendering with dedicated memory allocations and peer fetching",	TEST_MODE_SFR | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test split frame rendering
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr", TEST_MODE_SFR));
+	// Test split frame rendering with render target in host memory
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_sys", TEST_MODE_SFR | TEST_MODE_HOSTMEMORY));
+	// Test split frame rendering with dedicated memory allocations
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_dedicated", TEST_MODE_SFR | TEST_MODE_DEDICATED));
+	// Test split frame rendering with dedicated memory allocations and peer fetching
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_dedicated_peer", TEST_MODE_SFR | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
 #endif // CTS_USES_VULKANSC
 
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr",							"Test alternate frame rendering",													TEST_MODE_AFR));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_sys",						"Test split frame rendering with render target in host memory",						TEST_MODE_AFR | TEST_MODE_HOSTMEMORY));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_dedicated",				"Test split frame rendering with dedicated memory allocations",						TEST_MODE_AFR | TEST_MODE_DEDICATED));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_dedicated_peer",			"Test split frame rendering with dedicated memory allocations and peer fetching",	TEST_MODE_AFR | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test alternate frame rendering
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr", TEST_MODE_AFR));
+	// Test split frame rendering with render target in host memory
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_sys", TEST_MODE_AFR | TEST_MODE_HOSTMEMORY));
+	// Test split frame rendering with dedicated memory allocations
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_dedicated", TEST_MODE_AFR | TEST_MODE_DEDICATED));
+	// Test split frame rendering with dedicated memory allocations and peer fetching
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_dedicated_peer", TEST_MODE_AFR | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
 
 #ifndef CTS_USES_VULKANSC
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_tessellated",				"Test split frame rendering with tessellated sphere",								TEST_MODE_SFR | TEST_MODE_TESSELLATION | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_tessellated_linefill",	"Test split frame rendering with tessellated sphere with line segments",			TEST_MODE_SFR | TEST_MODE_TESSELLATION | TEST_MODE_LINEFILL  | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test split frame rendering with tessellated sphere
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_tessellated", TEST_MODE_SFR | TEST_MODE_TESSELLATION | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test split frame rendering with tessellated sphere with line segments
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "sfr_tessellated_linefill", TEST_MODE_SFR | TEST_MODE_TESSELLATION | TEST_MODE_LINEFILL  | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
 #endif // CTS_USES_VULKANSC
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_tessellated",				"Test alternate frame rendering with tesselated sphere",							TEST_MODE_AFR | TEST_MODE_TESSELLATION | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
-	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_tessellated_linefill",	"Test alternate frame rendering with tesselated sphere with line segments",			TEST_MODE_AFR | TEST_MODE_TESSELLATION | TEST_MODE_LINEFILL  | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test alternate frame rendering with tesselated sphere
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_tessellated", TEST_MODE_AFR | TEST_MODE_TESSELLATION | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
+	// Test alternate frame rendering with tesselated sphere with line segments
+	addChild(new DeviceGroupTestCase<DeviceGroupTestInstance>(m_testCtx, "afr_tessellated_linefill", TEST_MODE_AFR | TEST_MODE_TESSELLATION | TEST_MODE_LINEFILL  | TEST_MODE_DEDICATED | TEST_MODE_PEER_FETCH));
 }
 
-tcu::TestCaseGroup* createTests(tcu::TestContext& testCtx)
+tcu::TestCaseGroup* createTests (tcu::TestContext& testCtx, const std::string& name)
 {
-	return new DeviceGroupTestRendering(testCtx);
+	return new DeviceGroupTestRendering(testCtx, name);
 }
 }	// DeviceGroup
 }	// vkt

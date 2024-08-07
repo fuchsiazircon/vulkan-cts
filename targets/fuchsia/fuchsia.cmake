@@ -1,7 +1,7 @@
 message("*** Fuchsia")
 set(DEQP_TARGET_NAME	"Fuchsia")
 
-# Probably these default to off...
+# Fuchsia doesn't support OpenGL natively.
 set(DEQP_SUPPORT_GLES2	OFF)
 set(DEQP_SUPPORT_GLES3	OFF)
 set(DEQP_SUPPORT_OPENGL	OFF)

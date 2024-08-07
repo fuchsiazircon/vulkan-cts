@@ -60,6 +60,11 @@
 #include <algorithm>
 #include <iterator>
 
+#if (DE_OS == DE_OS_ANDROID)
+#include <thread>
+#include <chrono>
+#endif
+
 namespace vkt
 {
 namespace wsi
@@ -90,7 +95,7 @@ void checkAllSupported (const Extensions& supportedExtensions, const vector<stri
 		 requiredExtName != requiredExtensions.end();
 		 ++requiredExtName)
 	{
-		if (!isExtensionSupported(supportedExtensions, RequiredExtension(*requiredExtName)))
+		if (!isExtensionStructSupported(supportedExtensions, RequiredExtension(*requiredExtName)))
 			TCU_THROW(NotSupportedError, (*requiredExtName + " is not supported").c_str());
 	}
 }
@@ -105,6 +110,8 @@ CustomInstance createInstanceWithWsi (Context&						context,
 
 	extensions.push_back("VK_KHR_surface");
 	extensions.push_back(getExtensionName(wsiType));
+	if (isDisplaySurface(wsiType))
+		extensions.push_back("VK_KHR_display");
 
 	// VK_EXT_swapchain_colorspace adds new surface formats. Driver can enumerate
 	// the formats regardless of whether VK_EXT_swapchain_colorspace was enabled,
@@ -116,7 +123,7 @@ CustomInstance createInstanceWithWsi (Context&						context,
 	// 2) Enable VK_EXT_swapchain colorspace if advertised by the driver.
 	//
 	// We opt for (2) as it provides basic coverage for the extension as a bonus.
-	if (isExtensionSupported(supportedExtensions, RequiredExtension("VK_EXT_swapchain_colorspace")))
+	if (isExtensionStructSupported(supportedExtensions, RequiredExtension("VK_EXT_swapchain_colorspace")))
 		extensions.push_back("VK_EXT_swapchain_colorspace");
 
 	checkAllSupported(supportedExtensions, extensions);
@@ -166,7 +173,7 @@ Move<VkDevice> createDeviceWithWsi (const PlatformInterface&		vkp,
 
 	for (const auto& extName : extensions)
 	{
-		if (!isCoreDeviceExtension(apiVersion, extName) && !isExtensionSupported(supportedExtensions, RequiredExtension(extName)))
+		if (!isCoreDeviceExtension(apiVersion, extName) && !isExtensionStructSupported(supportedExtensions, RequiredExtension(extName)))
 			TCU_THROW(NotSupportedError, extName + " is not supported");
 	}
 
@@ -275,7 +282,7 @@ struct DeviceHelper
 												 queueFamilyIndex,
 												 context.getTestContext().getCommandLine().isValidationEnabled(),
 												 pAllocator))
-		, vkd				(context.getPlatformInterface(), instance, *device)
+		, vkd				(context.getPlatformInterface(), instance, *device, context.getUsedApiVersion(), context.getTestContext().getCommandLine())
 		, queue				(getDeviceQueue(vkd, *device, queueFamilyIndex, 0))
 	{
 	}
@@ -318,7 +325,7 @@ struct MultiQueueDeviceHelper
 												 queueFamilyIndices,
 												 context.getTestContext().getCommandLine().isValidationEnabled(),
 												 pAllocator))
-		, vkd				(context.getPlatformInterface(), instance, *device)
+		, vkd				(context.getPlatformInterface(), instance, *device, context.getUsedApiVersion(), context.getTestContext().getCommandLine())
 	{
 	}
 
@@ -636,7 +643,7 @@ tcu::TestStatus createSwapchainTest (Context& context, TestParameters params)
 	tcu::TestLog&							log			= context.getTestContext().getLog();
 	const InstanceHelper					instHelper	(context, params.wsiType);
 	const NativeObjects						native		(context, instHelper.supportedExtensions, params.wsiType);
-	const Unique<VkSurfaceKHR>				surface		(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>				surface		(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const MultiQueueDeviceHelper			devHelper	(context, instHelper.vki, instHelper.instance, *surface);
 	const vector<VkSwapchainCreateInfoKHR>	cases		(generateSwapchainParameterCases(params.wsiType, params.dimension, instHelper.vki, devHelper.physicalDevice, *surface));
 	const VkSurfaceCapabilitiesKHR			capabilities(getPhysicalDeviceSurfaceCapabilities(instHelper.vki, devHelper.physicalDevice, *surface));
@@ -735,7 +742,7 @@ tcu::TestStatus createSwapchainPrivateDataTest (Context& context, TestParameters
 	tcu::TestLog&							log			= context.getTestContext().getLog();
 	const InstanceHelper					instHelper	(context, params.wsiType);
 	const NativeObjects						native		(context, instHelper.supportedExtensions, params.wsiType);
-	const Unique<VkSurfaceKHR>				surface		(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>				surface		(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const vector<string>					extraExts	(1u, "VK_EXT_private_data");
 	const MultiQueueDeviceHelper			devHelper	(context, instHelper.vki, instHelper.instance, *surface, extraExts);
 	const vector<VkSwapchainCreateInfoKHR>	cases		(generateSwapchainParameterCases(params.wsiType, params.dimension, instHelper.vki, devHelper.physicalDevice, *surface));
@@ -881,6 +888,7 @@ tcu::TestStatus createSwapchainSimulateOOMTest (Context& context, TestParameters
 																			params.wsiType,
 																			native.getDisplay(),
 																			native.getWindow(),
+																			context.getTestContext().getCommandLine(),
 																			failingAllocator.getCallbacks()));
 		const DeviceHelper						devHelper	(context, instHelper.vki, instHelper.instance, *surface, vector<string>(), failingAllocator.getCallbacks());
 		const vector<VkSwapchainCreateInfoKHR>	allCases	(generateSwapchainParameterCases(params.wsiType, params.dimension, instHelper.vki, devHelper.physicalDevice, *surface));
@@ -910,6 +918,17 @@ tcu::TestStatus createSwapchainSimulateOOMTest (Context& context, TestParameters
 					// With concurrent sharing mode, at least two queues are needed.
 					if (curParams.imageSharingMode == VK_SHARING_MODE_CONCURRENT)
 						continue;
+
+#if (DE_OS == DE_OS_ANDROID)
+					// Give some extra time to deallocate memory from previous createSwapchainKHR calls with large dimensions on Android.
+					// 15ms was decided to be the safest amount of time, otherwise test may crash with an OOM issue.
+					constexpr deUint32 sleepInMs = 15;
+
+					if (params.dimension == TEST_DIMENSION_MIN_IMAGE_COUNT)
+					{
+						std::this_thread::sleep_for(std::chrono::milliseconds(sleepInMs));
+					}
+#endif
 
 					const Unique<VkSwapchainKHR>	swapchain	(createSwapchainKHR(devHelper.vkd, *devHelper.device, &curParams, failingAllocator.getCallbacks()));
 				}
@@ -960,12 +979,13 @@ tcu::TestStatus testImageSwapchainCreateInfo (Context& context, Type wsiType)
 																   instHelper.instance,
 																   wsiType,
 																   native.getDisplay(),
-																   native.getWindow()));
+																   native.getWindow(),
+																   context.getTestContext().getCommandLine()));
 	const DeviceHelper			devHelper			(context, instHelper.vki, instHelper.instance, *surface, vector<string>(1u, "VK_KHR_bind_memory2"));
 	const Extensions&			deviceExtensions	= enumerateDeviceExtensionProperties(instHelper.vki, devHelper.physicalDevice, DE_NULL);
 
 	// structures this tests checks were added in revision 69
-	if (!isExtensionSupported(deviceExtensions, RequiredExtension("VK_KHR_swapchain", 69)))
+	if (!isExtensionStructSupported(deviceExtensions, RequiredExtension("VK_KHR_swapchain", 69)))
 		TCU_THROW(NotSupportedError, "Required extension revision is not supported");
 
 	const VkSurfaceCapabilitiesKHR		capabilities		= getPhysicalDeviceSurfaceCapabilities(instHelper.vki,
@@ -1098,10 +1118,10 @@ void populateSwapchainGroup (tcu::TestCaseGroup* testGroup, GroupParameters para
 	{
 		const TestDimension		testDimension	= (TestDimension)dimensionNdx;
 
-		addFunctionCase(testGroup, getTestDimensionName(testDimension), "", params.function, TestParameters(params.wsiType, testDimension));
+		addFunctionCase(testGroup, getTestDimensionName(testDimension), params.function, TestParameters(params.wsiType, testDimension));
 	}
 
-	addFunctionCase(testGroup, "image_swapchain_create_info", "Test VkImageSwapchainCreateInfoKHR", testImageSwapchainCreateInfo, params.wsiType);
+	addFunctionCase(testGroup, "image_swapchain_create_info", testImageSwapchainCreateInfo, params.wsiType);
 }
 
 void populateSwapchainPrivateDataGroup (tcu::TestCaseGroup* testGroup, GroupParameters params)
@@ -1112,7 +1132,7 @@ void populateSwapchainPrivateDataGroup (tcu::TestCaseGroup* testGroup, GroupPara
 		if (testDimension == TEST_DIMENSION_IMAGE_EXTENT)
 			continue;
 
-		addFunctionCase(testGroup, getTestDimensionName(testDimension), "", params.function, TestParameters(params.wsiType, testDimension));
+		addFunctionCase(testGroup, getTestDimensionName(testDimension), params.function, TestParameters(params.wsiType, testDimension));
 	}
 }
 
@@ -1289,7 +1309,7 @@ tcu::TestStatus basicRenderTest (Context& context, Type wsiType)
 	const tcu::UVec2				desiredSize					(256, 256);
 	const InstanceHelper			instHelper					(context, wsiType);
 	const NativeObjects				native						(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>		surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>		surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper				devHelper					(context, instHelper.vki, instHelper.instance, *surface);
 	const DeviceInterface&			vkd							= devHelper.vkd;
 	const VkDevice					device						= *devHelper.device;
@@ -1488,6 +1508,13 @@ template <typename AcquireWrapperType>
 tcu::TestStatus multiSwapchainRenderTest (Context& context, MultiSwapchainParams params)
 {
 	DE_ASSERT(params.swapchainCount > 0);
+	const PlatformProperties& platformProperties = getPlatformProperties(params.wsiType);
+	if (params.swapchainCount > platformProperties.maxWindowsPerDisplay)
+	{
+		std::ostringstream msg;
+		msg << "Creating " << params.swapchainCount << " windows not supported";
+		TCU_THROW(NotSupportedError, msg.str());
+	}
 
 	const tcu::UVec2		desiredSize	(256, 256);
 	const InstanceHelper	instHelper	(context, params.wsiType);
@@ -1510,7 +1537,7 @@ tcu::TestStatus multiSwapchainRenderTest (Context& context, MultiSwapchainParams
 
 	for (size_t i = 0; i < params.swapchainCount; ++i)
 	{
-		surface.emplace_back(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native->getDisplay(), native->getWindow(i)));
+		surface.emplace_back(createSurface(instHelper.vki, instHelper.instance, params.wsiType, native->getDisplay(), native->getWindow(i), context.getTestContext().getCommandLine()));
 		surfaceKHR.push_back(surface.back().get());
 	}
 
@@ -1662,13 +1689,13 @@ tcu::TestStatus deviceGroupRenderTest (Context& context, Type wsiType)
 
 	for (std::size_t ndx = 0; ndx < deviceExtensions.size(); ++ndx)
 	{
-		if (!isExtensionSupported(supportedExtensions, RequiredExtension(deviceExtensions[ndx])))
+		if (!isExtensionStructSupported(supportedExtensions, RequiredExtension(deviceExtensions[ndx])))
 			TCU_THROW(NotSupportedError, (string(deviceExtensions[ndx]) + " is not supported").c_str());
 	}
 
 	const tcu::UVec2								desiredSize					(256, 256);
 	const NativeObjects								native						(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>						surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>						surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 
 	const deUint32									devGroupIdx					= cmdLine.getVKDeviceGroupId() - 1;
 	const deUint32									deviceIdx					= context.getTestContext().getCommandLine().getVKDeviceId() - 1u;
@@ -1714,7 +1741,7 @@ tcu::TestStatus deviceGroupRenderTest (Context& context, Type wsiType)
 	};
 
 	Move<VkDevice>					groupDevice					= createCustomDevice(context.getTestContext().getCommandLine().isValidationEnabled(), context.getPlatformInterface(), instHelper.instance, instHelper.vki, physicalDevicesInGroup[deviceIdx], &deviceCreateInfo);
-	const DeviceDriver				vkd							(context.getPlatformInterface(), instHelper.instance, *groupDevice);
+	const DeviceDriver				vkd							(context.getPlatformInterface(), instHelper.instance, *groupDevice, context.getUsedApiVersion(), context.getTestContext().getCommandLine());
 	VkQueue							queue						(getDeviceQueue(vkd, *groupDevice, queueFamilyIndex, 0));
 	SimpleAllocator					allocator					(vkd, *groupDevice, getPhysicalDeviceMemoryProperties(instHelper.vki, physicalDevicesInGroup[deviceIdx]));
 
@@ -1881,7 +1908,7 @@ tcu::TestStatus deviceGroupRenderTest2 (Context& context, Type wsiType)
 	const Extensions&			deviceExtensions	= enumerateDeviceExtensionProperties(instHelper.vki, physicalDevice, DE_NULL);
 
 	// structures this tests checks were added in revision 69
-	if (!isExtensionSupported(deviceExtensions, RequiredExtension("VK_KHR_swapchain", 69)))
+	if (!isExtensionStructSupported(deviceExtensions, RequiredExtension("VK_KHR_swapchain", 69)))
 		TCU_THROW(NotSupportedError, "Required extension revision is not supported");
 
 	std::vector<const char*> requiredExtensions;
@@ -1889,13 +1916,13 @@ tcu::TestStatus deviceGroupRenderTest2 (Context& context, Type wsiType)
 	if (!isCoreDeviceExtension(context.getUsedApiVersion(), "VK_KHR_device_group"))
 	{
 		requiredExtensions.push_back("VK_KHR_device_group");
-		if (!isExtensionSupported(deviceExtensions, RequiredExtension("VK_KHR_device_group")))
+		if (!isExtensionStructSupported(deviceExtensions, RequiredExtension("VK_KHR_device_group")))
 			TCU_THROW(NotSupportedError, "VK_KHR_device_group is not supported");
 	}
 
 	const tcu::UVec2								desiredSize					(256, 256);
 	const NativeObjects								native						(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>						surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>						surface						(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 
 	const deUint32									devGroupIdx					= cmdLine.getVKDeviceGroupId() - 1;
 	const deUint32									deviceIdx					= context.getTestContext().getCommandLine().getVKDeviceId() - 1u;
@@ -1945,7 +1972,7 @@ tcu::TestStatus deviceGroupRenderTest2 (Context& context, Type wsiType)
 	};
 
 	Move<VkDevice>						groupDevice			= createCustomDevice(context.getTestContext().getCommandLine().isValidationEnabled(), context.getPlatformInterface(), instHelper.instance, instHelper.vki, physicalDevicesInGroup[deviceIdx], &deviceCreateInfo);
-	const DeviceDriver					vkd					(context.getPlatformInterface(), instHelper.instance, *groupDevice);
+	const DeviceDriver					vkd					(context.getPlatformInterface(), instHelper.instance, *groupDevice, context.getUsedApiVersion(), context.getTestContext().getCommandLine());
 	VkQueue								queue				(getDeviceQueue(vkd, *groupDevice, queueFamilyIndex, 0));
 	SimpleAllocator						allocator			(vkd, *groupDevice, getPhysicalDeviceMemoryProperties(instHelper.vki, physicalDevicesInGroup[deviceIdx]));
 
@@ -2271,7 +2298,7 @@ tcu::TestStatus resizeSwapchainTest (Context& context, Type wsiType)
 	const tcu::UVec2				desiredSize			(256, 256);
 	const InstanceHelper			instHelper			(context, wsiType);
 	const NativeObjects				native				(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>		surface				(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>		surface				(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper				devHelper			(context, instHelper.vki, instHelper.instance, *surface);
 	const PlatformProperties&		platformProperties	= getPlatformProperties(wsiType);
 	const VkSurfaceCapabilitiesKHR	capabilities		= getPhysicalDeviceSurfaceCapabilities(instHelper.vki, devHelper.physicalDevice, *surface);
@@ -2407,7 +2434,7 @@ tcu::TestStatus getImagesIncompleteResultTest (Context& context, Type wsiType)
 	const tcu::UVec2				desiredSize		(256, 256);
 	const InstanceHelper			instHelper		(context, wsiType);
 	const NativeObjects				native			(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>		surface			(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>		surface			(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper				devHelper		(context, instHelper.vki, instHelper.instance, *surface);
 	const VkSwapchainCreateInfoKHR	swapchainInfo	= getBasicSwapchainParameters(wsiType, instHelper.vki, devHelper.physicalDevice, *surface, desiredSize, 2);
 	const Unique<VkSwapchainKHR>	swapchain		(createSwapchainKHR(devHelper.vkd, *devHelper.device, &swapchainInfo));
@@ -2431,7 +2458,7 @@ tcu::TestStatus getImagesResultsCountTest (Context& context, Type wsiType)
 	const tcu::UVec2				desiredSize(256, 256);
 	const InstanceHelper			instHelper(context, wsiType);
 	const NativeObjects				native(context, instHelper.supportedExtensions, wsiType, 1u, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>		surface(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>		surface(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper				devHelper(context, instHelper.vki, instHelper.instance, *surface);
 	const VkSwapchainCreateInfoKHR	swapchainInfo = getBasicSwapchainParameters(wsiType, instHelper.vki, devHelper.physicalDevice, *surface, desiredSize, 2);
 	const Unique<VkSwapchainKHR>	swapchain(createSwapchainKHR(devHelper.vkd, *devHelper.device, &swapchainInfo));
@@ -2460,7 +2487,7 @@ tcu::TestStatus destroyNullHandleSwapchainTest (Context& context, Type wsiType)
 {
 	const InstanceHelper		instHelper	(context, wsiType);
 	const NativeObjects			native		(context, instHelper.supportedExtensions, wsiType);
-	const Unique<VkSurfaceKHR>	surface		(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>	surface		(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper			devHelper	(context, instHelper.vki, instHelper.instance, *surface);
 	const VkSwapchainKHR		nullHandle	= DE_NULL;
 
@@ -2485,7 +2512,7 @@ tcu::TestStatus destroyOldSwapchainTest (Context& context, Type wsiType)
 	const tcu::UVec2			desiredSize			(256, 256);
 	const InstanceHelper		instHelper			(context, wsiType);
 	const NativeObjects			native				(context, instHelper.supportedExtensions, wsiType);
-	const Unique<VkSurfaceKHR>	surface				(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>	surface				(createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper			devHelper			(context, instHelper.vki, instHelper.instance, *surface);
 
 	// Create the first swapchain.
@@ -2512,7 +2539,7 @@ tcu::TestStatus acquireTooManyTest (Context& context, Type wsiType)
 	const tcu::UVec2               desiredSize     (256, 256);
 	const InstanceHelper           instHelper      (context, wsiType);
 	const NativeObjects            native          (context, instHelper.supportedExtensions, wsiType, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>     surface         (createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>     surface         (createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper             devHelper       (context, instHelper.vki, instHelper.instance, *surface);
 	const VkSwapchainCreateInfoKHR swapchainInfo = getBasicSwapchainParameters(wsiType, instHelper.vki, devHelper.physicalDevice, *surface, desiredSize, 2);
 	const Unique<VkSwapchainKHR>   swapchain       (createSwapchainKHR(devHelper.vkd, *devHelper.device, &swapchainInfo));
@@ -2550,7 +2577,7 @@ tcu::TestStatus acquireTooManyTimeoutTest (Context& context, Type wsiType)
 	const tcu::UVec2               desiredSize     (256, 256);
 	const InstanceHelper           instHelper      (context, wsiType);
 	const NativeObjects            native          (context, instHelper.supportedExtensions, wsiType, tcu::just(desiredSize));
-	const Unique<VkSurfaceKHR>     surface         (createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow()));
+	const Unique<VkSurfaceKHR>     surface         (createSurface(instHelper.vki, instHelper.instance, wsiType, native.getDisplay(), native.getWindow(), context.getTestContext().getCommandLine()));
 	const DeviceHelper             devHelper       (context, instHelper.vki, instHelper.instance, *surface);
 	const VkSwapchainCreateInfoKHR swapchainInfo = getBasicSwapchainParameters(wsiType, instHelper.vki, devHelper.physicalDevice, *surface, desiredSize, 2);
 	const Unique<VkSwapchainKHR>   swapchain       (createSwapchainKHR(devHelper.vkd, *devHelper.device, &swapchainInfo));
@@ -2597,24 +2624,34 @@ void getBasicRenderPrograms (SourceCollections& dst, MultiSwapchainParams)
 
 void populateRenderGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 {
-	addFunctionCaseWithPrograms(testGroup, "basic", "Basic Rendering Test", getBasicRenderPrograms, basicRenderTest<AcquireNextImageWrapper>, wsiType);
-	addFunctionCaseWithPrograms(testGroup, "basic2", "Basic Rendering Test using AcquireNextImage2", getBasicRenderPrograms, basicRenderTest<AcquireNextImage2Wrapper>, wsiType);
-	addFunctionCaseWithPrograms(testGroup, "device_group", "Basic Rendering Test using device_group", getBasicRenderPrograms, deviceGroupRenderTest, wsiType);
-	addFunctionCaseWithPrograms(testGroup, "device_group2", "Rendering Test using device_group and VkImageSwapchainCreateInfo", getBasicRenderPrograms, deviceGroupRenderTest2, wsiType);
+	// Basic Rendering Test
+	addFunctionCaseWithPrograms(testGroup, "basic", getBasicRenderPrograms, basicRenderTest<AcquireNextImageWrapper>, wsiType);
+	// Basic Rendering Test using AcquireNextImage2
+	addFunctionCaseWithPrograms(testGroup, "basic2", getBasicRenderPrograms, basicRenderTest<AcquireNextImage2Wrapper>, wsiType);
+	// Basic Rendering Test using device_group
+	addFunctionCaseWithPrograms(testGroup, "device_group", getBasicRenderPrograms, deviceGroupRenderTest, wsiType);
+	// Rendering Test using device_group and VkImageSwapchainCreateInfo
+	addFunctionCaseWithPrograms(testGroup, "device_group2", getBasicRenderPrograms, deviceGroupRenderTest2, wsiType);
 
 	const MultiSwapchainParams kTwoSwapchains	{ wsiType, 2u	};
 	const MultiSwapchainParams kTenSwapchains	{ wsiType, 10u	};
 
-	addFunctionCaseWithPrograms(testGroup, "2swapchains", "2 Swapchains Rendering Test", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImageWrapper>, kTwoSwapchains);
-	addFunctionCaseWithPrograms(testGroup, "2swapchains2", "2 Swapchains Rendering Test using AcquireNextImage2", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImage2Wrapper>, kTwoSwapchains);
-	addFunctionCaseWithPrograms(testGroup, "10swapchains", "10 Swapchains Rendering Test", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImageWrapper>, kTenSwapchains);
-	addFunctionCaseWithPrograms(testGroup, "10swapchains2", "10 Swapchains Rendering Test using AcquireNextImage2", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImage2Wrapper>, kTenSwapchains);
+	// 2 Swapchains Rendering Test
+	addFunctionCaseWithPrograms(testGroup, "2swapchains", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImageWrapper>, kTwoSwapchains);
+	// 2 Swapchains Rendering Test using AcquireNextImage2
+	addFunctionCaseWithPrograms(testGroup, "2swapchains2", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImage2Wrapper>, kTwoSwapchains);
+	// 10 Swapchains Rendering Test
+	addFunctionCaseWithPrograms(testGroup, "10swapchains", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImageWrapper>, kTenSwapchains);
+	// 10 Swapchains Rendering Test using AcquireNextImage2
+	addFunctionCaseWithPrograms(testGroup, "10swapchains2", getBasicRenderPrograms, multiSwapchainRenderTest<AcquireNextImage2Wrapper>, kTenSwapchains);
 }
 
 void populateGetImagesGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 {
-	addFunctionCase(testGroup, "incomplete", "Test VK_INCOMPLETE return code", getImagesIncompleteResultTest, wsiType);
-	addFunctionCase(testGroup, "count",	"Test proper count of images", getImagesResultsCountTest, wsiType);
+	// Test VK_INCOMPLETE return code
+	addFunctionCase(testGroup, "incomplete", getImagesIncompleteResultTest, wsiType);
+	// Test proper count of images
+	addFunctionCase(testGroup, "count", getImagesResultsCountTest, wsiType);
 }
 
 void populateModifyGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
@@ -2623,7 +2660,8 @@ void populateModifyGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 
 	if (platformProperties.swapchainExtent != PlatformProperties::SWAPCHAIN_EXTENT_MUST_MATCH_WINDOW_SIZE)
 	{
-		addFunctionCaseWithPrograms(testGroup, "resize", "Resize Swapchain Test", getBasicRenderPrograms, resizeSwapchainTest, wsiType);
+		// Resize Swapchain Test
+		addFunctionCaseWithPrograms(testGroup, "resize", getBasicRenderPrograms, resizeSwapchainTest, wsiType);
 	}
 
 	// \todo [2016-05-30 jesse] Add tests for modifying preTransform, compositeAlpha, presentMode
@@ -2631,28 +2669,40 @@ void populateModifyGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 
 void populateDestroyGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 {
-	addFunctionCase(testGroup, "null_handle", "Destroying a VK_NULL_HANDLE swapchain", destroyNullHandleSwapchainTest, wsiType);
-	addFunctionCase(testGroup, "old_swapchain", "Destroying an old swapchain", destroyOldSwapchainTest, wsiType);
+	// Destroying a VK_NULL_HANDLE swapchain
+	addFunctionCase(testGroup, "null_handle", destroyNullHandleSwapchainTest, wsiType);
+	// Destroying an old swapchain
+	addFunctionCase(testGroup, "old_swapchain", destroyOldSwapchainTest, wsiType);
 }
 
 void populateAcquireGroup (tcu::TestCaseGroup* testGroup, Type wsiType)
 {
-	addFunctionCase(testGroup, "too_many", "Test acquiring too many images with 0 timeout", acquireTooManyTest, wsiType);
-	addFunctionCase(testGroup, "too_many_timeout", "Test acquiring too many images with timeout", acquireTooManyTimeoutTest, wsiType);
+	// Test acquiring too many images with 0 timeout
+	addFunctionCase(testGroup, "too_many", acquireTooManyTest, wsiType);
+	// Test acquiring too many images with timeout
+	addFunctionCase(testGroup, "too_many_timeout", acquireTooManyTimeoutTest, wsiType);
 }
 
 } // anonymous
 
 void createSwapchainTests (tcu::TestCaseGroup* testGroup, vk::wsi::Type wsiType)
 {
-	addTestGroup(testGroup, "create",			"Create VkSwapchain with various parameters",					populateSwapchainGroup,					GroupParameters(wsiType, createSwapchainTest));
-	addTestGroup(testGroup, "simulate_oom",		"Simulate OOM using callbacks during swapchain construction",	populateSwapchainGroup,					GroupParameters(wsiType, createSwapchainSimulateOOMTest));
-	addTestGroup(testGroup, "render",			"Rendering Tests",												populateRenderGroup,					wsiType);
-	addTestGroup(testGroup, "modify",			"Modify VkSwapchain",											populateModifyGroup,					wsiType);
-	addTestGroup(testGroup, "destroy",			"Destroy VkSwapchain",											populateDestroyGroup,					wsiType);
-	addTestGroup(testGroup, "get_images",		"Get swapchain images",											populateGetImagesGroup,					wsiType);
-	addTestGroup(testGroup, "acquire",			"Ancquire next swapchain image",								populateAcquireGroup,					wsiType);
-	addTestGroup(testGroup, "private_data",		"Create VkSwapchain and use VK_EXT_private_data",				populateSwapchainPrivateDataGroup,		GroupParameters(wsiType, createSwapchainPrivateDataTest));
+	// Create VkSwapchain with various parameters
+	addTestGroup(testGroup, "create", populateSwapchainGroup,					GroupParameters(wsiType, createSwapchainTest));
+	// Simulate OOM using callbacks during swapchain construction
+	addTestGroup(testGroup, "simulate_oom", populateSwapchainGroup,					GroupParameters(wsiType, createSwapchainSimulateOOMTest));
+	// Rendering Tests
+	addTestGroup(testGroup, "render", populateRenderGroup,					wsiType);
+	// Modify VkSwapchain
+	addTestGroup(testGroup, "modify", populateModifyGroup,					wsiType);
+	// Destroy VkSwapchain
+	addTestGroup(testGroup, "destroy", populateDestroyGroup,					wsiType);
+	// Get swapchain images
+	addTestGroup(testGroup, "get_images", populateGetImagesGroup,					wsiType);
+	// Ancquire next swapchain image
+	addTestGroup(testGroup, "acquire", populateAcquireGroup,					wsiType);
+	// Create VkSwapchain and use VK_EXT_private_data
+	addTestGroup(testGroup, "private_data", populateSwapchainPrivateDataGroup,		GroupParameters(wsiType, createSwapchainPrivateDataTest));
 }
 
 } // wsi

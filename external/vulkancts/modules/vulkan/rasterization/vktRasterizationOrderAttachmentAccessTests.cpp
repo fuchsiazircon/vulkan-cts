@@ -70,7 +70,7 @@ public:
 		ELEM_NUM = 6
 	};
 
-							AttachmentAccessOrderTestCase(	tcu::TestContext& context, const std::string& name, const std::string& description,
+							AttachmentAccessOrderTestCase(	tcu::TestContext& context, const std::string& name,
 															bool explicitSync, bool overlapDraws, bool overlapPrimitives, bool overlapInstances,
 															VkSampleCountFlagBits sampleCount, deUint32 inputAttachmentNum, bool integerFormat);
 	virtual					~AttachmentAccessOrderTestCase	(void);
@@ -154,7 +154,7 @@ public:
 protected:
 	virtual void			addShadersInternal(SourceCollections& programCollection, const std::map<std::string, std::string> &params) const = 0;
 	void					addSimpleVertexShader(SourceCollections& programCollection, const std::string &dest) const;
-	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesARM &rasterizationAccess) const
+	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT &rasterizationAccess) const
 	{
 		// unused parameter
 		DE_UNREF(rasterizationAccess);
@@ -164,10 +164,10 @@ protected:
 class AttachmentAccessOrderColorTestCase : public AttachmentAccessOrderTestCase
 {
 public:
-	AttachmentAccessOrderColorTestCase(	tcu::TestContext& context, const std::string& name, const std::string& description,
+	AttachmentAccessOrderColorTestCase(	tcu::TestContext& context, const std::string& name,
 										bool explicitSync, bool overlapDraws, bool overlapPrimitives, bool overlapInstances,
 										VkSampleCountFlagBits sampleCount, deUint32 inputAttachmentNum, bool integerFormat)
-		:AttachmentAccessOrderTestCase(	context, name, description, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
+		:AttachmentAccessOrderTestCase(	context, name, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
 										inputAttachmentNum, integerFormat)
 	{}
 
@@ -198,10 +198,10 @@ protected:
 class AttachmentAccessOrderDepthTestCase : public AttachmentAccessOrderTestCase
 {
 public:
-	AttachmentAccessOrderDepthTestCase(	tcu::TestContext& context, const std::string& name, const std::string& description,
+	AttachmentAccessOrderDepthTestCase(	tcu::TestContext& context, const std::string& name,
 										bool explicitSync, bool overlapDraws, bool overlapPrimitives, bool overlapInstances,
 										VkSampleCountFlagBits sampleCount)
-		:AttachmentAccessOrderTestCase(	context, name, description, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
+		:AttachmentAccessOrderTestCase(	context, name, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
 										1, false)
 	{}
 	virtual deUint32	getInputAttachmentNum() const
@@ -233,7 +233,7 @@ public:
 	}
 protected:
 	virtual void			addShadersInternal(SourceCollections& programCollection, const std::map<std::string, std::string> &params) const;
-	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesARM &rasterizationAccess) const
+	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT &rasterizationAccess) const
 	{
 		if (!m_explicitSync && !rasterizationAccess.rasterizationOrderDepthAttachmentAccess)
 		{
@@ -245,10 +245,10 @@ protected:
 class AttachmentAccessOrderStencilTestCase : public AttachmentAccessOrderTestCase
 {
 public:
-	AttachmentAccessOrderStencilTestCase(	tcu::TestContext& context, const std::string& name, const std::string& description,
+	AttachmentAccessOrderStencilTestCase(	tcu::TestContext& context, const std::string& name,
 											bool explicitSync, bool overlapDraws, bool overlapPrimitives, bool overlapInstances,
 											VkSampleCountFlagBits sampleCount)
-		:AttachmentAccessOrderTestCase(	context, name, description, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
+		:AttachmentAccessOrderTestCase(	context, name, explicitSync, overlapDraws, overlapPrimitives, overlapInstances, sampleCount,
 										1, true)
 	{}
 	virtual deUint32	getInputAttachmentNum() const
@@ -280,7 +280,7 @@ public:
 	}
 protected:
 	virtual void			addShadersInternal(SourceCollections& programCollection, const std::map<std::string, std::string> &params) const;
-	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesARM &rasterizationAccess) const
+	virtual void			checkAdditionalRasterizationFlags(VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT &rasterizationAccess) const
 	{
 		if (!m_explicitSync && !rasterizationAccess.rasterizationOrderStencilAttachmentAccess)
 		{
@@ -376,10 +376,10 @@ protected:
 	};
 };
 
-AttachmentAccessOrderTestCase::AttachmentAccessOrderTestCase (	tcu::TestContext& context, const std::string& name, const std::string& description,
+AttachmentAccessOrderTestCase::AttachmentAccessOrderTestCase (	tcu::TestContext& context, const std::string& name,
 																bool explicitSync, bool overlapDraws, bool overlapPrimitives, bool overlapInstances,
 																VkSampleCountFlagBits sampleCount, deUint32 inputAttachmentNum, bool integerFormat)
-	: TestCase(context, name, description)
+	: TestCase(context, name)
 	, m_inputAttachmentNum(inputAttachmentNum)
 	, m_explicitSync(explicitSync)
 	, m_overlapDraws(overlapDraws)
@@ -396,13 +396,22 @@ AttachmentAccessOrderTestCase::~AttachmentAccessOrderTestCase (void)
 }
 void AttachmentAccessOrderTestCase::addSimpleVertexShader(SourceCollections& programCollection, const std::string &dest) const
 {
+	/*
+	 * The "prim_id" variable here (and in other tests below) is emulating gl_PrimitiveID.
+	 * This is done to avoid having this test dependon the geometry shader feature.
+	 * Note that this emulation only works because the draw calls used in the tests are
+	 * non-indexed independent triangles.
+	 */
 	std::stringstream vertShader;
 	vertShader	<< "#version 310 es\n"
 				<< "layout(location = 0) in highp vec2 v_position;\n"
+	                        << "layout(location = 1) flat out int prim_id;\n"
 				<< "void main ()\n"
 				<< "{\n"
+	                        << "    prim_id = gl_VertexIndex / 3;\n"
 				<< "	gl_Position = vec4(v_position, float(gl_InstanceIndex)/256.0, 1);\n"
 				<< "}\n";
+
 	programCollection.glslSources.add(dest) << glu::VertexSource(vertShader.str());
 }
 
@@ -421,15 +430,15 @@ void AttachmentAccessOrderColorTestCase::addShadersInternal(SourceCollections& p
 					<< "layout( location = " << i << " ) out ${VEC_NAME}2 out" << i << ";\n";
 	}
 
-
 	fragShader	<< "layout( push_constant ) uniform ConstBlock\n"
 				<< "{\n"
 				<< "	uint drawCur;\n"
 				<< "};\n"
+				<< "layout(location = 1) flat in int prim_id;\n"
 				<< "void main()\n"
 				<< "{\n"
 				<< "	uint instanceCur = uint(round(gl_FragCoord.z * 256.0));\n"
-				<< "	uint primitiveCur = uint(gl_PrimitiveID) / 2u;\n"
+				<< "	uint primitiveCur = uint(prim_id) / 2u;\n"
 				<< "	uint primitiveNum = ${PRIMITIVE_NUM}u;\n"
 				<< "	uint instanceNum = ${INSTANCE_NUM}u;\n"
 				<< "	uint drawNum = ${DRAW_NUM}u;\n"
@@ -490,6 +499,7 @@ void AttachmentAccessOrderDepthTestCase::addShadersInternal(SourceCollections& p
 	vertShader	<< "#version 460\n"
 				<< "layout(location = 0) in highp vec2 v_position;\n"
 				<< "layout(location = 1) flat out uint instance_index;\n"
+	                        << "layout(location = 2) flat out int prim_id;\n"
 				<< "layout( push_constant ) uniform ConstBlock\n"
 				<< "{\n"
 				<< "	uint drawCur;\n"
@@ -497,6 +507,7 @@ void AttachmentAccessOrderDepthTestCase::addShadersInternal(SourceCollections& p
 				<< "void main ()\n"
 				<< "{\n"
 				<< "	uint primitiveCur = uint(gl_VertexIndex) / 6u;\n"
+	                        << "    prim_id = gl_VertexIndex / 3;\n"
 				<< "	uint instanceNum = ${INSTANCE_NUM};\n"
 				<< "	uint primitiveNum = ${PRIMITIVE_NUM};\n"
 				<< "	uint drawNum = ${DRAW_NUM};\n"
@@ -518,6 +529,7 @@ void AttachmentAccessOrderDepthTestCase::addShadersInternal(SourceCollections& p
 				<< "layout( set = 0, binding = 1, input_attachment_index = 1 ) uniform ${SUBPASS_INPUT} in_ds;\n"
 				<< "layout( location = 0 ) out ${VEC_NAME}2 out0;\n"
 				<< "layout( location = 1 ) flat in uint instance_index;\n"
+	                        << "layout( location = 2 ) flat in int prim_id;\n"
 				<< "layout( push_constant ) uniform ConstBlock\n"
 				<< "{\n"
 				<< "	uint drawCur;\n"
@@ -525,7 +537,7 @@ void AttachmentAccessOrderDepthTestCase::addShadersInternal(SourceCollections& p
 				<< "void main()\n"
 				<< "{\n"
 				<< "	uint instanceCur = instance_index;\n"
-				<< "	uint primitiveCur = uint(gl_PrimitiveID) / 2u;\n"
+				<< "	uint primitiveCur = uint(prim_id) / 2u;\n"
 				<< "	uint primitiveNum = ${PRIMITIVE_NUM}u;\n"
 				<< "	uint instanceNum = ${INSTANCE_NUM}u;\n"
 				<< "	uint drawNum = ${DRAW_NUM}u;\n"
@@ -593,6 +605,7 @@ void AttachmentAccessOrderStencilTestCase::addShadersInternal(SourceCollections&
 	vertShader	<< "#version 460\n"
 				<< "layout(location = 0) in highp vec2 v_position;\n"
 				<< "layout(location = 1) flat out uint instance_index;"
+	                        << "layout(location = 2) flat out int prim_id;\n"
 				<< "layout( push_constant ) uniform ConstBlock\n"
 				<< "{\n"
 				<< "	uint drawCur;\n"
@@ -600,6 +613,7 @@ void AttachmentAccessOrderStencilTestCase::addShadersInternal(SourceCollections&
 				<< "void main ()\n"
 				<< "{\n"
 				<< "	uint primitiveCur = uint(gl_VertexIndex) / 6u;\n"
+	                        << "    prim_id = gl_VertexIndex / 3;\n"
 				<< "	uint instanceNum = ${INSTANCE_NUM};\n"
 				<< "	uint primitiveNum = ${PRIMITIVE_NUM};\n"
 				<< "	uint drawNum = ${DRAW_NUM};\n"
@@ -621,6 +635,7 @@ void AttachmentAccessOrderStencilTestCase::addShadersInternal(SourceCollections&
 				<< "layout( set = 0, binding = 1, input_attachment_index = 1 ) uniform ${SUBPASS_INPUT} in_ds;\n"
 				<< "layout( location = 0 ) out ${VEC_NAME}2 out0;\n"
 				<< "layout( location = 1 ) flat in uint instance_index;\n"
+	                        << "layout( location = 2 ) flat in int prim_id;\n"
 				<< "layout( push_constant ) uniform ConstBlock\n"
 				<< "{\n"
 				<< "	uint drawCur;\n"
@@ -628,7 +643,7 @@ void AttachmentAccessOrderStencilTestCase::addShadersInternal(SourceCollections&
 				<< "void main()\n"
 				<< "{\n"
 				<< "	uint instanceCur = instance_index;\n"
-				<< "	uint primitiveCur = uint(gl_PrimitiveID) / 2u;\n"
+				<< "	uint primitiveCur = uint(prim_id) / 2u;\n"
 				<< "	uint primitiveNum = ${PRIMITIVE_NUM}u;\n"
 				<< "	uint instanceNum = ${INSTANCE_NUM}u;\n"
 				<< "	uint drawNum = ${DRAW_NUM}u;\n"
@@ -797,12 +812,13 @@ void AttachmentAccessOrderTestCase::checkSupport (Context& context) const
 
 	// When explicit synchronization is used, there's no need for the extension.
 	if (!m_explicitSync)
-		context.requireDeviceFunctionality("VK_ARM_rasterization_order_attachment_access");
+		if (!context.isDeviceFunctionalitySupported("VK_ARM_rasterization_order_attachment_access") && !context.isDeviceFunctionalitySupported("VK_EXT_rasterization_order_attachment_access"))
+			TCU_THROW(NotSupportedError, "Neither VK_ARM_rasterization_order_attachment_access nor VK_EXT_rasterization_order_attachment_access is supported");
 
 	const auto&	vki				= context.getInstanceInterface();
 	const auto	physicalDevice	= context.getPhysicalDevice();
 
-	VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesARM	rasterizationAccess	= initVulkanStructure();
+	VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT	rasterizationAccess	= initVulkanStructure();
 	VkPhysicalDeviceFeatures2										features2			= initVulkanStructure(m_explicitSync ? nullptr : &rasterizationAccess);
 
 	vki.getPhysicalDeviceFeatures2(physicalDevice, &features2);
@@ -824,7 +840,7 @@ void AttachmentAccessOrderTestCase::checkSupport (Context& context) const
 		if (result != VK_SUCCESS)
 		{
 			if (result == VK_ERROR_FORMAT_NOT_SUPPORTED)
-				TCU_THROW(NotSupportedError, "Error: format " + de::toString(format) + " does not support the required features");
+				TCU_THROW(NotSupportedError, "format " + de::toString(format) + " does not support the required features");
 			else
 				TCU_FAIL("vkGetPhysicalDeviceImageFormatProperties returned unexpected error");
 		}
@@ -856,12 +872,6 @@ void AttachmentAccessOrderTestCase::checkSupport (Context& context) const
 	if (m_sampleCount != VK_SAMPLE_COUNT_1_BIT && !features2.features.sampleRateShading)
 	{
 		TCU_THROW(NotSupportedError , "sampleRateShading feature not supported");
-	}
-
-	/* Needed for gl_PrimitiveID */
-	if (!features2.features.geometryShader)
-	{
-		TCU_THROW(NotSupportedError , "geometryShader feature not supported");
 	}
 
 	if (properties2.properties.limits.maxFragmentOutputAttachments < m_inputAttachmentNum ||
@@ -984,7 +994,7 @@ void AttachmentAccessOrderTestInstance::RenderSubpass::createAttachments(	int su
 			attFormat,									// VkFormat					format;
 			makeComponentMappingRGBA(),					// VkComponentMapping		components;
 			{
-				aspect,										// VkImageAspectFlags			aspectMask;
+				(VkImageAspectFlags)aspect,					// VkImageAspectFlags			aspectMask;
 				0u,											// deUint32						baseMipLevel;
 				1u,											// deUint32						mipLevels;
 				0u,											// deUint32						baseArrayLayer;
@@ -1288,13 +1298,16 @@ Move<VkRenderPass> AttachmentAccessOrderTestInstance::createRenderPass(VkFormat 
 	else
 	{
 		subpasses[0].flags = VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_COLOR_ACCESS_BIT_ARM;
+		subpasses[1].flags = VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_COLOR_ACCESS_BIT_ARM;
 		if (m_testCase->hasDepth())
 		{
 			subpasses[0].flags |= VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_DEPTH_ACCESS_BIT_ARM;
+			subpasses[1].flags |= VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_DEPTH_ACCESS_BIT_ARM;
 		}
 		else if (m_testCase->hasStencil())
 		{
 			subpasses[0].flags |= VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_STENCIL_ACCESS_BIT_ARM;
+			subpasses[1].flags |= VK_SUBPASS_DESCRIPTION_RASTERIZATION_ORDER_ATTACHMENT_STENCIL_ACCESS_BIT_ARM;
 		}
 	}
 
@@ -1645,18 +1658,22 @@ static void createRasterizationOrderAttachmentAccessTestVariations(	tcu::TestCon
 	const struct
 	{
 		const std::string name;
-		const std::string description;
 		bool explicitSync;
 		bool overlapDraws;
 		bool overlapPrimitives;
 		bool overlapInstances;
 	} leafTestCreateParams[] =
 	{
-		{ "multi_draw_barriers",	"Basic test with overlapping draw commands with barriers",								true,  true,  false, false,	},
-		{ "multi_draw",				"Test with overlapping draw commands without barriers",									false, true,  false, false,	},
-		{ "multi_primitives",		"Test with a draw command with overlapping primitives",									false, false, true,  false,	},
-		{ "multi_instances",		"Test with a draw command with overlapping instances",									false, false, false, true,	},
-		{ "all",					"Test with overlapping draw commands, each with overlapping primitives and instances",	false, true,  true,  true,	},
+		// Basic test with overlapping draw commands with barriers
+		{ "multi_draw_barriers",								true,  true,  false, false,	},
+		// Test with overlapping draw commands without barriers
+		{ "multi_draw",									false, true,  false, false,	},
+		// Test with a draw command with overlapping primitives
+		{ "multi_primitives",									false, false, true,  false,	},
+		// Test with a draw command with overlapping instances
+		{ "multi_instances",									false, false, false, true,	},
+		// Test with overlapping draw commands, each with overlapping primitives and instances
+		{ "all",	false, true,  true,  true,	},
 	};
 	constexpr deUint32 leafTestCreateParamsNum = sizeof(leafTestCreateParams) / sizeof(leafTestCreateParams[0]);
 
@@ -1678,14 +1695,13 @@ static void createRasterizationOrderAttachmentAccessTestVariations(	tcu::TestCon
 		stringstream desc;
 		name << prefix_name << "samples_" << AttachmentAccessOrderTestCase::getSampleNum(sampleCountValues[i]);
 		desc << prefix_desc << AttachmentAccessOrderTestCase::getSampleNum(sampleCountValues[i]) << " samples per pixel";
-		tcu::TestCaseGroup *subgr = new tcu::TestCaseGroup(testCtx, name.str().c_str(), desc.str().c_str());
+		tcu::TestCaseGroup *subgr = new tcu::TestCaseGroup(testCtx, name.str().c_str());
 
 		for (deUint32 k = 0; k < leafTestCreateParamsNum; k++)
 		{
 			if (depth)
 			{
 				subgr->addChild(new AttachmentAccessOrderDepthTestCase(	testCtx, leafTestCreateParams[k].name,
-																		leafTestCreateParams[k].description,
 																		leafTestCreateParams[k].explicitSync,
 																		leafTestCreateParams[k].overlapDraws,
 																		leafTestCreateParams[k].overlapPrimitives,
@@ -1695,7 +1711,6 @@ static void createRasterizationOrderAttachmentAccessTestVariations(	tcu::TestCon
 			else if (stencil)
 			{
 				subgr->addChild(new AttachmentAccessOrderStencilTestCase(	testCtx, leafTestCreateParams[k].name,
-																			leafTestCreateParams[k].description,
 																			leafTestCreateParams[k].explicitSync,
 																			leafTestCreateParams[k].overlapDraws,
 																			leafTestCreateParams[k].overlapPrimitives,
@@ -1705,7 +1720,6 @@ static void createRasterizationOrderAttachmentAccessTestVariations(	tcu::TestCon
 			else
 			{
 				subgr->addChild(new AttachmentAccessOrderColorTestCase(	testCtx, leafTestCreateParams[k].name,
-																		leafTestCreateParams[k].description,
 																		leafTestCreateParams[k].explicitSync,
 																		leafTestCreateParams[k].overlapDraws,
 																		leafTestCreateParams[k].overlapPrimitives,
@@ -1726,11 +1740,11 @@ static void createRasterizationOrderAttachmentAccessFormatTests(tcu::TestContext
 
 	if (integerFormat)
 	{
-		formatGr = new tcu::TestCaseGroup(testCtx, "format_integer", "Tests with an integer format" );
+		formatGr = new tcu::TestCaseGroup(testCtx, "format_integer" );
 	}
 	else
 	{
-		formatGr = new tcu::TestCaseGroup(testCtx, "format_float", "Tests with an float format" );
+		formatGr = new tcu::TestCaseGroup(testCtx, "format_float" );
 	}
 
 	for (deUint32 i = 0; i < inputNumSize; i++)
@@ -1747,13 +1761,14 @@ static void createRasterizationOrderAttachmentAccessFormatTests(tcu::TestContext
 tcu::TestCaseGroup* createRasterizationOrderAttachmentAccessTests(tcu::TestContext& testCtx)
 {
 	/* Add the color tests */
-	tcu::TestCaseGroup *gr = new tcu::TestCaseGroup(testCtx, "rasterization_order_attachment_access", "Rasterization Order Attachment access tests");
+	// Rasterization Order Attachment access tests
+	tcu::TestCaseGroup *gr = new tcu::TestCaseGroup(testCtx, "rasterization_order_attachment_access");
 	createRasterizationOrderAttachmentAccessFormatTests(testCtx, gr, false);
 	createRasterizationOrderAttachmentAccessFormatTests(testCtx, gr, true);
 
 	/* Add the D/S tests */
-	tcu::TestCaseGroup *depth_gr = new tcu::TestCaseGroup(testCtx, "depth", "Tests depth rasterization order" );
-	tcu::TestCaseGroup *stencil_gr = new tcu::TestCaseGroup(testCtx, "stencil", "Tests stencil rasterization order" );
+	tcu::TestCaseGroup *depth_gr = new tcu::TestCaseGroup(testCtx, "depth" );
+	tcu::TestCaseGroup *stencil_gr = new tcu::TestCaseGroup(testCtx, "stencil" );
 	string name_prefix = "";
 	string desc_prefix = "Tests with ";
 	createRasterizationOrderAttachmentAccessTestVariations(testCtx, depth_gr, name_prefix, desc_prefix, 1, false, true, false);

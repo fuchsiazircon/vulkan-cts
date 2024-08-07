@@ -55,8 +55,13 @@ BINARY_FILE_EXTENSION = [
     ".pkm",
     ".xcf",
     ".nspv",
-	".diff"
-    ]
+    ".h264",
+    ".h265",
+    ".ivf",
+    ".obu",
+    ".mp4",
+    ".yuv"
+]
 
 def isTextFile (filePath):
     # Special case for a preprocessor test file that uses a non-ascii/utf8 encoding

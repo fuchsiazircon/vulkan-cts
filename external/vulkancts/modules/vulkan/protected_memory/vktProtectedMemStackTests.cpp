@@ -111,9 +111,8 @@ class StackTestCase : public TestCase
 public:
 								StackTestCase	(tcu::TestContext&		testCtx,
 												 const std::string&		name,
-												 const std::string&		description,
 												 const Params&			params)
-									: TestCase		(testCtx, name, description)
+									: TestCase		(testCtx, name)
 									, m_validator	(vk::VK_FORMAT_R8G8B8A8_UNORM)
 									, m_params		(params)
 								{
@@ -235,7 +234,9 @@ tcu::TestStatus StackTestInstance::iterate (void)
 
 	de::MovePtr<tcu::Texture2D>				texture2D			= createTestTexture2D();
 	const tcu::Sampler						refSampler			= tcu::Sampler(tcu::Sampler::CLAMP_TO_EDGE, tcu::Sampler::CLAMP_TO_EDGE, tcu::Sampler::CLAMP_TO_EDGE,
-																			   tcu::Sampler::NEAREST, tcu::Sampler::NEAREST);
+																			   tcu::Sampler::NEAREST, tcu::Sampler::NEAREST,
+																			   00.0f /* LOD threshold */, true /* normalized coords */, tcu::Sampler::COMPAREMODE_NONE,
+																			   0 /* cmp channel */, tcu::Vec4(0.0f) /* border color */, true /* seamless cube map */);
 
 	vk::Unique<vk::VkShaderModule>			computeShader		(vk::createShaderModule(vk, device, ctx.getBinaryCollection().get("comp"), 0));
 
@@ -393,7 +394,8 @@ bool StackTestInstance::validateResult (vk::VkImage image, vk::VkImageLayout ima
 
 tcu::TestCaseGroup*	createStackTests (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> stackGroup (new tcu::TestCaseGroup(testCtx, "stack", "Protected memory stack tests"));
+	// Protected memory stack tests
+	de::MovePtr<tcu::TestCaseGroup> stackGroup (new tcu::TestCaseGroup(testCtx, "stack"));
 
 	static const deUint32 stackMemSizes[] = { 32, 64, 128, 256, 512, 1024 };
 
@@ -401,7 +403,7 @@ tcu::TestCaseGroup*	createStackTests (tcu::TestContext& testCtx)
 	{
 		std::string testName = std::string("stacksize_") + de::toString(stackMemSizes[stackMemSizeIdx]);
 
-		stackGroup->addChild(new StackTestCase(testCtx, testName, "", Params(stackMemSizes[stackMemSizeIdx])));
+		stackGroup->addChild(new StackTestCase(testCtx, testName, Params(stackMemSizes[stackMemSizeIdx])));
 	}
 
 	return stackGroup.release();
