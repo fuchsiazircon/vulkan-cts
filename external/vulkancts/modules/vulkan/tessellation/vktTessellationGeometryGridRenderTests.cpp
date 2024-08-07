@@ -39,6 +39,8 @@
 #include "vkImageUtil.hpp"
 #include "vkCmdUtil.hpp"
 #include "vkObjUtil.hpp"
+#include "vkBufferWithMemory.hpp"
+#include "vkImageWithMemory.hpp"
 
 #include "deUniquePtr.hpp"
 
@@ -79,7 +81,7 @@ public:
 	void			initPrograms			(vk::SourceCollections& programCollection) const;
 	TestInstance*	createInstance			(Context& context) const;
 
-					GridRenderTestCase		(tcu::TestContext& testCtx, const std::string& name, const std::string& description, const Flags flags);
+					GridRenderTestCase		(tcu::TestContext& testCtx, const std::string& name, const Flags flags);
 
 private:
 	const Flags		m_flags;
@@ -89,8 +91,8 @@ private:
 	int				m_numGeometryPrimitivesPerInvocation;
 };
 
-GridRenderTestCase::GridRenderTestCase (tcu::TestContext& testCtx, const std::string& name, const std::string& description, const Flags flags)
-	: TestCase					(testCtx, name, description)
+GridRenderTestCase::GridRenderTestCase (tcu::TestContext& testCtx, const std::string& name, const Flags flags)
+	: TestCase					(testCtx, name)
 	, m_flags					(flags)
 	, m_tessGenLevel			((m_flags & FLAG_TESSELLATION_MAX_SPEC)			? 64 : 5)
 	, m_numGeometryInvocations	((m_flags & FLAG_GEOMETRY_INVOCATIONS_MAX_SPEC)	? 32 : 4)
@@ -400,13 +402,12 @@ public:
 	{
 		tcu::TestContext&	testCtx;
 		Flags				flags;
-		const char*			description;
 		int					tessGenLevel;
 		int					numGeometryInvocations;
 		int					numLayers;
 		int					numGeometryPrimitivesPerInvocation;
 
-		Params (tcu::TestContext& testContext) : testCtx(testContext), flags(), description(), tessGenLevel(), numGeometryInvocations(), numLayers(), numGeometryPrimitivesPerInvocation() {}
+		Params (tcu::TestContext& testContext) : testCtx(testContext), flags(), tessGenLevel(), numGeometryInvocations(), numLayers(), numGeometryPrimitivesPerInvocation() {}
 	};
 						GridRenderTestInstance	(Context& context, const Params& params);
 	tcu::TestStatus		iterate					(void);
@@ -421,7 +422,6 @@ GridRenderTestInstance::GridRenderTestInstance (Context& context, const Params& 
 	testCtx.getLog()
 		<< tcu::TestLog::Message
 		<< "Testing tessellation and geometry shaders that output a large number of primitives.\n"
-		<< m_params.description
 		<< tcu::TestLog::EndMessage;
 
 	if (m_params.flags & FLAG_GEOMETRY_SCATTER_LAYERS)
@@ -521,7 +521,6 @@ TestInstance* GridRenderTestCase::createInstance (Context& context) const
 	GridRenderTestInstance::Params params(m_testCtx);
 
 	params.flags								= m_flags;
-	params.description							= getDescription();
 	params.tessGenLevel							= m_tessGenLevel;
 	params.numGeometryInvocations				= m_numGeometryInvocations;
 	params.numLayers							= m_numLayers;
@@ -594,12 +593,12 @@ tcu::TestStatus GridRenderTestInstance::iterate (void)
 	const VkImageSubresourceRange colorImageAllLayersRange = makeImageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT, 0u, 1u, 0u, m_params.numLayers);
 	const VkImageCreateInfo		  colorImageCreateInfo	   = makeImageCreateInfo(renderSize, colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, m_params.numLayers);
 	const VkImageViewType		  colorAttachmentViewType  = (m_params.numLayers == 1 ? VK_IMAGE_VIEW_TYPE_2D : VK_IMAGE_VIEW_TYPE_2D_ARRAY);
-	const Image					  colorAttachmentImage	   (vk, device, allocator, colorImageCreateInfo, MemoryRequirement::Any);
+	const ImageWithMemory		  colorAttachmentImage	   (vk, device, allocator, colorImageCreateInfo, MemoryRequirement::Any);
 
 	// Color output buffer: image will be copied here for verification (big enough for all layers).
 
-	const VkDeviceSize	colorBufferSizeBytes	= renderSize.x()*renderSize.y() * m_params.numLayers * tcu::getPixelSize(mapVkFormat(colorFormat));
-	const Buffer		colorBuffer				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
+	const VkDeviceSize		colorBufferSizeBytes	= renderSize.x()*renderSize.y() * m_params.numLayers * tcu::getPixelSize(mapVkFormat(colorFormat));
+	const BufferWithMemory	colorBuffer				(vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
 
 	// Pipeline: no vertex input attributes nor descriptors.
 
@@ -672,7 +671,6 @@ tcu::TestStatus GridRenderTestInstance::iterate (void)
 struct TestCaseDescription
 {
 	const char*	name;
-	const char*	desc;
 	Flags		flags;
 };
 
@@ -684,29 +682,30 @@ struct TestCaseDescription
 //!       because some platforms require precompiled shaders.
 tcu::TestCaseGroup* createGeometryGridRenderLimitsTests  (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "limits", "Render with properties near their limits"));
+	// Render with properties near their limits
+	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "limits"));
 
 	static const TestCaseDescription cases[] =
 	{
+			// Minimum maximum tessellation level
 		{
 			"output_required_max_tessellation",
-			"Minimum maximum tessellation level",
 			FLAG_TESSELLATION_MAX_SPEC
 		},
+		// Output minimum maximum number of vertices the geometry shader
 		{
 			"output_required_max_geometry",
-			"Output minimum maximum number of vertices the geometry shader",
 			FLAG_GEOMETRY_MAX_SPEC
 		},
+		// Minimum maximum number of geometry shader invocations
 		{
 			"output_required_max_invocations",
-			"Minimum maximum number of geometry shader invocations",
 			FLAG_GEOMETRY_INVOCATIONS_MAX_SPEC
 		},
 	};
 
 	for (int ndx = 0; ndx < DE_LENGTH_OF_ARRAY(cases); ++ndx)
-		group->addChild(new GridRenderTestCase(testCtx, cases[ndx].name, cases[ndx].desc, cases[ndx].flags));
+		group->addChild(new GridRenderTestCase(testCtx, cases[ndx].name, cases[ndx].flags));
 
 	return group.release();
 }
@@ -714,29 +713,30 @@ tcu::TestCaseGroup* createGeometryGridRenderLimitsTests  (tcu::TestContext& test
 //! Ported from dEQP-GLES31.functional.tessellation_geometry_interaction.render.scatter.*
 tcu::TestCaseGroup* createGeometryGridRenderScatterTests (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "scatter", "Scatter output primitives"));
+	// Scatter output primitives
+	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "scatter"));
 
 	static const TestCaseDescription cases[] =
 	{
+		// Each geometry shader instance outputs its primitives far from other instances of the same execution
 		{
 			"geometry_scatter_instances",
-			"Each geometry shader instance outputs its primitives far from other instances of the same execution",
 			FLAG_GEOMETRY_SCATTER_INSTANCES
 		},
+		// Each geometry shader instance outputs its primitives far from other primitives of the same instance
 		{
 			"geometry_scatter_primitives",
-			"Each geometry shader instance outputs its primitives far from other primitives of the same instance",
 			FLAG_GEOMETRY_SCATTER_PRIMITIVES | FLAG_GEOMETRY_SEPARATE_PRIMITIVES
 		},
+		// Each geometry shader instance outputs its primitives to multiple layers and far from other primitives of the same instance
 		{
 			"geometry_scatter_layers",
-			"Each geometry shader instance outputs its primitives to multiple layers and far from other primitives of the same instance",
 			FLAG_GEOMETRY_SCATTER_LAYERS | FLAG_GEOMETRY_SEPARATE_PRIMITIVES
 		},
 	};
 
 	for (int ndx = 0; ndx < DE_LENGTH_OF_ARRAY(cases); ++ndx)
-		group->addChild(new GridRenderTestCase(testCtx, cases[ndx].name, cases[ndx].desc, cases[ndx].flags));
+		group->addChild(new GridRenderTestCase(testCtx, cases[ndx].name, cases[ndx].flags));
 
 	return group.release();
 }
