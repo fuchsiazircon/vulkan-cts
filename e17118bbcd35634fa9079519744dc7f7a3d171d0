@@ -40,6 +40,30 @@
       ],
       "revId": "e17118bbcd35634fa9079519744dc7f7a3d171d0",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6d12b291_a53e8671",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 297,
+      "author": {
+        "id": 18051
+      },
+      "writtenOn": "2024-08-09T18:32:59Z",
+      "side": 1,
+      "message": "I think we might as well use upstream if all the changes we need are merged in; we\u0027re not shipping this to customers, so most of the concerns about 3p dependencies don\u0027t really matter, and this makes it easier to do rolls.",
+      "parentUuid": "2c7fe4c9_0153e8d7",
+      "range": {
+        "startLine": 297,
+        "startChar": 1,
+        "endLine": 297,
+        "endChar": 14
+      },
+      "revId": "e17118bbcd35634fa9079519744dc7f7a3d171d0",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
