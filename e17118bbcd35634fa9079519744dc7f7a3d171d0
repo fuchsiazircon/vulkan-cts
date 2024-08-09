@@ -1,0 +1,45 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2c7fe4c9_0153e8d7",
+        "filename": "external/fetch_sources.py",
+        "patchSetId": 2
+      },
+      "lineNbr": 297,
+      "author": {
+        "id": 5011
+      },
+      "writtenOn": "2024-08-09T17:44:00Z",
+      "side": 1,
+      "message": "Do we want to move away from using the fuchsia internal repos?",
+      "range": {
+        "startLine": 297,
+        "startChar": 1,
+        "endLine": 297,
+        "endChar": 14
+      },
+      "fixSuggestions": [
+        {
+          "fixId": "c6ada910_47e1683c",
+          "description": "prompt_to_edit API",
+          "replacements": [
+            {
+              "path": "external/fetch_sources.py",
+              "range": {
+                "startLine": 302,
+                "startChar": 0,
+                "endLine": 304,
+                "endChar": 0
+              },
+              "replacement": "\t\t\"https://github.com/glennrp/libpng/releases/download/v1.6.27/libpng-1.6.27.tar.gz\",\n\t\t\"011b5664431d695c070f6300ac1011a2d1f9801a3f25004f01567c44f2a0e1f1\",\n"
+            }
+          ]
+        }
+      ],
+      "revId": "e17118bbcd35634fa9079519744dc7f7a3d171d0",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
