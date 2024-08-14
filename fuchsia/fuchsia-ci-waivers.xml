@@ -1472,13 +1472,6 @@
 		<t>dEQP-VK.memory.mapping.dedicated_alloc.image.sub.8095.offset_17.size_4085.flush</t>
 
 </waiver>
-	<waiver vendorName="ARM" vendorId="0x13b5" url="None">
-		<description>Memory model tests that fail on G52 due to fxbug.dev/111898</description>
-		<device_list>
-			<d>0x72120000</d>
-		</device_list>
-		<t>dEQP-VK.memory_model.*</t>
-	</waiver>
 
 	<waiver vendorName="Arm" vendorId="0x13b5" url="">
 		<description>The affected devices don't properly perform the texture lookup when the magnitude of the offset is greater than or equal to the extent of the image and the sampler address mode is VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT.</description>
