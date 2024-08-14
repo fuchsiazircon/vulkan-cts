@@ -30,6 +30,7 @@
 #include "vkQueryUtil.hpp"
 #include "vkCmdUtil.hpp"
 #include "vkObjUtil.hpp"
+#include "vkBufferWithMemory.hpp"
 
 #include "tcuAstcUtil.hpp"
 #include "tcuTextureUtil.hpp"
@@ -201,8 +202,8 @@ TestStatus BasicComputeTestInstance::iterate (void)
 	const VkDeviceSize				bufferSizeUncompressed	= getImageSizeBytes(IVec3((int)extentUnCompressed.width, (int)extentUnCompressed.height, (int)extentUnCompressed.depth), m_parameters.resultFormat);
 	VkBufferCreateInfo				compressedBufferCI		= makeBufferCreateInfo(bufferSizeCompresed, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
 	VkBufferCreateInfo				uncompressedBufferCI	= makeBufferCreateInfo(bufferSizeUncompressed, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-	Buffer							inBuffer				(vk, device, allocator, compressedBufferCI, MemoryRequirement::HostVisible);
-	Buffer							resultBuffer			(vk, device, allocator, uncompressedBufferCI, MemoryRequirement::HostVisible);
+	BufferWithMemory				inBuffer				(vk, device, allocator, compressedBufferCI, MemoryRequirement::HostVisible);
+	BufferWithMemory				resultBuffer			(vk, device, allocator, uncompressedBufferCI, MemoryRequirement::HostVisible);
 	Move<VkSampler>					sampler;
 
 	// generate data for compressed image and copy it to in buffer
@@ -379,7 +380,6 @@ class AstcDecodeModeCase : public TestCase
 public:
 					AstcDecodeModeCase	(TestContext&			testCtx,
 										 const std::string&		name,
-										 const std::string&		desc,
 										 const TestParameters&	parameters);
 	virtual void	checkSupport		(Context&				context) const;
 	void			initPrograms		(SourceCollections&		programCollection) const;
@@ -392,9 +392,8 @@ protected:
 
 AstcDecodeModeCase::AstcDecodeModeCase (TestContext&			testCtx,
 										const std::string&		name,
-										const std::string&		desc,
 										const TestParameters&	parameters)
-	: TestCase		(testCtx, name, desc)
+	: TestCase		(testCtx, name)
 	, m_parameters	(parameters)
 {
 }
@@ -524,7 +523,8 @@ tcu::TestCaseGroup* createImageAstcDecodeModeTests (tcu::TestContext& testCtx)
 		{ VK_FORMAT_E5B9G9R9_UFLOAT_PACK32,	"e5b9g9r9_ufloat_pack32" }
 	};
 
-	MovePtr<tcu::TestCaseGroup> astcDecodeModeTests(new tcu::TestCaseGroup(testCtx, "astc_decode_mode", "Intermediate decoding precision cases"));
+	// Intermediate decoding precision cases
+	MovePtr<tcu::TestCaseGroup> astcDecodeModeTests(new tcu::TestCaseGroup(testCtx, "astc_decode_mode"));
 	for (const FormatData& format : astcFormats)
 	{
 		for (const DecodeModeData& mode : decodeModes)
@@ -542,7 +542,7 @@ tcu::TestCaseGroup* createImageAstcDecodeModeTests (tcu::TestContext& testCtx)
 			};
 
 			std::string name = format.name + "_to_" + mode.name;
-			astcDecodeModeTests->addChild(new AstcDecodeModeCase(testCtx, name, "", parameters));
+			astcDecodeModeTests->addChild(new AstcDecodeModeCase(testCtx, name, parameters));
 		}
 	}
 

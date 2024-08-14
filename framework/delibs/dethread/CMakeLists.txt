@@ -20,7 +20,7 @@ set(DETHREAD_SRCS
 	win32/deThreadWin32.c
 	win32/deThreadLocalWin32.c
 	unix/deMutexUnix.c
-	unix/deNamedSemaphoreUnix.c
+	unix/deSemaphoreMach.c
 	unix/deSemaphoreUnix.c
 	unix/deThreadUnix.c
 	unix/deThreadLocalUnix.c
@@ -40,14 +40,17 @@ include_directories(
 if (DE_OS_IS_UNIX)
 	if (${CMAKE_SYSTEM_NAME} STREQUAL "FreeBSD")
 		add_definitions(-D__BSD_VISIBLE)
-		add_definitions(-D_XOPEN_SOURCE=600)
 	endif ()
 	add_definitions(-D_GNU_SOURCE)
 
 	set(DETHREAD_LIBS ${DETHREAD_LIBS} pthread)
 endif ()
 
+<<<<<<< HEAD   (d83ed3 Increase chunk size to 2000 tests)
 if (DE_OS_IS_ANDROID OR DE_OS_IS_OSX OR DE_OS_IS_IOS OR DE_OS_IS_QNX OR DE_OS_IS_FUCHSIA)
+=======
+if (DE_OS_IS_UNIX OR DE_OS_IS_ANDROID OR DE_OS_IS_OSX OR DE_OS_IS_IOS OR DE_OS_IS_QNX OR DE_OS_IS_FUCHSIA)
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 	add_definitions(-D_XOPEN_SOURCE=600)
 endif ()
 

@@ -64,9 +64,15 @@ if (DE_OS_IS_UNIX OR DE_OS_IS_QNX)
 	add_definitions(-D_XOPEN_SOURCE=600)
 endif ()
 
+<<<<<<< HEAD   (d83ed3 Increase chunk size to 2000 tests)
 if (DE_OS_IS_FUCHSIA)
     add_definitions(-DZ_HAVE_UNISTD_H)
 endif()
+=======
+if (NOT DE_COMPILER_IS_MSC)
+	add_definitions(-DZ_HAVE_UNISTD_H)
+endif ()
+>>>>>>> BRANCH (201e6f Fix float_controls2 tests assuming RTE rounding)
 
 set(CMAKE_C_FLAGS ${DE_3RD_PARTY_C_FLAGS})
 

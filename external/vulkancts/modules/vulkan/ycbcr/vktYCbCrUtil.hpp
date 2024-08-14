@@ -84,6 +84,7 @@ private:
 
 void										checkImageSupport			(Context& context, vk::VkFormat format, vk::VkImageCreateFlags createFlags, vk::VkImageTiling tiling = vk::VK_IMAGE_TILING_OPTIMAL);
 
+void										fillRandomNoNaN				(de::Random* randomGen, deUint8* const data, deUint32 size, const vk::VkFormat format);
 void										fillRandom					(de::Random* randomGen, MultiPlaneImageData* imageData, const vk::VkFormat format = vk::VK_FORMAT_UNDEFINED, bool noNan = false);
 void										fillGradient				(MultiPlaneImageData* imageData, const tcu::Vec4& minVal, const tcu::Vec4& maxVal);
 void										fillZero					(MultiPlaneImageData* imageData);
@@ -123,7 +124,8 @@ void										downloadImage				(const vk::DeviceInterface&	vkd,
 																		 vk::VkImage				image,
 																		 MultiPlaneImageData*		imageData,
 																		 vk::VkAccessFlags			prevAccess,
-																		 vk::VkImageLayout			initialLayout);
+																		 vk::VkImageLayout			initialLayout,
+																		 uint32_t				baseArrayLayer = 0);
 
 void										readImageMemory				(const vk::DeviceInterface&							vkd,
 																		 vk::VkDevice										device,

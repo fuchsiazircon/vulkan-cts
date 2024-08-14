@@ -40,6 +40,8 @@
 #include "vkStrUtil.hpp"
 #include "vkCmdUtil.hpp"
 #include "vkObjUtil.hpp"
+#include "vkBufferWithMemory.hpp"
+#include "vkImageWithMemory.hpp"
 
 #include "deUniquePtr.hpp"
 
@@ -215,7 +217,7 @@ WindingTest::WindingTest (tcu::TestContext&			testCtx,
 						  const ShaderLanguage		shaderLanguage,
 						  const Winding				winding,
 						  bool						yFlip)
-	: TestCase			(testCtx, getCaseName(primitiveType, shaderLanguage, winding, yFlip), "")
+	: TestCase			(testCtx, getCaseName(primitiveType, shaderLanguage, winding, yFlip))
 	, m_primitiveType	(primitiveType)
 	, m_domainOrigin	(domainOrigin)
 	, m_shaderLanguage	(shaderLanguage)
@@ -421,14 +423,14 @@ tcu::TestStatus WindingTestInstance::iterate (void)
 	const tcu::IVec2			  renderSize				 = tcu::IVec2(64, 64);
 	const VkFormat				  colorFormat				 = VK_FORMAT_R8G8B8A8_UNORM;
 	const VkImageSubresourceRange colorImageSubresourceRange = makeImageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT, 0u, 1u, 0u, 1u);
-	const Image					  colorAttachmentImage		 (vk, device, allocator,
+	const ImageWithMemory		  colorAttachmentImage		 (vk, device, allocator,
 															 makeImageCreateInfo(renderSize, colorFormat, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 1u),
 															 MemoryRequirement::Any);
 
 	// Color output buffer: image will be copied here for verification
 
-	const VkDeviceSize	colorBufferSizeBytes = renderSize.x()*renderSize.y() * tcu::getPixelSize(mapVkFormat(colorFormat));
-	const Buffer		colorBuffer			 (vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
+	const VkDeviceSize		colorBufferSizeBytes = renderSize.x()*renderSize.y() * tcu::getPixelSize(mapVkFormat(colorFormat));
+	const BufferWithMemory	colorBuffer			 (vk, device, allocator, makeBufferCreateInfo(colorBufferSizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryRequirement::HostVisible);
 
 	// Pipeline
 
@@ -598,11 +600,15 @@ void populateWindingGroup (tcu::TestCaseGroup* group, tcu::Maybe<VkTessellationD
 //! These tests correspond to dEQP-GLES31.functional.tessellation.winding.*
 tcu::TestCaseGroup* createWindingTests (tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "winding", "Test the cw and ccw input layout qualifiers"));
+	// Test the cw and ccw input layout qualifiers
+	de::MovePtr<tcu::TestCaseGroup> group (new tcu::TestCaseGroup(testCtx, "winding"));
 
-	addTestGroup(group.get(), "default_domain",		"No tessellation domain specified",	populateWindingGroup,	tcu::nothing<VkTessellationDomainOrigin>());
-	addTestGroup(group.get(), "lower_left_domain",	"Lower left tessellation domain",	populateWindingGroup,	tcu::just(VK_TESSELLATION_DOMAIN_ORIGIN_LOWER_LEFT));
-	addTestGroup(group.get(), "upper_left_domain",	"Upper left tessellation domain",	populateWindingGroup,	tcu::just(VK_TESSELLATION_DOMAIN_ORIGIN_UPPER_LEFT));
+	// No tessellation domain specified
+	addTestGroup(group.get(), "default_domain", populateWindingGroup,	tcu::nothing<VkTessellationDomainOrigin>());
+	// Lower left tessellation domain
+	addTestGroup(group.get(), "lower_left_domain", populateWindingGroup,	tcu::just(VK_TESSELLATION_DOMAIN_ORIGIN_LOWER_LEFT));
+	// Upper left tessellation domain
+	addTestGroup(group.get(), "upper_left_domain", populateWindingGroup,	tcu::just(VK_TESSELLATION_DOMAIN_ORIGIN_UPPER_LEFT));
 
 	return group.release();
 }

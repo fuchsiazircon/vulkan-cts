@@ -3,6 +3,8 @@
  * --------------------
  *
  * Copyright (c) 2015 Google Inc.
+ * Copyright (c) 2023 LunarG, Inc.
+ * Copyright (c) 2023 Nintendo
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -152,6 +154,16 @@ void freeHandle (Handle handle, const VkAllocationCallbacks* pAllocator)
 }
 
 template<typename Object, typename BaseObject, typename Handle, typename Parent, typename CreateInfo>
+void allocateNonDispHandleArray (Parent parent, VkPipelineCache pipelineCache, uint32_t createInfoCount, const CreateInfo* pCreateInfos, const VkAllocationCallbacks* pAllocator, Handle* pHandles)
+{
+	(void)pipelineCache;
+	for (uint32_t i = 0; i < createInfoCount; i++) {
+		Object* const	obj		= allocateHandle<Object, Object*>(parent, &pCreateInfos[i], pAllocator);
+		pHandles[i] = Handle((deUint64)(deUintptr)obj);
+	}
+}
+
+template<typename Object, typename BaseObject, typename Handle, typename Parent, typename CreateInfo>
 Handle allocateNonDispHandle (Parent parent, const CreateInfo* pCreateInfo, const VkAllocationCallbacks* pAllocator)
 {
 	Object* const	obj		= allocateHandle<Object, Object*>(parent, pCreateInfo, pAllocator);
@@ -200,20 +212,49 @@ struct NAME											\
 	NAME (VkDevice, const Vk##NAME##CreateInfo*) {}	\
 }
 
+#define VK_NULL_DEFINE_OBJ_WITH_POSTFIX(DEVICE_OR_INSTANCE, NAME, POSTFIX)			\
+struct NAME##POSTFIX																\
+{																					\
+	NAME##POSTFIX (DEVICE_OR_INSTANCE, const Vk##NAME##CreateInfo##POSTFIX*) {}		\
+};
+
 VK_NULL_DEFINE_DEVICE_OBJ(Fence);
 VK_NULL_DEFINE_DEVICE_OBJ(Semaphore);
 VK_NULL_DEFINE_DEVICE_OBJ(Event);
 VK_NULL_DEFINE_DEVICE_OBJ(QueryPool);
 VK_NULL_DEFINE_DEVICE_OBJ(BufferView);
 VK_NULL_DEFINE_DEVICE_OBJ(ImageView);
-#ifndef CTS_USES_VULKANSC
-VK_NULL_DEFINE_DEVICE_OBJ(ShaderModule);
-#endif // CTS_USES_VULKANSC
 VK_NULL_DEFINE_DEVICE_OBJ(PipelineCache);
 VK_NULL_DEFINE_DEVICE_OBJ(PipelineLayout);
 VK_NULL_DEFINE_DEVICE_OBJ(DescriptorSetLayout);
 VK_NULL_DEFINE_DEVICE_OBJ(Sampler);
 VK_NULL_DEFINE_DEVICE_OBJ(Framebuffer);
+VK_NULL_DEFINE_DEVICE_OBJ(SamplerYcbcrConversion);
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, Swapchain, KHR)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkInstance, DebugUtilsMessenger, EXT)
+
+#ifdef CTS_USES_VULKANSC
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, SemaphoreSciSyncPool, NV)
+#else
+VK_NULL_DEFINE_DEVICE_OBJ(ShaderModule);
+VK_NULL_DEFINE_DEVICE_OBJ(DescriptorUpdateTemplate);
+VK_NULL_DEFINE_DEVICE_OBJ(PrivateDataSlot);
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkInstance, DebugReportCallback, EXT)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, CuModule, NVX)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, CuFunction, NVX)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, CudaModule, NV)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, CudaFunction, NV)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, Micromap, EXT)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, OpticalFlowSession, NV)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, IndirectCommandsLayout, NV)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, AccelerationStructure, NV)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, AccelerationStructure, KHR)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, VideoSession, KHR)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, VideoSessionParameters, KHR)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, ValidationCache, EXT)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, BufferCollection, FUCHSIA)
+VK_NULL_DEFINE_OBJ_WITH_POSTFIX(VkDevice, Shader, EXT)
+#endif // CTS_USES_VULKANSC
 
 class Instance
 {
@@ -236,19 +277,16 @@ public:
 										SurfaceKHR		(VkInstance, const VkWaylandSurfaceCreateInfoKHR*)	{}
 										SurfaceKHR		(VkInstance, const VkAndroidSurfaceCreateInfoKHR*)	{}
 										SurfaceKHR		(VkInstance, const VkWin32SurfaceCreateInfoKHR*)	{}
-#endif // CTS_USES_VULKANSC
-										SurfaceKHR		(VkInstance, const VkDisplaySurfaceCreateInfoKHR*)	{}
-#ifndef CTS_USES_VULKANSC
 										SurfaceKHR		(VkInstance, const VkViSurfaceCreateInfoNN*)		{}
 										SurfaceKHR		(VkInstance, const VkIOSSurfaceCreateInfoMVK*)		{}
 										SurfaceKHR		(VkInstance, const VkMacOSSurfaceCreateInfoMVK*)	{}
 										SurfaceKHR		(VkInstance, const VkImagePipeSurfaceCreateInfoFUCHSIA*)	{}
-#endif // CTS_USES_VULKANSC
-										SurfaceKHR		(VkInstance, const VkHeadlessSurfaceCreateInfoEXT*)	{}
-#ifndef CTS_USES_VULKANSC
 										SurfaceKHR		(VkInstance, const VkStreamDescriptorSurfaceCreateInfoGGP*)	{}
 										SurfaceKHR		(VkInstance, const VkMetalSurfaceCreateInfoEXT*)	{}
+										SurfaceKHR		(VkInstance, const VkScreenSurfaceCreateInfoQNX*)	{}
 #endif // CTS_USES_VULKANSC
+										SurfaceKHR		(VkInstance, const VkDisplaySurfaceCreateInfoKHR*)	{}
+										SurfaceKHR		(VkInstance, const VkHeadlessSurfaceCreateInfoEXT*)	{}
 										~SurfaceKHR		(void)												{}
 };
 
@@ -258,30 +296,6 @@ public:
 										DisplayModeKHR	(VkDisplayKHR, const VkDisplayModeCreateInfoKHR*) {}
 										~DisplayModeKHR	(void) {}
 };
-
-#ifndef CTS_USES_VULKANSC
-class DebugReportCallbackEXT
-{
-public:
-										DebugReportCallbackEXT	(VkInstance, const VkDebugReportCallbackCreateInfoEXT*) {}
-										~DebugReportCallbackEXT	(void) {}
-};
-
-class CuModuleNVX
-{
-public:
-										CuModuleNVX	(VkDevice, const VkCuModuleCreateInfoNVX*) {}
-										~CuModuleNVX(void) {}
-};
-
-class CuFunctionNVX
-{
-public:
-										CuFunctionNVX(VkDevice, const VkCuFunctionCreateInfoNVX*) {}
-										~CuFunctionNVX(void) {}
-};
-
-#endif // CTS_USES_VULKANSC
 
 class Device
 {
@@ -303,6 +317,7 @@ public:
 #ifndef CTS_USES_VULKANSC
 	Pipeline (VkDevice, const VkRayTracingPipelineCreateInfoNV*) {}
 	Pipeline (VkDevice, const VkRayTracingPipelineCreateInfoKHR*) {}
+	Pipeline (VkDevice, const VkExecutionGraphPipelineCreateInfoAMDX*) {}
 #endif // CTS_USES_VULKANSC
 };
 
@@ -311,19 +326,6 @@ class RenderPass
 public:
 	RenderPass (VkDevice, const VkRenderPassCreateInfo*)		{}
 	RenderPass (VkDevice, const VkRenderPassCreateInfo2*)		{}
-};
-
-class SwapchainKHR
-{
-public:
-										SwapchainKHR	(VkDevice, const VkSwapchainCreateInfoKHR*) {}
-										~SwapchainKHR	(void) {}
-};
-
-class SamplerYcbcrConversion
-{
-public:
-	SamplerYcbcrConversion (VkDevice, const VkSamplerYcbcrConversionCreateInfo*) {}
 };
 
 class Buffer
@@ -539,35 +541,7 @@ private:
 };
 #endif // defined(USE_ANDROID_O_HARDWARE_BUFFER)
 
-class IndirectCommandsLayoutNV
-{
-public:
-						IndirectCommandsLayoutNV	(VkDevice, const VkIndirectCommandsLayoutCreateInfoNV*)
-						{}
-};
-
-class AccelerationStructureNV
-{
-public:
-						AccelerationStructureNV		(VkDevice, const VkAccelerationStructureCreateInfoNV*)
-						{}
-};
-
-class AccelerationStructureKHR
-{
-public:
-						AccelerationStructureKHR	(VkDevice, const VkAccelerationStructureCreateInfoKHR*)
-						{}
-};
-
 #endif // CTS_USES_VULKANSC
-
-class DebugUtilsMessengerEXT
-{
-public:
-	DebugUtilsMessengerEXT(VkInstance, const VkDebugUtilsMessengerCreateInfoEXT*)
-	{}
-};
 
 class DeferredOperationKHR
 {
@@ -576,62 +550,12 @@ public:
 						{}
 };
 
-#ifndef CTS_USES_VULKANSC
-
-class VideoSessionKHR
-{
-public:
-						VideoSessionKHR				(VkDevice, const VkVideoSessionCreateInfoKHR*)
-						{}
-};
-
-class VideoSessionParametersKHR
-{
-public:
-						VideoSessionParametersKHR	(VkDevice, const VkVideoSessionParametersCreateInfoKHR*)
-						{}
-};
-
-class ValidationCacheEXT
-{
-public:
-						ValidationCacheEXT			(VkDevice, const VkValidationCacheCreateInfoEXT*)
-						{}
-};
-
-#endif // CTS_USES_VULKANSC
-
 class CommandBuffer
 {
 public:
 						CommandBuffer				(VkDevice, VkCommandPool, VkCommandBufferLevel)
 						{}
 };
-
-#ifndef CTS_USES_VULKANSC
-
-class DescriptorUpdateTemplate
-{
-public:
-						DescriptorUpdateTemplate	(VkDevice, const VkDescriptorUpdateTemplateCreateInfo*)
-						{}
-};
-
-class PrivateDataSlot
-{
-public:
-						PrivateDataSlot				(VkDevice, const VkPrivateDataSlotCreateInfo*)
-						{}
-};
-
-class BufferCollectionFUCHSIA
-{
-public:
-						BufferCollectionFUCHSIA		(VkDevice, const VkBufferCollectionCreateInfoFUCHSIA*)
-						{}
-};
-
-#endif // CTS_USES_VULKANSC
 
 class CommandPool
 {
@@ -884,6 +808,29 @@ VKAPI_ATTR VkResult VKAPI_CALL createRayTracingPipelinesKHR (VkDevice device, Vk
 		for (deUint32 freeNdx = 0; freeNdx < allocNdx; freeNdx++)
 			freeNonDispHandle<Pipeline, VkPipeline>(pPipelines[freeNdx], pAllocator);
 
+		return err;
+	}
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL createShadersEXT (VkDevice device, uint32_t createInfoCount, const VkShaderCreateInfoEXT* pCreateInfos, const VkAllocationCallbacks* pAllocator, VkShaderEXT* pShaders)
+{
+	deUint32 allocNdx;
+	try
+	{
+		for (allocNdx = 0; allocNdx < createInfoCount; allocNdx++)
+			pShaders[allocNdx] = allocateNonDispHandle<ShaderEXT, VkShaderEXT>(device, pCreateInfos + allocNdx, pAllocator);
+		return VK_SUCCESS;
+	}
+	catch (const std::bad_alloc&)
+	{
+		for (deUint32 freeNdx = 0; freeNdx < allocNdx; freeNdx++)
+			freeNonDispHandle<ShaderEXT, VkShaderEXT>(pShaders[freeNdx], pAllocator);
+		return VK_ERROR_OUT_OF_HOST_MEMORY;
+	}
+	catch (VkResult err)
+	{
+		for (deUint32 freeNdx = 0; freeNdx < allocNdx; freeNdx++)
+			freeNonDispHandle<ShaderEXT, VkShaderEXT>(pShaders[freeNdx], pAllocator);
 		return err;
 	}
 }

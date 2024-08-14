@@ -87,6 +87,7 @@ struct TestParams
 	VkBool32				onHhost;
 	VkPipelineCreateFlags	flags;
 	bool					useLibs;
+	bool					useMaintenance5;
 	deUint32				instCount;
 	GeometryTypes			geomTypes;
 	deUint32				geomCount;
@@ -310,8 +311,8 @@ public:
 		// miss shader is loaded into each test regardless m_params.miss() is set
 		m_missModule = createShaderModule(m_vkd, m_device, m_context.getBinaryCollection().get("miss"), 0);
 
-		if (m_params.chit())
-			m_chitModule = createShaderModule(m_vkd, m_device, m_context.getBinaryCollection().get("chit"), 0);
+		// cloest hit shader is loaded into each test regardless m_params.chit() is set
+		m_chitModule = createShaderModule(m_vkd, m_device, m_context.getBinaryCollection().get("chit"), 0);
 
 		if (m_params.ahit())
 			m_ahitModule = createShaderModule(m_vkd, m_device, m_context.getBinaryCollection().get("ahit"), 0);
@@ -320,6 +321,9 @@ public:
 			m_isectModule = createShaderModule(m_vkd, m_device, m_context.getBinaryCollection().get("isect"), 0);
 
 		setCreateFlags(m_params.flags);
+		if (m_params.useMaintenance5)
+			setCreateFlags2(translateCreateFlag(m_params.flags));
+
 		setMaxPayloadSize(sizeof(PipelineFlagsInstance::ShaderRecordEXT::retValue));
 		setMaxAttributeSize(sizeof(PipelineFlagsInstance::ShaderRecordEXT::retValue));
 	}
@@ -413,7 +417,7 @@ public:
 		DE_ASSERT(						(VkShaderModule(0) != *m_rgenModule));
 		DE_ASSERT(						(VkShaderModule(0) != *m_missModule));
 		DE_ASSERT(m_params.ahit()	==	(VkShaderModule(0) != *m_ahitModule));
-		DE_ASSERT(m_params.chit()	==	(VkShaderModule(0) != *m_chitModule));
+		DE_ASSERT(						(VkShaderModule(0) != *m_chitModule));
 		DE_ASSERT(checkIsect		==	(VkShaderModule(0) != *m_isectModule));
 
 		// rgen in the main pipeline only
@@ -421,12 +425,11 @@ public:
 
 		createLibraryPipeline(appendPipelineLibrary)->addShader(VK_SHADER_STAGE_MISS_BIT_KHR, *m_missModule, (m_params.useLibs ? 0 : groupIndex++));
 
-		if (m_params.ahit() || m_params.chit() || m_params.isect() || checkIsect)
 		{
 			const deUint32 hitGroupIndex = m_params.useLibs ? 0 : groupIndex;
 			auto pipeline = createLibraryPipeline(appendPipelineLibrary);
 			if (m_params.ahit())	pipeline->addShader(VK_SHADER_STAGE_ANY_HIT_BIT_KHR,		*m_ahitModule, hitGroupIndex);
-			if (m_params.chit())	pipeline->addShader(VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR,	*m_chitModule, hitGroupIndex);
+			pipeline->addShader(VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR,	*m_chitModule, hitGroupIndex);
 			if (checkIsect)			pipeline->addShader(VK_SHADER_STAGE_INTERSECTION_BIT_KHR,	*m_isectModule, hitGroupIndex);
 		}
 
@@ -445,7 +448,7 @@ public:
 																	   m_testInstance.shaderGroupHandleSize,
 																	   m_testInstance.shaderGroupBaseAlignment, 0, 1);
 		VkStridedDeviceAddressRegionKHR	rgn	= makeStridedDeviceAddressRegionKHR(getBufferDeviceAddress(m_vkd, m_device, **sbt, 0),
-																				m_testInstance.shaderGroupBaseAlignment,
+																				m_testInstance.shaderGroupHandleSize,
 																				m_testInstance.shaderGroupHandleSize);
 		return { de::SharedPtr<BufferWithMemory>(sbt.release()), rgn };
 	}
@@ -481,36 +484,29 @@ public:
 		de::MovePtr<BufferWithMemory>	buf;
 		VkStridedDeviceAddressRegionKHR	rgn;
 
-		if ((m_params.geomTypes == GeometryTypes::Box) || (m_params.geomTypes == GeometryTypes::TriangleAndBox) || m_params.ahit() || m_params.chit())
+		std::vector<deUint8>	handles			(m_testInstance.shaderGroupHandleSize);
+		auto					records			= m_testInstance.prepareShaderBindingTable();
+		const deUint32			hitGroupCount	= deUint32(records.size() - 2);
+
+		SBT<PipelineFlagsInstance::ShaderRecordEXT> sbt(m_vkd, m_device, m_allocator, pipeline, hitGroupCount,
+														m_testInstance.shaderGroupHandleSize, m_testInstance.shaderGroupBaseAlignment);
+
+		VK_CHECK(m_vkd.getRayTracingShaderGroupHandlesKHR(m_device, pipeline, 2, 1, handles.size(), handles.data()));
+
+		for (deUint32 i = 0; i < hitGroupCount; ++i)
 		{
-			std::vector<deUint8>	handles			(m_testInstance.shaderGroupHandleSize);
-			auto					records			= m_testInstance.prepareShaderBindingTable();
-			const deUint32			hitGroupCount	= deUint32(records.size() - 2);
-
-			SBT<PipelineFlagsInstance::ShaderRecordEXT> sbt(m_vkd, m_device, m_allocator, pipeline, hitGroupCount,
-															m_testInstance.shaderGroupHandleSize, m_testInstance.shaderGroupBaseAlignment);
-
-			VK_CHECK(m_vkd.getRayTracingShaderGroupHandlesKHR(m_device, pipeline, 2, 1, handles.size(), handles.data()));
-
-			for (deUint32 i = 0; i < hitGroupCount; ++i)
+			// copy the SBT record if it was initialized in prepareShaderBindingTable()
+			if (std::get<3>(records[i + 2]))
 			{
-				// copy the SBT record if it was initialized in prepareShaderBindingTable()
-				if (std::get<3>(records[i + 2]))
-				{
-					const PipelineFlagsInstance::ShaderRecordEXT& rec = std::get<2>(records[i + 2]);
-					sbt.updateAt(i, handles.data(), rec);
-				}
+				const PipelineFlagsInstance::ShaderRecordEXT& rec = std::get<2>(records[i + 2]);
+				sbt.updateAt(i, handles.data(), rec);
 			}
+		}
 
-			sbt.flush();
-			buf	= sbt.get();
-			rgn = makeStridedDeviceAddressRegionKHR(getBufferDeviceAddress(m_vkd, m_device, **buf, 0),
-																		   sbt.getAlignment(),	m_testInstance.shaderGroupHandleSize);
-		}
-		else
-		{
-			rgn = makeStridedDeviceAddressRegionKHR(DE_NULL, 0, 0);
-		}
+		sbt.flush();
+		buf	= sbt.get();
+		rgn = makeStridedDeviceAddressRegionKHR(getBufferDeviceAddress(m_vkd, m_device, **buf, 0),
+																		sbt.getAlignment(), hitGroupCount * sbt.getAlignment());
 
 		return { de::SharedPtr<BufferWithMemory>(buf.release()), rgn };
 	}
@@ -541,7 +537,7 @@ auto makeStdBeginEnd(T* p, deUint32 n) -> std::pair<R, R>
 }
 
 PipelineFlagsCase::PipelineFlagsCase (tcu::TestContext& testCtx, const std::string& name, const TestParams& params)
-	: TestCase					(testCtx, name, std::string())
+	: TestCase					(testCtx, name)
 	, shaderGroupHandleSize		(m_shaderGroupHandleSize)
 	, shaderGroupBaseAlignment	(m_shaderGroupBaseAlignment)
 	, m_params					(params)
@@ -554,29 +550,28 @@ PipelineFlagsCase::PipelineFlagsCase (tcu::TestContext& testCtx, const std::stri
 
 void PipelineFlagsCase::checkSupport (Context& context) const
 {
-	const auto& vki = context.getInstanceInterface();
-	const auto	physicalDevice = context.getPhysicalDevice();
-	const auto	supportedExtensions = enumerateDeviceExtensionProperties(vki, physicalDevice, nullptr);
-
 	if ((VK_PIPELINE_CREATE_RAY_TRACING_NO_NULL_INTERSECTION_SHADERS_BIT_KHR & m_params.flags)
 		&& (GeometryTypes::Triangle == m_params.geomTypes))
 	{
 		TCU_THROW(InternalError, "Illegal params combination: VK_PIPELINE_CREATE_RAY_TRACING_NO_NULL_INTERSECTION_SHADERS_BIT_KHR and Triangles");
 	}
 
-	if (!isExtensionSupported(supportedExtensions, RequiredExtension("VK_KHR_ray_tracing_pipeline")))
+	if (!context.isDeviceFunctionalitySupported("VK_KHR_ray_tracing_pipeline"))
 		TCU_THROW(NotSupportedError, "VK_KHR_ray_tracing_pipeline not supported");
 
 	// VK_KHR_acceleration_structure is required by VK_KHR_ray_tracing_pipeline.
-	if (!isExtensionSupported(supportedExtensions, RequiredExtension("VK_KHR_acceleration_structure")))
+	if (!context.isDeviceFunctionalitySupported("VK_KHR_acceleration_structure"))
 		TCU_FAIL("VK_KHR_acceleration_structure not supported but VK_KHR_ray_tracing_pipeline supported");
 
 	// The same for VK_KHR_buffer_device_address.
-	if (!isExtensionSupported(supportedExtensions, RequiredExtension("VK_KHR_buffer_device_address")))
+	if (!context.isDeviceFunctionalitySupported("VK_KHR_buffer_device_address"))
 		TCU_FAIL("VK_KHR_buffer_device_address not supported but VK_KHR_acceleration_structure supported");
 
-	if (m_params.useLibs && !isExtensionSupported(supportedExtensions, RequiredExtension("VK_KHR_pipeline_library")))
+	if (m_params.useLibs && !context.isDeviceFunctionalitySupported("VK_KHR_pipeline_library"))
 		TCU_FAIL("VK_KHR_pipeline_library not supported but VK_KHR_ray_tracing_pipeline supported");
+
+	if (m_params.useMaintenance5)
+		context.requireDeviceFunctionality("VK_KHR_maintenance5");
 
 	const VkPhysicalDeviceRayTracingPipelineFeaturesKHR& rayTracingPipelineFeaturesKHR = context.getRayTracingPipelineFeatures();
 	if (rayTracingPipelineFeaturesKHR.rayTracingPipeline == DE_FALSE)
@@ -617,7 +612,7 @@ void PipelineFlagsCase::initPrograms (SourceCollections& programCollection) cons
 		str << "#version 460 core"																			<< endl
 			<< "#extension GL_EXT_ray_tracing : require"													<< endl
 			<< "layout(location = 0) rayPayloadEXT ivec4 payload;"											<< endl
-			<< "layout(r32i, set = 0, binding = 0) uniform iimage2D result;"								<< endl
+			<< "layout(rgba32i, set = 0, binding = 0) uniform iimage2D result;"								<< endl
 			<< "layout(set = 0, binding = 1) uniform accelerationStructureEXT topLevelAS;"					<< endl
 			<< "void main()"																				<< endl
 			<< "{"																							<< endl
@@ -653,7 +648,7 @@ void PipelineFlagsCase::initPrograms (SourceCollections& programCollection) cons
 		programCollection.glslSources.add("miss") << glu::MissSource(str.str()) << buildOptions;
 	}
 
-	if (m_params.chit())
+	// closest hit shader is created in each test regardless the m_params.chit() is set
 	{
 		std::stringstream str;
 		str << "#version 460 core"														<< endl
@@ -851,6 +846,7 @@ PipelineFlagsInstance::createBottomLevelAccelerationStructs (VkCommandBuffer cmd
 		for (deUint32 inst = 0, idx = 0; inst < m_params.instCount; ++inst)
 		{
 			auto blas = makeBottomLevelAccelerationStructure();
+			blas->setUseMaintenance5(m_params.useMaintenance5);
 			blas->setBuildType(m_params.onHhost ? VK_ACCELERATION_STRUCTURE_BUILD_TYPE_HOST_KHR : VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR);
 
 			for (deUint32 geom = 0; geom < m_params.geomCount; ++geom, ++idx)
@@ -929,10 +925,8 @@ std::vector<PipelineFlagsInstance::ShaderRecordEntry> PipelineFlagsInstance::pre
 						flags |= VK_SHADER_STAGE_ANY_HIT_BIT_KHR;
 						hitGroup.ahit = ahit;
 					}
-					if (m_params.chit()) {
-						flags |= VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR;
-						hitGroup.chit = chit;
-					}
+					flags |= VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR;
+					hitGroup.chit = chit;
 					shaderRecords[shaderGroupIndex] = std::tuple<VkShaderStageFlags, HitGroup, ShaderRecordEXT, bool>( flags, hitGroup, { GeometryTypes::Triangle, geometryIndex, tcu::IVec4(0, greenComp++, 0, 0) }, true );
 					usedIndexes.insert(shaderGroupIndex);
 				}
@@ -961,10 +955,8 @@ std::vector<PipelineFlagsInstance::ShaderRecordEntry> PipelineFlagsInstance::pre
 						flags |= VK_SHADER_STAGE_ANY_HIT_BIT_KHR;
 						hitGroup.ahit = ahit;
 					}
-					if (m_params.chit()) {
-						flags |= VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR;
-						hitGroup.chit = chit;
-					}
+					flags |= VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR;
+					hitGroup.chit = chit;
 					{ //In the case of AABB isect must be provided, otherwise we will process AABB with TRIANGLES_HIT_GROUP
 						flags |= VK_SHADER_STAGE_INTERSECTION_BIT_KHR;
 						hitGroup.isect = isect;
@@ -1281,7 +1273,6 @@ tcu::TestStatus PipelineFlagsInstance::iterate(void)
 	const Move<VkDescriptorSet>				descriptorSet = makeDescriptorSet(vkd, device, *descriptorPool, *descriptorSetLayout);
 
 	de::MovePtr<RayTracingTestPipeline>		rayTracingPipeline = de::newMovePtr<RayTracingTestPipeline>(std::ref(m_context), std::cref(*this), m_params);
-
 	const Move<VkPipelineLayout>			pipelineLayout = makePipelineLayout(vkd, device, *descriptorSetLayout);
 	Move<VkPipeline>						pipeline = rayTracingPipeline->createPipeline(*pipelineLayout);
 
@@ -1323,6 +1314,10 @@ tcu::TestStatus PipelineFlagsInstance::iterate(void)
 	vkd.cmdBindDescriptorSets(*cmdBuffer, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR, *pipelineLayout, 0, 1, &descriptorSet.get(), 0, DE_NULL);
 
 	vkd.cmdBindPipeline(*cmdBuffer, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR, *pipeline);
+
+	const VkImageSubresourceRange	subresourceRange = makeImageSubresourceRange(VK_IMAGE_ASPECT_COLOR_BIT, 0u, 1u, 0u, 1u);
+	const VkImageMemoryBarrier				imageMemoryBarrier = makeImageMemoryBarrier(VK_ACCESS_NONE, VK_ACCESS_SHADER_WRITE_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, image->get(), subresourceRange);
+	cmdPipelineImageMemoryBarrier(vkd, *cmdBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR, &imageMemoryBarrier);
 
 	cmdTraceRays(vkd,
 		*cmdBuffer,
@@ -1431,44 +1426,45 @@ tcu::TestCaseGroup*	createPipelineFlagsTests (tcu::TestContext& testCtx)
 
 	TestParams		p;
 #ifdef INTERNAL_DEBUG
-	p.width			= 30;
-	p.height		= 8;
-	p.accuracy		= 0.80f;
+	p.width				= 30;
+	p.height			= 8;
+	p.accuracy			= 0.80f;
 #else
-	p.width			= 256;
-	p.height		= 256;
-	p.accuracy		= 0.95f;
+	p.width				= 256;
+	p.height			= 256;
+	p.accuracy			= 0.95f;
 #endif
-	p.onHhost		= false;
-	p.useLibs		= false;
-	p.flags			= 0;
-	p.geomTypes		= GeometryTypes::None;
-	p.instCount		= 3;
-	p.geomCount		= 2;
-	p.stbRecStride	= 0;
-	p.stbRecOffset	= 0;
+	p.onHhost			= false;
+	p.useLibs			= false;
+	p.useMaintenance5	= false;
+	p.flags				= 0;
+	p.geomTypes			= GeometryTypes::None;
+	p.instCount			= 3;
+	p.geomCount			= 2;
+	p.stbRecStride		= 0;
+	p.stbRecOffset		= 0;
 
-	auto group = new tcu::TestCaseGroup(testCtx, "pipeline_no_null_shaders_flag", "Pipeline NO_NULL_*_SHADER flags tests");
+	auto group = new tcu::TestCaseGroup(testCtx, "pipeline_no_null_shaders_flag");
 
 	for (auto& processor : processors)
 	{
-		auto processorGroup = new tcu::TestCaseGroup(testCtx, processor.name, "");
+		auto processorGroup = new tcu::TestCaseGroup(testCtx, processor.name);
 
 		for (auto& geometry : geometries)
 		{
-			auto geometryGroup = new tcu::TestCaseGroup(testCtx, geometry.name, "");
+			auto geometryGroup = new tcu::TestCaseGroup(testCtx, geometry.name);
 
 			for (auto& stride : strides)
 			{
-				auto strideGroup = new tcu::TestCaseGroup(testCtx, ("stride_" + std::to_string(stride)).c_str(), "");
+				auto strideGroup = new tcu::TestCaseGroup(testCtx, ("stride_" + std::to_string(stride)).c_str());
 
 				for (auto& offset : offsets)
 				{
-					auto offsetGroup = new tcu::TestCaseGroup(testCtx, ("offset_" + std::to_string(offset)).c_str(), "");
+					auto offsetGroup = new tcu::TestCaseGroup(testCtx, ("offset_" + std::to_string(offset)).c_str());
 
 					for (auto& lib : libs)
 					{
-						auto libGroup = new tcu::TestCaseGroup(testCtx, lib.name, "");
+						auto libGroup = new tcu::TestCaseGroup(testCtx, lib.name);
 
 						VkPipelineCreateFlags	flags;
 
@@ -1498,6 +1494,23 @@ tcu::TestCaseGroup*	createPipelineFlagsTests (tcu::TestContext& testCtx)
 		}
 		group->addChild(processorGroup);
 	}
+
+	de::MovePtr<tcu::TestCaseGroup> miscGroup(new tcu::TestCaseGroup(testCtx, "misc"));
+
+	p.onHhost			= false;
+	p.geomTypes			= GeometryTypes::Box;
+	p.stbRecStride		= 3;
+	p.stbRecOffset		= 7;
+	p.useLibs			= true;
+	p.useMaintenance5	= true;
+
+	for(const auto flag : NoNullShadersFlagGenerator::bits)
+	{
+		p.flags = flag.bit;
+		miscGroup->addChild(new PipelineFlagsCase(testCtx, std::string(flag.name) + "_maintenance5", p));
+	}
+
+	group->addChild(miscGroup.release());
 
 	return group;
 }

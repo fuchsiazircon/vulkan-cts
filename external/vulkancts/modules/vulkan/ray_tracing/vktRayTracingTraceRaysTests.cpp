@@ -179,8 +179,11 @@ std::tuple<bool, VkQueue, deUint32> getQueueFamilyIndexAtExact (const DeviceInte
 		found = true;
 		vkd.getDeviceQueue(device, queueFamilyIndex, queueIndex, &queue);
 	}
-
+#ifdef __cpp_lib_constexpr_tuple
 	return { found, queue, queueFamilyIndex };
+#else
+    return std::tuple<bool, VkQueue, deUint32>(found, queue, queueFamilyIndex);
+#endif
 }
 
 typedef std::vector<de::SharedPtr<BottomLevelAccelerationStructure>>	BlasVec;
@@ -215,7 +218,7 @@ auto initTopAccelerationStructure (VkCommandBuffer		cmdBuffer,
 class RayTracingTraceRaysIndirectTestCase : public TestCase
 {
 	public:
-							RayTracingTraceRaysIndirectTestCase		(tcu::TestContext& context, const char* name, const char* desc, const TestParams data);
+							RayTracingTraceRaysIndirectTestCase		(tcu::TestContext& context, const char* name, const TestParams data);
 							~RayTracingTraceRaysIndirectTestCase	(void);
 
 	virtual void			checkSupport								(Context& context) const;
@@ -242,8 +245,8 @@ private:
 };
 
 
-RayTracingTraceRaysIndirectTestCase::RayTracingTraceRaysIndirectTestCase (tcu::TestContext& context, const char* name, const char* desc, const TestParams data)
-	: vkt::TestCase	(context, name, desc)
+RayTracingTraceRaysIndirectTestCase::RayTracingTraceRaysIndirectTestCase (tcu::TestContext& context, const char* name, const TestParams data)
+	: vkt::TestCase	(context, name)
 	, m_data		(data)
 {
 }
@@ -777,7 +780,7 @@ protected:
 													 const BufferWithMemory&	callSbt) const;
 	void				initBottomAccellStructures	(VkCommandBuffer			cmdBuffer,
 													 BottomLevelAccelerationStructurePool&	pool,
-													 const size_t&							batchStructCount) const;
+													 const deUint32&			batchStructCount) const;
 private:
 	TestParams2			m_params;
 	const VkExtent3D	m_imageExtent;
@@ -796,7 +799,7 @@ private:
 };
 
 TraceRaysIndirect2Case::TraceRaysIndirect2Case (TestContext& testCtx, const std::string& name, const TestParams2& params)
-	: TestCase	(testCtx, name, std::string())
+	: TestCase	(testCtx, name)
 	, m_params	(params)
 {
 }
@@ -805,11 +808,6 @@ TestInstance* TraceRaysIndirect2Case::createInstance (Context& context) const
 {
 	return new TraceRaysIndirect2Instance(context, m_params);
 }
-
-// note that this/these name(s) should be auto-generated but they do not
-#ifndef VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME
-#define VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME "VK_KHR_acceleration_structure"
-#endif
 
 void TraceRaysIndirect2Case::checkSupport (Context& context) const
 {
@@ -1037,7 +1035,7 @@ void TraceRaysIndirect2Instance::makeIndirectStructAndFlush	(BufferWithMemory&		
 
 void TraceRaysIndirect2Instance::initBottomAccellStructures (VkCommandBuffer						cmdBuffer,
 															 BottomLevelAccelerationStructurePool&	pool,
-															 const size_t&							batchStructCount) const
+															 const deUint32&						batchStructCount) const
 {
 	const DeviceInterface&											vkd			= m_context.getDeviceInterface();
 	const VkDevice													device		= m_context.getDevice();
@@ -1329,7 +1327,8 @@ std::string makeDimensionsName (const VkExtent3D& extent)
 
 tcu::TestCaseGroup* createTraceRaysTests(tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group(new tcu::TestCaseGroup(testCtx, "trace_rays_cmds", "Tests veryfying vkCmdTraceRays* commands"));
+	// Tests veryfying vkCmdTraceRays* commands
+	de::MovePtr<tcu::TestCaseGroup> group(new tcu::TestCaseGroup(testCtx, "trace_rays_cmds"));
 
 	struct BufferSourceTypeData
 	{
@@ -1358,7 +1357,7 @@ tcu::TestCaseGroup* createTraceRaysTests(tcu::TestContext& testCtx)
 
 	for (size_t bufferSourceNdx = 0; bufferSourceNdx < DE_LENGTH_OF_ARRAY(bufferSourceTypes); ++bufferSourceNdx)
 	{
-		de::MovePtr<tcu::TestCaseGroup> bufferSourceGroup(new tcu::TestCaseGroup(group->getTestContext(), bufferSourceTypes[bufferSourceNdx].name, ""));
+		de::MovePtr<tcu::TestCaseGroup> bufferSourceGroup(new tcu::TestCaseGroup(group->getTestContext(), bufferSourceTypes[bufferSourceNdx].name));
 
 		for (size_t traceDimensionsIdx = 0; traceDimensionsIdx < DE_LENGTH_OF_ARRAY(traceDimensions); ++traceDimensionsIdx)
 		{
@@ -1370,7 +1369,7 @@ tcu::TestCaseGroup* createTraceRaysTests(tcu::TestContext& testCtx)
 				{/* Intentionally empty */},
 			};
 			const auto testName = makeDimensionsName(traceDimensions[traceDimensionsIdx]);
-			bufferSourceGroup->addChild(new RayTracingTraceRaysIndirectTestCase(group->getTestContext(), testName.c_str(), "", testParams));
+			bufferSourceGroup->addChild(new RayTracingTraceRaysIndirectTestCase(group->getTestContext(), testName.c_str(), testParams));
 		}
 
 		group->addChild(bufferSourceGroup.release());
@@ -1381,7 +1380,8 @@ tcu::TestCaseGroup* createTraceRaysTests(tcu::TestContext& testCtx)
 
 tcu::TestCaseGroup* createTraceRaysMaintenance1Tests(tcu::TestContext& testCtx)
 {
-	de::MovePtr<tcu::TestCaseGroup> group(new tcu::TestCaseGroup(testCtx, "trace_rays_cmds_maintenance_1", "Tests veryfying vkCmdTraceRays* commands"));
+	// Tests veryfying vkCmdTraceRays* commands
+	de::MovePtr<tcu::TestCaseGroup> group(new tcu::TestCaseGroup(testCtx, "trace_rays_cmds_maintenance_1"));
 
 	struct BufferSourceTypeData
 	{
@@ -1409,7 +1409,7 @@ tcu::TestCaseGroup* createTraceRaysMaintenance1Tests(tcu::TestContext& testCtx)
 
 	for (size_t bufferSourceNdx = 0; bufferSourceNdx < DE_LENGTH_OF_ARRAY(bufferSourceTypes); ++bufferSourceNdx)
 	{
-		de::MovePtr<tcu::TestCaseGroup> bufferSourceGroup(new tcu::TestCaseGroup(group->getTestContext(), bufferSourceTypes[bufferSourceNdx].name, ""));
+		de::MovePtr<tcu::TestCaseGroup> bufferSourceGroup(new tcu::TestCaseGroup(group->getTestContext(), bufferSourceTypes[bufferSourceNdx].name));
 
 		for (size_t extendedTraceDimensionsIdx = 0; extendedTraceDimensionsIdx < DE_LENGTH_OF_ARRAY(extendedTraceDimensions); ++extendedTraceDimensionsIdx)
 		{
@@ -1421,7 +1421,7 @@ tcu::TestCaseGroup* createTraceRaysMaintenance1Tests(tcu::TestContext& testCtx)
 				extendedTraceDimensions[extendedTraceDimensionsIdx],
 			};
 			const auto testName = makeDimensionsName(extendedTraceDimensions[extendedTraceDimensionsIdx]);
-			bufferSourceGroup->addChild(new RayTracingTraceRaysIndirectTestCase(group->getTestContext(), testName.c_str(), "", testParams));
+			bufferSourceGroup->addChild(new RayTracingTraceRaysIndirectTestCase(group->getTestContext(), testName.c_str(), testParams));
 		}
 
 		group->addChild(bufferSourceGroup.release());
@@ -1432,7 +1432,7 @@ tcu::TestCaseGroup* createTraceRaysMaintenance1Tests(tcu::TestContext& testCtx)
 
 tcu::TestCaseGroup*	createTraceRays2Tests(tcu::TestContext& testCtx)
 {
-	auto group	= new tcu::TestCaseGroup(testCtx, "trace_rays_indirect2", "Tests veryfying vkCmdTraceRaysIndirect2KHR command");
+	auto group	= new tcu::TestCaseGroup(testCtx, "trace_rays_indirect2");
 
 	std::pair<TraceType, const char*> const	bufferSources[]
 	{
@@ -1462,15 +1462,15 @@ tcu::TestCaseGroup*	createTraceRays2Tests(tcu::TestContext& testCtx)
 
 	for (const auto& bufferSource : bufferSources)
 	{
-		auto bufferSourceGroup	= new TestCaseGroup(testCtx, bufferSource.second, "");
+		auto bufferSourceGroup	= new TestCaseGroup(testCtx, bufferSource.second);
 
 		for (const auto& copyStyle : copyStyles)
 		{
-			auto copyStyleGroup	= new TestCaseGroup(testCtx, copyStyle.second, "");
+			auto copyStyleGroup	= new TestCaseGroup(testCtx, copyStyle.second);
 
 			for (const auto& submitQueue : submitQueues)
 			{
-				auto submitQueueGroup = new TestCaseGroup(testCtx, submitQueue.second, "");
+				auto submitQueueGroup = new TestCaseGroup(testCtx, submitQueue.second);
 
 				for (const auto& traceDimension : traceDimensions)
 				{
