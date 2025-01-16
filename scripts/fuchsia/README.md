@@ -41,4 +41,13 @@ Install the tests into the fuchsia build using:
 
 Run using:
 
-`ffx test run fuchsia-pkg://fuchsia.com/vulkan-cts-split#meta/vulkan-cts-split-${SPLIT_INDEX}.cm`
+```
+fx test -o fuchsia-pkg://fuchsia.com/vulkan-cts-split#meta/vulkan-cts-split-${SPLIT_INDEX}.cm
+```
+
+To run a single test or a matching glob of tests:
+
+```
+fx test -o vulkan-cts-no-args -- --deqp-log-images=disable --deqp-log-shader-sources=disable --deqp-log-filename=/artifacts/TestResults.qpa --deqp-archive-dir=/pkg/data --deqp-case=${TEST_QUERY}
+```
+
