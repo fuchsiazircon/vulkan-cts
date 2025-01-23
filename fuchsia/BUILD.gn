@@ -116,9 +116,10 @@ cpp_binary_deps = [
   "//build/toolchain/runtime:shared-libc++-deps",
   "//sdk/lib/fdio",
   "//src/zircon/lib/zircon",
-  "//zircon/public/sysroot:cpp_binary_deps",
-  "//zircon/public/sysroot:crt1_deps",
-  "//zircon/public/sysroot:system_libc_deps",
+  "//build/config/fuchsia:executable_deps",
+  "//build/config/fuchsia:link_deps",
+  "//build/config/fuchsia:terminal_link_deps",
+  "//build/config/fuchsia:source_deps",
 ]
 
 resource("vulkan-cts-executable") {
