@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a9cc4964_ad9aec50",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 33101
+      },
+      "writtenOn": "2025-01-23T16:14:39Z",
+      "side": 1,
+      "message": "@mcgrathr@google.com I\u0027m not sure if this is correct, I just updated this based on how something that was depending on `go_binary_deps` was updated in your CL. It builds and runs with this!",
+      "revId": "55b28e1b1c122994fc975f16a42d778b02d7d04b",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
