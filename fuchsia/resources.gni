@@ -114,28 +114,28 @@ cts_resources = [
     dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_variable_pointers.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_basic.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_basic.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_basic.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_basic.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_two_invocations.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_two_invocations.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_two_invocations.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_two_invocations.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_variable_pointers.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_copy_memory_variable_pointers.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_variable_pointers.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/copy_memory_variable_pointers.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_block.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_block.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_block.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_block.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_block_with_offset.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_block_with_offset.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_block_with_offset.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_block_with_offset.amber"
   },
   {
-    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_other_block.amber")
-    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/shader_object_zero_ext_other_block.amber"
+    source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_other_block.amber")
+    dest = "data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_other_block.amber"
   },
   {
     source = rebase_path("../external/vulkancts/data/vulkan/amber/compute/workgroup_memory_explicit_layout/zero_ext_block.amber")
@@ -6282,6 +6282,10 @@ cts_resources = [
     dest = "data/vk-default.txt"
   },
   {
+    source = rebase_path("../external/vulkancts/mustpass/main/vk-default/dgc.txt")
+    dest = "data/vk-default/dgc.txt"
+  },
+  {
     source = rebase_path("../external/vulkancts/mustpass/main/vk-default/api.txt")
     dest = "data/vk-default/api.txt"
   },
@@ -6358,6 +6362,10 @@ cts_resources = [
     dest = "data/vk-default/graphicsfuzz.txt"
   },
   {
+    source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/concurrent-copy.txt")
+    dest = "data/vk-default/image/concurrent-copy.txt"
+  },
+  {
     source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/astc-decode-mode.txt")
     dest = "data/vk-default/image/astc-decode-mode.txt"
   },
@@ -6368,6 +6376,14 @@ cts_resources = [
   {
     source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/depth-stencil-descriptor.txt")
     dest = "data/vk-default/image/depth-stencil-descriptor.txt"
+  },
+  {
+    source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/device-scope-access.txt")
+    dest = "data/vk-default/image/device-scope-access.txt"
+  },
+  {
+    source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/depth-stencil-separate-access.txt")
+    dest = "data/vk-default/image/depth-stencil-separate-access.txt"
   },
   {
     source = rebase_path("../external/vulkancts/mustpass/main/vk-default/image/extend-operands-spirv1p4.txt")
