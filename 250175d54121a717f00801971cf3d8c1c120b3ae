@@ -34,6 +34,24 @@
       "parentUuid": "22067191_6bc513ae",
       "revId": "250175d54121a717f00801971cf3d8c1c120b3ae",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4e257d46_e9978ec1",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 44716
+      },
+      "writtenOn": "2025-02-24T19:58:02Z",
+      "side": 1,
+      "message": "\u003e The first PS I uploaded is the merge, so looking at the diffs between PS 1 and 2 show my changes.\n\nI see. Thank you for pointing this out! Showing the diff between PS1/2 works.\n\nIt seems that the changes from the upstream branch has been squashed into one single git commit; If we do \"git merge\" we may get an auto merge CL which preserves history from both branches (for example, https://fuchsia-review.googlesource.com/c/third_party/Vulkan-Tools/+/1205696).\n\nGiven that we can clearly see the differences we made to resolve conflicts, either way works for me.",
+      "parentUuid": "70ae9155_dbbbf591",
+      "revId": "250175d54121a717f00801971cf3d8c1c120b3ae",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
