@@ -52,6 +52,24 @@
       "parentUuid": "70ae9155_dbbbf591",
       "revId": "250175d54121a717f00801971cf3d8c1c120b3ae",
       "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bc54d6d4_9f2fe72d",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 33101
+      },
+      "writtenOn": "2025-02-24T20:14:14Z",
+      "side": 1,
+      "message": "Yes I did squash the upstream branch into one CL with `git merge --squash`.\n\nI am not sure if that is what was done with the earlier roll:\nhttps://fuchsia-review.git.corp.google.com/c/third_party/vulkan-cts/+/1094752\n\nI do know that when I originally just used `git merge`, the 1000+ CLs from upstream are visible in `git log`, making it harder to see just the fuchsia changes.",
+      "parentUuid": "4e257d46_e9978ec1",
+      "revId": "250175d54121a717f00801971cf3d8c1c120b3ae",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
     }
   ]
 }
