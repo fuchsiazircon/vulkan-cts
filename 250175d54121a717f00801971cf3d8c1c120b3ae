@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "22067191_6bc513ae",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 44716
+      },
+      "writtenOn": "2025-02-24T18:59:05Z",
+      "side": 1,
+      "message": "I guess you can upload the change as a \"git merge\" commit, and manually roll it in tqr/integration. This way we should be able to see the merge conflicts solved in this CL.",
+      "revId": "250175d54121a717f00801971cf3d8c1c120b3ae",
+      "serverId": "ccdefb6c-23ea-33ff-848c-339fc6ca2269"
+    }
+  ]
+}
