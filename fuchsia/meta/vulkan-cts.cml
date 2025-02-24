@@ -11,7 +11,7 @@
             "--deqp-log-filename=/artifacts/TestResults.qpa",
             "--deqp-archive-dir=/pkg/data",
             "--deqp-log-flush=disable",
-            "--deqp-minimize-stdout=enable",
+            "--deqp-waiver-file=/pkg/data/fuchsia-ci-waivers.xml",
         ],
     },
 }
