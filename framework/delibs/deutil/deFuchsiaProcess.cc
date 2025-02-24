@@ -218,7 +218,7 @@ deProcess* deProcess_create()
 
 void deProcess_destroy(deProcess* process) { delete DeProcess::cast(process); }
 
-deBool deProcess_start(deProcess* de_process, const char* commandLine, const char* workingDirectory)
+bool deProcess_start(deProcess* de_process, const char* commandLine, const char* workingDirectory)
 {
     (void)workingDirectory;
 
@@ -230,11 +230,11 @@ deBool deProcess_start(deProcess* de_process, const char* commandLine, const cha
     return true;
 }
 
-deBool deProcess_isRunning(deProcess* process) { return DeProcess::cast(process)->IsRunning(); }
+bool deProcess_isRunning(deProcess* process) { return DeProcess::cast(process)->IsRunning(); }
 
-deBool deProcess_waitForFinish(deProcess* process)
+bool deProcess_waitForFinish(deProcess* process)
 {
-    return DeProcess::cast(process)->Wait() ? DE_TRUE : DE_FALSE;
+    return DeProcess::cast(process)->Wait() ? true : false;
 }
 
 const char* deProcess_getLastError(const deProcess*) { return nullptr; }
@@ -244,16 +244,16 @@ int deProcess_getExitCode(const deProcess* process)
     return DeProcess::cast((deProcess*)process)->GetExitCode();
 }
 
-deBool deProcess_terminate(deProcess*)
+bool deProcess_terminate(deProcess*)
 {
     printf("%s:%d Not implemented\n", __FILE__, __LINE__);
-    return DE_FALSE;
+    return false;
 }
 
-deBool deProcess_kill(deProcess*)
+bool deProcess_kill(deProcess*)
 {
     printf("%s:%d Not implemented\n", __FILE__, __LINE__);
-    return DE_FALSE;
+    return false;
 }
 
 deFile* deProcess_getStdIn(deProcess* process) { return DeProcess::cast(process)->fstdin(); }
@@ -262,20 +262,20 @@ deFile* deProcess_getStdOut(deProcess* process) { return DeProcess::cast(process
 
 deFile* deProcess_getStdErr(deProcess* process) { return DeProcess::cast(process)->fstderr(); }
 
-deBool deProcess_closeStdIn(deProcess* process)
+bool deProcess_closeStdIn(deProcess* process)
 {
     DeProcess::cast(process)->closeStdIn();
-    return DE_TRUE;
+    return true;
 }
 
-deBool deProcess_closeStdOut(deProcess* process)
+bool deProcess_closeStdOut(deProcess* process)
 {
     DeProcess::cast(process)->closeStdOut();
-    return DE_TRUE;
+    return true;
 }
 
-deBool deProcess_closeStdErr(deProcess* process)
+bool deProcess_closeStdErr(deProcess* process)
 {
     DeProcess::cast(process)->closeStdErr();
-    return DE_TRUE;
+    return true;
 }
