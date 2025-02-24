@@ -51,6 +51,7 @@ add_subdirectory(fragment_shading_barycentric)
 add_subdirectory(sc)
 add_subdirectory(video)
 add_subdirectory(shader_object)
+add_subdirectory(device_generated_commands)
 
 include_directories(
 	api
@@ -104,6 +105,7 @@ include_directories(
 	sc
 	video
 	shader_object
+	device_generated_commands
 	)
 
 set(DEQP_VK_SRCS
@@ -175,6 +177,7 @@ set(DEQP_VK_LIBS
 	deqp-vk-fragment-shading-barycentric
 	deqp-vk-video
 	deqp-vk-shader-object
+	deqp-vk-dgc
 	)
 
 set(DEQP_VKSC_LIBS
@@ -256,6 +259,7 @@ if (DE_OS_IS_WIN32 OR DE_OS_IS_UNIX OR DE_OS_IS_OSX)
 	add_executable(vk-build-programs vktBuildPrograms.cpp)
 	target_link_libraries(vk-build-programs deqp-vk${MODULE_LIB_TARGET_POSTFIX})
 endif ()
+<<<<<<< HEAD
 
 # Fuchsia builds using rules_foreign_cc, which relies on cmake install to grab the output.
 if (DE_OS_IS_FUCHSIA)
@@ -265,3 +269,5 @@ endif ()
 if(DE_OS_IS_ANDROID)
 	add_definitions(-DDEQP_EXCLUDE_VK_VIDEO_TESTS)
 endif()
+=======
+>>>>>>> upstream/vulkan-cts-1.4.1

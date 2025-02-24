@@ -1,7 +1,14 @@
 {
+<<<<<<< HEAD
 	"register_extension":
 	{
 		"type": "device",
 		"core": ""
 	}
+=======
+    "register_extension": {
+        "type": "device",
+        "core": ""
+    }
+>>>>>>> upstream/vulkan-cts-1.4.1
 }
