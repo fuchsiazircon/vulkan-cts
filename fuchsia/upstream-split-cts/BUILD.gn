@@ -68,5 +68,5 @@ fuchsia_test_package("vulkan-cts-split") {
 exported_fuchsia_package_archive("vulkan-cts-split-archive") {
   package = ":vulkan-cts-split"
   testonly = true
-  no_output_dir_leaks = false
+  check_for_output_dir_leaks = false
 }

@@ -32,7 +32,7 @@ if (current_toolchain == target_toolchain) {
     ]
 
     # Use absolute paths to avoid having to track relative paths through CMake.
-    no_output_dir_leaks = false
+    check_for_output_dir_leaks = false
 
     depfile = "$root_out_dir/build-vulkancts/vulkan-cts.d"
     outputs = [
@@ -65,7 +65,7 @@ if (current_toolchain == target_toolchain) {
     deps = [ ":build" ]
 
     # output path is built into executable.
-    no_output_dir_leaks = false
+    check_for_output_dir_leaks = false
   }
 
   build_id_entry("vulkan_cts_build_id") {
@@ -225,7 +225,7 @@ fuchsia_test_package("vulkan-cts-unified") {
 exported_fuchsia_package_archive("vulkan-cts-unified-archive") {
   package = ":vulkan-cts-unified"
   testonly = true
-  no_output_dir_leaks = false
+  check_for_output_dir_leaks = false
 }
 
 fuchsia_test_package("vulkan-cts-no-args") {
@@ -246,7 +246,7 @@ fuchsia_test_package("vulkan-cts-no-args") {
 exported_fuchsia_package_archive("vulkan-cts-no-args-archive") {
   package = ":vulkan-cts-no-args"
   testonly = true
-  no_output_dir_leaks = false
+  check_for_output_dir_leaks = false
 }
 
 fuchsia_test_package("vulkan-cts-zircon") {
@@ -259,7 +259,7 @@ fuchsia_test_package("vulkan-cts-zircon") {
 exported_fuchsia_package_archive("vulkan-cts-zircon-archive") {
   package = ":vulkan-cts-zircon"
   testonly = true
-  no_output_dir_leaks = false
+  check_for_output_dir_leaks = false
 }
 
 group("fuchsia") {
